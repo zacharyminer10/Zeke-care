@@ -548,6 +548,18 @@ input[type=date]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .apptb.past{background:var(--panel2);border-color:var(--line)}
 .apptb.past .apic{background:var(--panel);color:var(--mut)}
 .apptb.past small{color:var(--mut)}
+.pics{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+/* thumbnails keep the photo's own shape (never cropped): fixed height, width follows the photo */
+.pic{position:relative;height:96px;min-width:60px;padding:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--panel2);flex:none}
+.pics.big .pic{height:160px}
+.pic img{height:100%;width:auto;max-width:220px;object-fit:contain;display:block}
+.pics.big .pic img{max-width:min(360px,100%)}
+@media (max-width:520px){.pics.big .pic{height:120px}}
+.pic .pdel{position:absolute;top:4px;right:4px;min-width:30px;min-height:30px;padding:0;border-radius:999px;background:var(--scrim);color:#fff;font-size:18px;line-height:1}
+.picadd{position:relative;display:grid;place-items:center;width:96px;height:96px;border:1px dashed var(--line);border-radius:12px;color:var(--acc);font-weight:600;font-size:14px;text-align:center;cursor:pointer}
+.picv{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:16px}
+.picv img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.picx{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;min-width:44px;min-height:44px;border-radius:999px;background:rgba(255,255,255,.15);border:0;color:#fff;font-size:26px}
 .apptrow{display:flex;gap:10px;margin:0 0 12px;align-items:stretch}
 .apptrow .apptb{margin:0;flex:1;min-width:0}
 .apmore{flex:none;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;padding:10px 16px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);color:var(--tx);max-width:34%}
@@ -715,10 +727,15 @@ button.tyb{cursor:pointer}
 var ED={id:'store',store:true,
   key:'ezaide.v1',app:'ezaide',apps:['ezaide','zeke-care-board'],backup:'ezaide-backup',
   alert:'Call 911 first in any emergency.',sleep:'Sleeping',care:'with the care routine',
-  ex:{done:'Wipe down equipment',hold:'Check supply cart',howto:'Change dressing',guide:'Dressing change'}};
+  ex:{done:'Wipe down equipment',hold:'Check supply cart',howto:'Change dressing',guide:'Dressing change'},
+  ideaNote:'Things to do together when there’s time. Ask the care team which activities are right.',
+  ideas:[{k:'speech',t:'Read a picture book',m:10,s:'Pick a book with big, clear pictures\nName things on each page\nPause so they can look, point or answer\nPraise every try'},
+    {k:'play',t:'Bubbles',m:5,s:'Blow bubbles where they can see them\nLet them watch, reach for or pop them\nPut the bottle away afterwards'},
+    {k:'play',t:'Songs with actions',m:10,s:'Sing a favourite song\nAdd simple actions: clap, wave, tap knees\nGo slowly and repeat'},
+    {k:'ot',t:'Texture touch',m:5,s:'Gather a few safe fabrics: soft, bumpy, smooth\nLet them feel each one\nSay how each one feels'}]};
 /* ==== END EDITION ==== */
 if(ED.store)storeDom();
-var VER='1.24';
+var VER='1.25';
 var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var S={
   tab:'today',who:'',people:[],pend:null,pin:{for:'',buf:''},reason:'',
@@ -823,8 +840,8 @@ function apptBanner(){var a=appts(bizDay()).filter(function(t){return !apptGone(
 function apptList(){var a=appts(bizDay());showSheet('Appointments today','<div class="tiles" style="grid-template-columns:1fr">'+a.map(apptTile).join('')+'</div>')}
 function apptTile(t){var d=t.done;return'<div class="trow"><button class="task'+(d?' done':'')+'" data-appt="'+t.id+'"><span class="box">'+(d?'✓':'')+'</span><span class="nm"><span class="tn">'+esc(t.name)+'</span><span class="meta">Appointment · '+fmtT(t.time)+(d?'':apptGone(t)?' · tap to mark done':' · '+apptWhen(t))+'</span></span>'+(d?'<span class="tag ok dn">'+esc(d.who)+' · '+d.time+'</span>':'')+'</button></div>'}
 function apptDoneTiles(){return appts(bizDay()).filter(apptGone).map(apptTile).join('')}
-function apptSheet(t){var d=t.done,today=t.date===bizDay();showSheet(t.name,'<p style="margin:0 0 6px;font-size:18px">'+dlabel(t.date)+' at '+fmtT(t.time)+'</p>'+(t.where?'<p style="margin:0 0 6px">'+esc(t.where)+'</p>':'')+'<p class="note">'+(t.goer?esc(t.goer)+' is going.':'Who’s going isn’t decided yet.')+'</p>'+(d?'<p style="margin:10px 0 0;font-size:17px">✓ Marked done by <b>'+esc(d.who)+'</b> at '+esc(d.time)+'</p>':''),
-  (today?(d?'<button data-apundo="'+t.id+'">Not done after all</button>':'<button data-apdone="'+t.id+'" class="tpok">Mark done</button>'):'')+(canEditT()?'<button data-apedit="'+t.id+'">Edit</button>':''))}
+function apptSheet(t){var d=t.done,today=t.date===bizDay();showSheet(t.name,'<p style="margin:0 0 6px;font-size:18px">'+dlabel(t.date)+' at '+fmtT(t.time)+'</p>'+(t.where?'<p style="margin:0 0 6px">'+esc(t.where)+'</p>':'')+'<p class="note">'+(t.cal?'From the linked calendar. Change it there.':t.goer?esc(t.goer)+' is going.':'Who’s going isn’t decided yet.')+'</p>'+(d?'<p style="margin:10px 0 0;font-size:17px">✓ Marked done by <b>'+esc(d.who)+'</b> at '+esc(d.time)+'</p>':''),
+  (today?(d?'<button data-apundo="'+t.id+'">Not done after all</button>':'<button data-apdone="'+t.id+'" class="tpok">Mark done</button>'):'')+(canEditT()&&!t.cal?'<button data-apedit="'+t.id+'">Edit</button>':''))}
 /* ---- cares: groups of tasks done together at set times ("cares"), e.g. every 3 hours by day and 4 overnight.
    S.cares=[{id,t}], S.dayMode='shifts'|'cares'|'both' (unset = shifts). A task "At cares" (t.cares; t.cw = the cares ids it
    belongs to, [] = every cares) keeps t.at in step with the cares times, so check-offs, late, missed, supplies and the Log work
@@ -955,7 +972,7 @@ function today(){
     var nxp=up.length?slotDiff(up[0].x,mn):-1e9,nxd=Math.max(nxp,nxc?nxc.diff:-1e9),nxx=up.length&&nxp===nxd?up[0].x:null;if(nxc&&nxc.diff!==nxd)nxc=null;
     openX=cu.length?cu[cu.length-1].x:nxc?nxc.x:null;
     var upn=urg.map(function(x){return slotTile(x,p)}).join('')+up.filter(function(x){return x.x===nxx}).map(function(x){return slotTile(x,p,true)}).join(''),later=up.filter(function(x){return x.x!==nxx}).map(function(x){return slotTile(x,p)}).join('');
-    h+=grp('Deliveries',dlv)+grpC('Up next',cardsH(cu.concat(nxc?[nxc]:[])),upn)+grp('Anytime '+wd,dOpen+cnt+lOpen)+grpC('Later '+wd,cardsH(cl.filter(function(c){return c!==nxc})),later)+grp('As needed',prn)+grpC('Done',cardsH(cDn),done)}
+    h+=grp('Deliveries',dlv)+grpC('Up next',cardsH(cu.concat(nxc?[nxc]:[])),upn)+grp('Anytime '+wd,dOpen+cnt+lOpen)+grpC('Later '+wd,cardsH(cl.filter(function(c){return c!==nxc})),later)+grp('As needed',prn)+((S.ideas||[]).length?'<button class="crlink" id="ideasgo">Ideas for something to do ›</button>':'')+grpC('Done',cardsH(cDn),done)}
   else if(past)h+=grpC('Not done',cardsH(cOpen),sOpen.map(function(x){return slotTile(x,p)}).join('')+dOpen+lOpen)+grpC('Done',cardsH(cDn),done)+grp('As needed',pprn);
   else h+=grp('Anytime',dOpen+cnt+lOpen)+grpC('Scheduled',cardsH(cOpen),sOpen.map(function(x){return slotTile(x,p)}).join(''))+grpC('Done',cardsH(cDn),done);
   h+='</div>';
@@ -1109,7 +1126,7 @@ function applyFind(){var q=$('tfind');if(!q)return;var v=q.value.trim().toLowerC
   [].forEach.call(document.querySelectorAll('.egrp'),function(g){var vis=0;[].forEach.call(g.querySelectorAll('.erow'),function(r){var on=!v||r.dataset.tn.indexOf(v)>-1;r.hidden=!on;if(on)vis++});g.hidden=!vis;if(vis)any=true});
   $('tnone').hidden=any}
 function teBlocked(){if(DRAFT&&S.teId===DRAFT.id)return true;var t=T(S.teId);if(!t)return false;var f=fq(t),nt=t.needTimes&&f==='times',nn=t.needN&&/^(days|weeks|months)$/.test(f);if(!nt&&!nn)return false;var i=document.querySelector(nt?'#te [data-tm]':'#te [data-e]'),er=document.querySelector('#te .tmerr');if(er){er.textContent='Enter how many '+(nt?'times a day':f)+' before closing, or pick a different “How often.”';er.classList.add('shake');setTimeout(function(){er.classList.remove('shake')},400)}if(i)try{i.focus()}catch(x){}return true}
-function openTE(id){S.teNew=S.teNewPend===id?id:null;S.teNewPend=null;S.teId=id;drawTE();$('te').classList.add('show')}
+function openTE(id){var tc=T(id);if(tc&&tc.cal){showHint('This appointment comes from the linked calendar. Change it in the calendar.');return}S.teNew=S.teNewPend===id?id:null;S.teNewPend=null;S.teId=id;drawTE();$('te').classList.add('show')}
 var TEM={};
 function drawTE(){var t=T(S.teId);if(!t){$('te').classList.remove('show');return}var f=fq(t),h='',dr=t===DRAFT,lim=dr&&!can('sched'),first=dr&&NTX&&NTX.ctx==='first';
   if(first)h+='<p style="margin:0 0 12px;line-height:1.45">Something you do every day works best. You can change or remove it later.</p>';
@@ -1213,6 +1230,7 @@ var MICO={cares:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" str
 function menu(){var p=me(),items=[];
   if(can('sched'))items.push(['edit','All tasks','Every task on the board: add, change, or remove']);
   if(can('sched')&&typOn())items.push(['typ','Typical day','The usual routine for each day of the week']);
+  if(can('sched'))items.push(['ical','Appointments calendar',S.ical&&S.ical.url?(S.ical.err?'Linked · couldn’t update last time':'Linked · '+icalCount()+' upcoming'):'Show appointments from Google or iCloud Calendar']);
   if(can('owner'))items.push(['periods','Shifts','Rename Day and Night, change hours, or add more'],['cares','Cares times',caresOn()?careList().length+' a day · tasks “At cares” are grouped into them':'Group tasks done together, like every 3 hours'],['people','People and roles','Add people, set roles, and reset codes']);
   if(can('emer'))items.push(['emedit','Emergency info','Numbers, what to tell 911, and the plan']);
   if(can('stock'))items.push(['stock','Supplies','Add, remove, and link supplies; log orders']);
@@ -1221,9 +1239,9 @@ function menu(){var p=me(),items=[];
   var h=(isOwner()&&S.setup?setupCard(true):'')+(isOwner()&&!S.rkey?'<div class="vb"><span>Create a recovery key so a forgotten owner code can be reset.</span><button id="rknew">Create recovery key</button></div>':'');
   h+='<div class="mgwrap"><div class="grp mghead"><div class="grow"><span class="mgwho"><span class="av">'+esc(inits(S.who))+'</span><span>'+esc(S.who)+'<small>'+roleName(p&&p.role)+' · admin tools stay open while you’re signed in</small></span></span><button data-lock="1" class="gsm">Lock</button></div></div>';
   if(!items.length)h+='<p class="note">Your role doesn’t include any admin tools yet. An owner can turn them on in People and roles.</p>';
-  var G=[['Tasks and schedule',['edit','periods','cares']],['Supplies and guides',['stock','library']],['People and safety',['people','emedit']],['Owner',['admin']]];
+  var G=[['Tasks and schedule',['edit','ical','periods','cares']],['Supplies and guides',['stock','library']],['People and safety',['people','emedit']],['Owner',['admin']]];
   G.forEach(function(g){var its=items.filter(function(i){return g[1].indexOf(i[0])>-1});if(!its.length)return;
-    h+='<p class="stsec">'+g[0]+'</p><div class="grp">'+its.map(function(i){return'<button class="mgrow" '+(i[0]==='emedit'?'id="emedit"':'data-t="'+i[0]+'"')+'><span class="mgic'+(i[0]==='emedit'?' mgem':'')+'">'+MICO[i[0]]+'</span><span class="mgtx">'+i[1]+'<small>'+i[2]+'</small></span><span class="chev" aria-hidden="true">›</span></button>'}).join('')+'</div>'});
+    h+='<p class="stsec">'+g[0]+'</p><div class="grp">'+its.map(function(i){return'<button class="mgrow" '+(i[0]==='emedit'?'id="emedit"':i[0]==='ical'?'id="icalset"':'data-t="'+i[0]+'"')+'><span class="mgic'+(i[0]==='emedit'?' mgem':'')+'">'+(MICO[i[0]]||ICO.week)+'</span><span class="mgtx">'+i[1]+'<small>'+i[2]+'</small></span><span class="chev" aria-hidden="true">›</span></button>'}).join('')+'</div>'});
   return h+'</div>';
 }
 /* ---- 1.14: days of the week + one plan for the board and This week ---- */
@@ -1429,6 +1447,11 @@ document.addEventListener('click',function(e){
   if(b.dataset.otp){var to=T(b.dataset.otp);openTP({title:'Time for this task',sub:to.name,val:to.time||null,ok:function(v){to.time=v;flashAt(to.id,v)}});return}
   if(b.id==='tpok'){tpSave();return}
   if(b.id==='tpx'){tpClose(true);return}
+  if(b.id==='icalset'){if(!can('sched'))return;icalSheet();return}
+  if(b.id==='icsave'){if(!can('sched'))return;var iu=($('icu').value||'').trim();if(!/^(https|webcals?):\/\/\S+$/i.test(iu)){$('ice').textContent='Paste the whole calendar link. It starts with https:// or webcal://.';return}
+    S.ical={url:iu,at:0};lgc('Appointments calendar linked');$('ice').style.color='';$('ice').textContent='Reading the calendar…';icalSync(true,function(ok){icalSheet();render()});return}
+  if(b.id==='icnow'){$('ice').textContent='Reading the calendar…';icalSync(true,function(){icalSheet();render()});return}
+  if(b.id==='icdel'){if(!can('sched'))return;askConfirm('Remove the calendar link?','Appointments from the calendar come off the board. The calendar itself isn’t changed.','Remove link',function(){S.tasks=S.tasks.filter(function(t){return !t.cal});S.ical=null;lgc('Appointments calendar removed');$('ti').classList.remove('show');render()});return}
   if(b.id==='emedit'){if(!can('emer')){unlock('menu');return}openEmEd();return}
   if(b.dataset.emadd!==undefined){emRead();EM.contacts.push({n:'',p:''});drawEmEd();var ins=$('emf').querySelectorAll('[data-emn]');if(ins.length)ins[ins.length-1].focus();return}
   if(b.dataset.emdel!==undefined){emRead();EM.contacts.splice(+b.dataset.emdel,1);drawEmEd();return}
@@ -1472,8 +1495,19 @@ document.addEventListener('click',function(e){
   if(b.dataset.cl){if(b.dataset.cl==='te'&&teBlocked())return;$(b.dataset.cl).classList.remove('show');return}
   if(b.dataset.ge){if(!can('guides'))return;openGE(b.dataset.ge);return}
   if(b.id==='gnew'){if(!can('guides'))return;openGE(null);return}
+  if(b.dataset.mpx){if(!ME)return;var mx=b.dataset.mpx;ME.pics=ME.pics.filter(function(p){return p!==mx});delete ME.nw[mx];medRedraw();return}
+  if(b.dataset.pic){picOpen(b.dataset.pic);return}
+  if(b.dataset.vid){var vu=b.dataset.vid;if(vidOk(vu)){try{window.open(vu,'_blank','noopener')}catch(e){}}return}
+  if(b.id==='ideasgo'){S.tab='library';render();setTimeout(function(){var el=$('ideas');if(el)el.scrollIntoView({block:'start'})},0);return}
+  if(b.dataset.iv){var iv0=ideaOf(b.dataset.iv);if(iv0)ideaSheet(iv0);return}
+  if(b.id==='inew'){if(!can('guides'))return;ideaEdit(null);return}
+  if(b.dataset.ied){if(!can('guides'))return;ideaEdit(b.dataset.ied);return}
+  if(b.id==='isave'){if(!can('guides'))return;ideaSave(b.dataset.x);return}
+  if(b.id==='idel'){var idx=ideaOf(b.dataset.x);if(!idx||!can('guides'))return;askConfirm('Delete this idea?','“'+idx.t+'” will be removed from the activity ideas.','Delete idea',function(){(idx.pics||[]).forEach(mediaDel);S.ideas=S.ideas.filter(function(i){return i!==idx});lgc('Activity idea deleted: '+idx.t);$('ti').classList.remove('show');render()});return}
+  if(b.dataset.idid){var idd=ideaOf(b.dataset.idid);if(!idd)return;if(needWho())return;var was=idd.last;idd.last={who:S.who,time:fmt(new Date()),date:bizDay()};$('ti').classList.remove('show');lg('Logged','Activity: '+idd.t+' ('+(IKN[idd.k]||'')+')');
+    showUndo('Logged: '+idd.t,function(){idd.last=was;lg('Undid','Activity: '+idd.t);hideUndo();render()});render();return}
   if(b.id==='gsave'){saveGE();return}
-  if(b.id==='gdel'){var gid=GE.id;askConfirm('Delete this guide?','“'+(GE.title||'This guide')+'” will be removed from the library and from its tasks.','Delete guide',function(){S.guides=S.guides.filter(function(g){return g.id!==gid});S.tasks.forEach(function(t){if(t.guide===gid)delete t.guide});$('ge').classList.remove('show');render()});return}
+  if(b.id==='gdel'){var gid=GE.id;askConfirm('Delete this guide?','“'+(GE.title||'This guide')+'” will be removed from the library and from its tasks.','Delete guide',function(){S.guides.forEach(function(g){if(g.id===gid)(g.pics||[]).forEach(mediaDel)});S.guides=S.guides.filter(function(g){return g.id!==gid});S.tasks.forEach(function(t){if(t.guide===gid)delete t.guide});$('ge').classList.remove('show');render()});return}
   if(b.dataset.unlock){unlock(b.dataset.unlock);return}
   if(b.dataset.tset){openTS(+b.dataset.tset);return}
   if(b.id==='tsok'){saveTS();return}
@@ -1664,6 +1698,8 @@ var DCNEXT=null;
 function openDC(next){DCNEXT=next||null;$('dcck').checked=false;$('dcok').disabled=true;$('dc').classList.add('show')}
 function acceptDC(){if(!$('dcck').checked)return;S.disc={by:S.who||'',at:Date.now()};lg('Changed','Disclaimer accepted'+(S.who?' by '+S.who:''));$('dc').classList.remove('show');save();var f=DCNEXT;DCNEXT=null;if(f)f();else render()}
 if(ED.store)document.addEventListener('change',function(e){if(e.target&&e.target.id==='dcck')$('dcok').disabled=!e.target.checked});
+document.addEventListener('change',function(e){var f=e.target;if(!f||f.id!=='mefile'||!ME||!f.files||!f.files[0])return;var file=f.files[0];f.value='';
+  picShrink(file,function(d){if(!ME)return;if(!d){showHint('That photo couldn’t be opened. Try another one.');return}if(ME.pics.length>=4)return;var id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);ME.nw[id]=d;ME.pics.push(id);medRedraw()})});
 function firstRunNext(){var p=S.people.filter(function(x){return x.name===S.who})[0];if(p)p.toured=true;save();if(!S.tasks.length)openFT();else render()}
 function openAbout(){var P=['EZAide is a general-purpose organizational tool for families and caregivers to record and track routine care tasks. It is not a medical device and is not intended to diagnose, treat, cure, monitor, or prevent any disease or condition.',
   'Task names, times, doses, and instructions are entered by the people using the app. EZAide does not check them for accuracy. You are responsible for confirming that all information matches the instructions from your care team and the labels on medications and supplies.',
@@ -2026,7 +2062,7 @@ function doneKey(){$('rk').classList.remove('show');lg('Changed','New admin reco
 function openFT(){openNT('first')}
 function showHint(msg){clearTimeout(UNDO.t);UNDO.fn=null;$('toastt').textContent=msg;$('toastu').hidden=true;$('toast').hidden=false;UNDO.t=setTimeout(function(){hideUndo();$('toastu').hidden=false},7000)}
 /* ---- 1.7.1: empty first run ---- */
-function blankState(){S.orders=[];S.tasks=[];S.stock=[];S.guides=[];S.people=[];S.log=[];LREPL=true;S.keepDays=182;S.moves=[];S.done={};S.cdone={};S.cnt={};
+function blankState(){S.orders=[];S.tasks=[];S.stock=[];S.guides=[];S.ideas=ideaSeed();S.people=[];S.log=[];LREPL=true;S.keepDays=182;S.moves=[];S.done={};S.cdone={};S.cnt={};
   S.emer={alert:ED.alert,contacts:[{n:'Emergency',p:'911'}],tell:'',plan:''};
   S.who='';S.adminOk=false;S.adminPin='1234';S.adminSet=false;S.rkey='';S.ahint='';S.firstRun=false;S.setup=true;S.setupHours=false;S.lastBackup=0;S.bkSnooze=0;S.since=Date.now();S.nid=20;S.dayKey=bizDay();S.tab='today';S.viewP=null}
 function openFR(){var sn=$('frsf');if(sn)sn.innerHTML=safariNote('fr');['frn','frp','frh'].forEach(function(id){$(id).value=''});$('fre').textContent='';$('fr').classList.add('show');setTimeout(function(){try{$('frn').focus()}catch(x){}},80)}
@@ -2111,24 +2147,148 @@ function openGuide(gid){var g=S.guides.filter(function(x){return x.id===gid})[0]
   var nd=Object.keys(all).map(function(k){return all[k]}),h='';
   if(ts.length)h+='<p class="note" style="margin-top:0">Used for: '+ts.map(function(t){return esc(t.name)}).join(', ')+'</p>';
   if(nd.length)h+='<p class="sec">What you’ll need</p>'+needsHtml(nd);var ex=[];ts.forEach(function(t){(t.extras||[]).forEach(function(x){if(ex.indexOf(x)<0)ex.push(x)})});h+=extrasHtml(ex);
-  h+='<p class="sec">Steps</p>'+stepsHtml(g);
+  h+='<p class="sec">Steps</p>'+stepsHtml(g)+medView(g);
   showSheet(g.title,h,can('guides')?'<button data-ge="'+g.id+'">Edit guide</button>':'')}
 function library(){var gs=S.guides.slice().sort(function(a,b){return a.title.localeCompare(b.title)});
   var h='<div class="col"><div class="ch"><b>How-to library</b><small>Instructions anyone on shift can open</small></div>';
   if(!gs.length)h+='<p class="note">No guides yet. '+(can('guides')?'Tap New guide to write the first one.':'An owner or manager can add guides.')+'</p>';
-  else h+='<div class="tiles">'+gs.map(function(g){var ts=S.tasks.filter(function(t){return t.guide===g.id}),n=stepsOf(g).length;return'<div class="trow"><button class="task" data-gv="'+g.id+'"><span class="nm">'+esc(g.title)+'<span class="meta">'+n+' step'+(n===1?'':'s')+(ts.length?' · For: '+ts.map(function(t){return esc(t.name)}).join(', '):' · Not linked to a task')+'</span></span></button></div>'}).join('')+'</div>';
+  else h+='<div class="tiles">'+gs.map(function(g){var ts=S.tasks.filter(function(t){return t.guide===g.id}),n=stepsOf(g).length;return'<div class="trow"><button class="task" data-gv="'+g.id+'"><span class="nm">'+esc(g.title)+'<span class="meta">'+n+' step'+(n===1?'':'s')+(ts.length?' · For: '+ts.map(function(t){return esc(t.name)}).join(', '):' · Not linked to a task')+(medMeta(g)?' · '+medMeta(g):'')+'</span></span></button></div>'}).join('')+'</div>';
   h+=can('guides')?'<div class="row" style="border:0;padding-bottom:0"><button id="gnew">+ New guide</button></div>':'<div class="row" style="border:0;padding-bottom:0"><span class="note" style="margin:0;flex:1;min-width:200px">Anyone can read guides. Adding or changing them needs the “Write guides” permission.</span><button data-unlock="library">Unlock to edit</button></div>';
-  return h+'</div>'}
+  return h+'</div>'+ideasCol()}
+/* ---- activity ideas (How-to tab): PT / OT / speech / play things to do when there's time. "Did this" logs it; never missed ---- */
+var IK=[['pt','PT · movement'],['ot','OT · hands and senses'],['speech','Speech and language'],['play','Play']],IKN={pt:'PT',ot:'OT',speech:'Speech',play:'Play'};
+function ideaSeed(){return(ED.ideas||[]).map(function(x,i){return{id:'i'+(i+1),k:x.k,t:x.t,m:x.m||0,s:x.s||'',last:null}})}
+function ideaOf(id){return(S.ideas||[]).filter(function(i){return i.id===id})[0]}
+function ideaWhen(l){return l.date===bizDay()?'today at '+l.time:dlabel(l.date)}
+function ideaTile(i){return'<div class="trow"><button class="task" data-iv="'+i.id+'"><span class="nm">'+esc(i.t)+'<span class="meta">'+[IKN[i.k]||'',i.m?i.m+' min':'',medMeta(i),i.last?'last done '+ideaWhen(i.last)+' by '+esc(i.last.who):''].filter(Boolean).join(' · ')+'</span></span></button></div>'}
+function ideasCol(){var ed=can('guides'),a=S.ideas||[],h='<div class="col" id="ideas" style="margin-top:14px"><div class="ch"><b>Activity ideas</b><small>'+esc(ED.ideaNote)+'</small></div>';
+  if(!a.length)h+='<p class="note">No ideas yet. '+(ed?'Tap New idea to add one, for example something from the PT’s or speech therapist’s home program.':'An owner or manager can add them.')+'</p>';
+  IK.forEach(function(k){var b=a.filter(function(i){return i.k===k[0]});if(b.length)h+='<p class="sec">'+k[1]+'<span class="sc">'+b.length+'</span></p><div class="tiles">'+b.map(ideaTile).join('')+'</div>'});
+  if(ed)h+='<div class="row" style="border:0;padding-bottom:0"><button id="inew">+ New idea</button></div>';return h+'</div>'}
+function ideaSheet(i){var st=(i.s||'').split('\n').map(function(x){return x.trim()}).filter(Boolean);
+  showSheet(i.t,'<p class="note" style="margin-top:0">'+(IKN[i.k]||'')+(i.m?' · about '+i.m+' min':'')+'</p>'+(st.length?'<ol style="margin:0 0 8px;padding-left:22px;font-size:17px;line-height:1.5">'+st.map(function(x){return'<li>'+esc(x)+'</li>'}).join('')+'</ol>':'')+medView(i)+(i.last?'<p class="note">Last done '+ideaWhen(i.last)+' by '+esc(i.last.who)+'.</p>':''),
+    '<button data-idid="'+i.id+'" class="tpok">Did this</button>'+(can('guides')?'<button data-ied="'+i.id+'">Edit</button>':''))}
+function ideaEdit(id){var i=id?ideaOf(id):null;
+  showSheet(i?'Edit idea':'New idea','<p class="note" style="margin-top:0">Idea</p><input type="text" id="iet" maxlength="80" value="'+esc(i?i.t:'')+'" placeholder="e.g. Read a picture book" style="width:100%;margin-bottom:10px">'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap"><label style="flex:1;min-width:180px"><span class="note">Kind</span><select id="iek" style="width:100%">'+IK.map(function(k){return'<option value="'+k[0]+'"'+(i&&i.k===k[0]?' selected':'')+'>'+k[1]+'</option>'}).join('')+'</select></label>'+
+    '<label style="width:140px"><span class="note">Minutes (optional)</span><input type="number" id="iem" min="1" max="240" inputmode="numeric" value="'+(i&&i.m?i.m:'')+'" style="width:100%"></label></div>'+
+    '<p class="note">Steps (one per line)</p><textarea id="ies" style="min-height:150px" placeholder="What to do, step by step">'+esc(i?i.s:'')+'</textarea><div id="medw">'+(medStart(i),medHtml())+'</div><p class="note" id="iee" style="color:var(--bad)" aria-live="polite"></p>',
+    (i?'<button id="idel" data-x="'+i.id+'" style="color:var(--bad)">Delete</button>':'')+'<button id="isave" data-x="'+(i?i.id:'')+'" class="tpok">Save</button>')}
+function ideaSave(id){var t=$('iet').value.trim();if(!t){$('iee').textContent='Give the idea a name.';$('iet').focus();return}
+  if(!vidOk($('mevid').value.trim())){$('iee').textContent='The video link should start with https://';$('mevid').focus();return}
+  var i=id?ideaOf(id):null,nw=!i;if(!i){i={id:'i'+S.nid++,last:null};S.ideas.push(i)}i.t=t;i.k=$('iek').value;i.m=Math.max(0,Math.min(240,parseInt($('iem').value,10)||0));i.s=$('ies').value;medCommit(i);
+  lgc((nw?'Activity idea added: ':'Activity idea changed: ')+t);$('ti').classList.remove('show');render()}
+/* ---- photos and a video link on guides and ideas (both optional). Photos are shrunk to ~1280 px JPEG and kept on this
+   device in IndexedDB (KEY+'-media'), cached in MEDIA; backups carry the ones in use. Videos are links (too big to keep here). ---- */
+var MDB=null,MEDIA={},MQ=[],ME=null;
+function mdbOpen(){try{if(!window.indexedDB)return;var rq=indexedDB.open(KEY+'-media',1);rq.onupgradeneeded=function(){var db=rq.result;if(!db.objectStoreNames.contains('img'))db.createObjectStore('img')};
+  rq.onsuccess=function(){MDB=rq.result;try{var cur=MDB.transaction('img','readonly').objectStore('img').openCursor();cur.onsuccess=function(e){var c=e.target.result;if(c){if(!MEDIA[c.key])MEDIA[c.key]=c.value;c.continue()}else{MQ.splice(0).forEach(function(q){mediaPut(q[0],q[1])});mediaGC();if(S.tab==='library')render()}}}catch(e){}}}catch(e){}}
+function mediaPut(id,v){MEDIA[id]=v;if(!MDB){MQ.push([id,v]);return}try{MDB.transaction('img','readwrite').objectStore('img').put(v,id)}catch(e){}}
+function mediaDel(id){delete MEDIA[id];try{if(MDB)MDB.transaction('img','readwrite').objectStore('img').delete(id)}catch(e){}}
+function mediaRefs(){var r={};(S.guides||[]).concat(S.ideas||[]).forEach(function(x){(x.pics||[]).forEach(function(p){r[p]=1})});return r}
+function mediaGC(){var r=mediaRefs();Object.keys(MEDIA).forEach(function(k){if(!r[k])mediaDel(k)})}
+function mediaUsed(){var r=mediaRefs(),o={},n=0;Object.keys(r).forEach(function(k){if(MEDIA[k]){o[k]=MEDIA[k];n++}});return n?o:undefined}
+function mediaImport(m){if(!m||typeof m!=='object')return;Object.keys(m).forEach(function(k){if(typeof m[k]==='string'&&m[k].indexOf('data:image/')===0)mediaPut(k,m[k])})}
+function picShrink(file,cb){try{var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,1280/Math.max(w,h,1)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',0.8))};im.onerror=function(){cb(null)};im.src=fr.result};fr.onerror=function(){cb(null)};fr.readAsDataURL(file)}catch(e){cb(null)}}
+function vidOk(v){return !v||/^https?:\/\/[^\s<>"]+$/i.test(v)}
+/* editor part (guide and idea editors): ME={pics:[ids],nw:{id:dataURL not yet saved},vid} */
+function medStart(x){ME={pics:((x&&x.pics)||[]).slice(),nw:{},vid:(x&&x.vid)||''}}
+function medHtml(){var src=function(id){return ME.nw[id]||MEDIA[id]||''};return'<p class="note">Photos (optional, up to 4)</p><div class="pics">'+ME.pics.map(function(id){return'<span class="pic"><img src="'+src(id)+'" alt=""><button class="tx pdel" data-mpx="'+id+'" aria-label="Remove photo">×</button></span>'}).join('')+
+  (ME.pics.length<4?'<label class="picadd">+ Add photo<input type="file" accept="image/*" id="mefile" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></label>':'')+'</div>'+
+  '<p class="note">Video link (optional)</p><input type="text" inputmode="url" id="mevid" value="'+esc(ME.vid)+'" placeholder="https://… a link to the video (iCloud, Google Drive, YouTube)" autocapitalize="off" autocorrect="off" style="width:100%;margin-bottom:6px">'}
+function medRedraw(){var v=$('mevid');if(v)ME.vid=v.value;var w=$('medw');if(w)w.innerHTML=medHtml()}
+function medCommit(x){var old=x.pics||[];ME.pics.forEach(function(id){if(ME.nw[id])mediaPut(id,ME.nw[id])});old.forEach(function(id){if(ME.pics.indexOf(id)<0)mediaDel(id)});x.pics=ME.pics.slice();x.vid=($('mevid')?$('mevid').value.trim():ME.vid)||'';ME=null}
+/* viewing: thumbnails (tap for full screen) and Watch video */
+function medView(x){var p=(x.pics||[]).filter(function(id){return MEDIA[id]}),h='';if(p.length)h+='<div class="pics big">'+p.map(function(id){return'<button class="pic" data-pic="'+id+'" aria-label="Open photo"><img src="'+MEDIA[id]+'" alt=""></button>'}).join('')+'</div>';
+  if(x.vid&&vidOk(x.vid))h+='<p style="margin:4px 0 8px"><button data-vid="'+esc(x.vid)+'">▶ Watch video</button></p>';return h}
+function medMeta(x){var n=(x.pics||[]).length;return[n?n+' photo'+(n===1?'':'s'):'',x.vid?'video':''].filter(Boolean).join(' · ')}
+function picOpen(id){if(!MEDIA[id])return;var d=document.createElement('div');d.className='picv';d.setAttribute('role','dialog');d.setAttribute('aria-label','Photo');d.innerHTML='<img src="'+MEDIA[id]+'" alt=""><button class="picx" aria-label="Close">×</button>';d.addEventListener('click',function(){d.remove()});document.body.appendChild(d)}
+/* ---- appointments from a calendar link (iCal). The link is kept only on this device (S.ical.url, and so in backups).
+   Web apps can't read Google/iCloud calendar links directly, so the calendar comes through EZAide's relay (cal.ezaide.app,
+   relay/ical-relay.js), which stores nothing. Timed events in the next 60 days become appointments (t.cal = event key);
+   the calendar is the source: they update when it changes. Checked about every 30 min and when the app opens. ---- */
+var ICAL_RELAY='https://cal.ezaide.app/',ICB=false,ICTZ={};
+var ICWIN={'Eastern Standard Time':'America/New_York','Central Standard Time':'America/Chicago','Mountain Standard Time':'America/Denver','US Mountain Standard Time':'America/Phoenix','Pacific Standard Time':'America/Los_Angeles','Alaskan Standard Time':'America/Anchorage','Hawaiian Standard Time':'Pacific/Honolulu','Atlantic Standard Time':'America/Halifax','GMT Standard Time':'Europe/London','UTC':'UTC'};
+function icsUnesc(v){return v.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').replace(/\s+/g,' ').trim()}
+function icsProps(txt){var lines=txt.replace(/\r\n[ \t]/g,'').replace(/\n[ \t]/g,'').split(/\r?\n/),evs=[],ev=null;
+  lines.forEach(function(l){if(/^BEGIN:VEVENT/i.test(l)){ev={EXDATE:[]};return}if(/^END:VEVENT/i.test(l)){if(ev)evs.push(ev);ev=null;return}if(!ev)return;
+    var c=l.indexOf(':');if(c<0)return;var head=l.slice(0,c),val=l.slice(c+1),parts=head.split(';'),name=parts[0].toUpperCase(),p={};
+    parts.slice(1).forEach(function(x){var e=x.indexOf('=');if(e>0)p[x.slice(0,e).toUpperCase()]=x.slice(e+1).replace(/^"|"$/g,'')});
+    if(name==='EXDATE')val.split(',').forEach(function(v){ev.EXDATE.push({v:v,p:p})});else if(!ev[name])ev[name]={v:val,p:p}});
+  return evs}
+/* time-zone offset (ms) of tz at instant ms; null if the zone is unknown */
+function icsOff(ms,tz){try{var f=ICTZ[tz]||(ICTZ[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+  var o={};f.formatToParts(new Date(ms)).forEach(function(x){o[x.type]=+x.value});return Date.UTC(o.year,o.month-1,o.day,o.hour===24?0:o.hour,o.minute,o.second)-Math.floor(ms/1000)*1000}catch(e){return null}}
+/* a wall-clock time in zone z ('Z' = UTC, '' = this device) -> instant */
+function icsAt(y,mo,d,h,mi,se,z){if(z==='Z')return Date.UTC(y,mo-1,d,h,mi,se);if(!z)return new Date(y,mo-1,d,h,mi,se).getTime();
+  var g=Date.UTC(y,mo-1,d,h,mi,se),o=icsOff(g,z);if(o==null)return new Date(y,mo-1,d,h,mi,se).getTime();var t=g-o,o2=icsOff(t,z);return o2!=null&&o2!==o?g-o2:t}
+function icsTime(x){if(!x)return null;var v=x.v.trim(),m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/.exec(v);if(!m)return null;
+  var z=m[7]?'Z':x.p.TZID?(ICWIN[x.p.TZID]||x.p.TZID):'';return{y:+m[1],mo:+m[2],d:+m[3],h:+(m[4]||0),mi:+(m[5]||0),s:+(m[6]||0),z:z,allDay:!m[4]||x.p.VALUE==='DATE'}}
+function icsMs(t){return icsAt(t.y,t.mo,t.d,t.h,t.mi,t.s,t.z)}
+/* the dates (y,m,d in the event's own zone) a repeating event falls on, from its start up to lim */
+var ICWD=['SU','MO','TU','WE','TH','FR','SA'];
+function icsDates(st,rr,limMs){var r={};rr.split(';').forEach(function(x){var e=x.indexOf('=');if(e>0)r[x.slice(0,e).toUpperCase()]=x.slice(e+1)});
+  var fq=r.FREQ,iv=Math.max(1,+r.INTERVAL||1),cnt=r.COUNT?+r.COUNT:0,un=r.UNTIL?icsTime({v:r.UNTIL,p:{}}):null,unMs=un?(un.allDay?Date.UTC(un.y,un.mo-1,un.d,23,59,59):icsMs(un)):Infinity;
+  var bd=(r.BYDAY||'').split(',').filter(Boolean).map(function(x){var m=/^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/.exec(x.toUpperCase());return m?{n:m[1]?+m[1]:0,w:ICWD.indexOf(m[2])}:null}).filter(Boolean),bmd=(r.BYMONTHDAY||'').split(',').filter(Boolean).map(Number);
+  var d0=Date.UTC(st.y,st.mo-1,st.d),wd0=new Date(d0).getUTCDay(),wk0=d0-((wd0+6)%7)*864e5,out=[],seen=0;
+  if(['DAILY','WEEKLY','MONTHLY','YEARLY'].indexOf(fq)<0)return[{y:st.y,mo:st.mo,d:st.d}];
+  for(var i=0;i<40000;i++){var dd=d0+i*864e5,D=new Date(dd),y=D.getUTCFullYear(),mo=D.getUTCMonth()+1,d=D.getUTCDate(),wd=D.getUTCDay(),ok=false;
+    if(fq==='DAILY')ok=i%iv===0;
+    else if(fq==='WEEKLY'){var wk=Math.floor((dd-wk0)/(7*864e5));ok=wk%iv===0&&(bd.length?bd.some(function(b){return b.w===wd}):wd===wd0)}
+    else if(fq==='MONTHLY'){var mm=(y-st.y)*12+(mo-st.mo);if(mm%iv===0){if(bmd.length)ok=bmd.some(function(n){var last=new Date(Date.UTC(y,mo,0)).getUTCDate();return n>0?n===d:last+n+1===d});
+      else if(bd.length)ok=bd.some(function(b){if(b.w!==wd)return false;if(!b.n)return true;var last=new Date(Date.UTC(y,mo,0)).getUTCDate();return b.n>0?Math.ceil(d/7)===b.n:Math.ceil((last-d+1)/7)===-b.n});else ok=d===st.d}}
+    else if(fq==='YEARLY')ok=(y-st.y)%iv===0&&mo===st.mo&&d===st.d;
+    if(!ok)continue;var at=icsAt(y,mo,d,st.h,st.mi,st.s,st.z);if(at>unMs)break;if(at>limMs+864e5)break;seen++;if(cnt&&seen>cnt)break;out.push({y:y,mo:mo,d:d})}
+  return out}
+/* the calendar's timed events between fromMs and toMs: [{key,name,where,at}] */
+function icsEvents(txt,fromMs,toMs){var evs=icsProps(txt),ov={},out=[];
+  evs.forEach(function(e){if(e['RECURRENCE-ID']&&e.UID){var t=icsTime(e['RECURRENCE-ID']);if(t)ov[e.UID.v+'|'+icsMs(t)]=e}});
+  var add=function(e,at,key){if(at<fromMs||at>toMs)return;out.push({key:key,name:e.SUMMARY?icsUnesc(e.SUMMARY.v)||'Appointment':'Appointment',where:e.LOCATION?icsUnesc(e.LOCATION.v):'',at:at})};
+  evs.forEach(function(e){var st=icsTime(e.DTSTART);if(!st||st.allDay||!e.UID)return;var uid=e.UID.v,cancel=e.STATUS&&/CANCELLED/i.test(e.STATUS.v);
+    if(e['RECURRENCE-ID']){if(!cancel)add(e,icsMs(st),uid+'|'+icsMs(icsTime(e['RECURRENCE-ID'])));return}
+    if(cancel)return;
+    var ex={};e.EXDATE.forEach(function(x){var t=icsTime(x);if(t)ex[t.allDay?'d'+t.y+'-'+t.mo+'-'+t.d:icsMs(t)]=1});
+    var ds=e.RRULE?icsDates(st,e.RRULE.v,toMs):[{y:st.y,mo:st.mo,d:st.d}];
+    ds.forEach(function(q){var at=icsAt(q.y,q.mo,q.d,st.h,st.mi,st.s,st.z),k=uid+'|'+at;if(ex[at]||ex['d'+q.y+'-'+q.mo+'-'+q.d]||ov[k])return;add(e,at,k)})});
+  out.sort(function(a,b){return a.at-b.at});return out.slice(0,300)}
+function icsLocal(at){var d=new Date(at);return{date:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}}
+/* put the calendar's appointments on the board: add new, update changed, remove ones no longer in it */
+function icalApply(list){var now=Date.now(),keep={},have={},a=0,c=0,r=0,today=bizDay();
+  S.tasks.forEach(function(t){if(t.cal)have[t.cal]=t});
+  list.forEach(function(ev){var L=icsLocal(ev.at);keep[ev.key]=1;var t=have[ev.key];
+    if(t){if(t.name!==ev.name||t.date!==L.date||t.time!==L.time||(t.where||'')!==ev.where){t.name=ev.name;t.date=L.date;t.time=L.time;t.where=ev.where;c++}}
+    else{S.tasks.push({id:S.nid++,name:ev.name,periods:[],every:0,appt:true,date:L.date,time:L.time,where:ev.where,goer:'',needs:[],cal:ev.key});a++}});
+  S.tasks=S.tasks.filter(function(t){if(!t.cal||keep[t.cal])return true;if(t.date<today)return true;r++;return false});
+  if(a||c||r)S.log.unshift({ts:new Date(),who:'System',a:'Changed',d:'Calendar: '+[a?a+' appointment'+(a===1?'':'s')+' added':'',c?c+' changed':'',r?r+' removed':''].filter(Boolean).join(', ')});
+  return a+c+r}
+function icalCount(){var today=bizDay();return S.tasks.filter(function(t){return t.cal&&t.date>=today}).length}
+function icalSync(force,cb){var c=S.ical;if(!c||!c.url||ICB||!window.fetch)return;if(!force&&c.at&&Date.now()-c.at<30*60000)return;ICB=true;
+  var done=function(ok,msg){ICB=false;c.at=Date.now();if(ok){c.ok=Date.now();c.err=''}else c.err=msg;save();if(cb)cb(ok);else if(S.tab==='today'||S.tab==='week')render()};
+  fetch(ICAL_RELAY,{method:'POST',headers:{'Content-Type':'text/plain'},body:c.url,cache:'no-store'}).then(function(res){return res.text().then(function(t){if(!res.ok)throw new Error(t||'error '+res.status);return t})})
+    .then(function(t){var now=Date.now();icalApply(icsEvents(t,now-864e5,now+60*864e5));done(true)},function(e){var m=String(e&&e.message||e);done(false,/fetch|network|load/i.test(m)&&m.length<60?'Couldn’t reach the calendar service. Check the internet connection.':m.slice(0,160))})}
+function icalMask(u){var m=/^[a-z]+:\/\/([^\/]+)/i.exec(u||'');return m?m[1]+'/…':'(link)'}
+function icalSheet(){var c=S.ical,h,f;
+  if(!c||!c.url){h='<p style="margin-top:0">Show appointments from a calendar you already keep, and keep them up to date on the board and This week.</p>'+
+    '<p class="note"><b>Google Calendar:</b> on a computer, Settings → the calendar → Integrate calendar → <i>Secret address in iCal format</i>. <b>iCloud:</b> share the calendar as a public calendar and copy its link. Tip: use a calendar just for appointments.</p>'+
+    '<p class="note" style="margin-top:0">Appointments with a time in the next 60 days show here; all-day events don’t. Change them in the calendar, not here. Marking one done still works on the board.</p>'+
+    '<input type="text" inputmode="url" id="icu" autocapitalize="off" autocorrect="off" placeholder="Paste the calendar link (https:// or webcal://)" style="width:100%;margin:6px 0">'+
+    '<p class="note" style="margin:6px 0 0">To read it, this iPad sends the link to EZAide’s calendar relay, which fetches the calendar and passes it straight back. Nothing is stored there and nothing from your board is sent. The link is kept only on this device (and in backups you make). Anyone with the link can read the calendar, so keep it private.</p><p class="note" id="ice" style="color:var(--bad)" aria-live="polite"></p>';
+    f='<button id="icsave" class="tpok">Agree and link calendar</button>'}
+  else{var n=icalCount();h='<p style="margin-top:0">Linked: <b>'+esc(icalMask(c.url))+'</b></p>'+(c.err?'<p class="note" style="color:var(--bad)">Couldn’t update'+(c.at?' at '+fmt(new Date(c.at)):'')+': '+esc(c.err)+'</p>':'')+
+    '<p class="note">'+(c.ok?'Last updated '+fmt(new Date(c.ok))+(new Date(c.ok).toDateString()===new Date().toDateString()?'':' on '+new Date(c.ok).toLocaleDateString([],{month:'short',day:'numeric'}))+' · ':'Not read yet · ')+n+' upcoming appointment'+(n===1?'':'s')+' from it. Checked about every 30 minutes.</p><p class="note" id="ice" aria-live="polite"></p>';
+    f='<button id="icnow" class="tpok">Update now</button><button id="icdel" style="color:var(--bad)">Remove link</button>'}
+  showSheet('Appointments calendar',h,f)}
 var GE=null;
 function openGE(gid,pre){var g=gid?S.guides.filter(function(x){return x.id===gid})[0]:null;$('ti').classList.remove('show');
   GE={id:g?g.id:null,title:g?g.title:'',steps:g?g.steps:'',tasks:S.tasks.filter(function(t){return g&&t.guide===g.id}).map(function(t){return t.id})};if(pre&&GE.tasks.indexOf(pre)<0)GE.tasks.push(pre);
   var h='<p class="note" style="margin-top:0">Title</p><input type="text" id="gtt" value="'+esc(GE.title)+'" placeholder="e.g. '+ED.ex.guide+'" style="width:100%;margin-bottom:10px">';
-  h+='<p class="note">Steps (one per line)</p><textarea id="gst" style="min-height:180px" placeholder="Wash hands&#10;Gather supplies&#10;…">'+esc(GE.steps)+'</textarea>';
+  h+='<p class="note">Steps (one per line)</p><textarea id="gst" style="min-height:180px" placeholder="Wash hands&#10;Gather supplies&#10;…">'+esc(GE.steps)+'</textarea>';medStart(g);h+='<div id="medw">'+medHtml()+'</div>';
   h+='<p class="note">Show this guide on these tasks</p><div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px">'+S.tasks.map(function(t){var og=guideOf(t);return'<label class="c"><input type="checkbox" data-gtk="'+t.id+'"'+(GE.tasks.indexOf(t.id)>-1?' checked':'')+'>'+esc(t.name)+(og&&og.id!==GE.id?' <span style="font-size:13px">(now: '+esc(og.title)+')</span>':'')+'</label>'}).join('')+'</div>';
   $('get').textContent=g?'Edit guide':'New guide';$('geb').innerHTML=h;$('gee').textContent='';
   $('gef').innerHTML='<button data-cl="ge">Cancel</button>'+(g?'<button id="gdel" style="color:var(--bad)">Delete</button>':'')+'<button id="gsave" class="tpok" style="font-size:18px">Save</button>';$('ge').classList.add('show')}
 function saveGE(){var title=$('gtt').value.trim();if(!title){$('gee').textContent='Give the guide a title.';$('gtt').focus();return}
-  var g=GE.id?S.guides.filter(function(x){return x.id===GE.id})[0]:null;if(!g){g={id:'g'+S.nid++};S.guides.push(g)}g.title=title;g.steps=$('gst').value;
+  if(!vidOk($('mevid').value.trim())){$('gee').textContent='The video link should start with https://';$('mevid').focus();return}
+  var g=GE.id?S.guides.filter(function(x){return x.id===GE.id})[0]:null;if(!g){g={id:'g'+S.nid++};S.guides.push(g)}g.title=title;g.steps=$('gst').value;medCommit(g);
   var on=[].map.call($('geb').querySelectorAll('[data-gtk]:checked'),function(x){return+x.dataset.gtk});
   S.tasks.forEach(function(t){if(on.indexOf(t.id)>-1)t.guide=g.id;else if(t.guide===g.id)delete t.guide});
   $('ge').classList.remove('show');render()}
@@ -2235,10 +2395,10 @@ function drawEmEd(){var h='<p class="note" style="margin-top:0">Top message (sho
 function emRead(){EM.alert=$('ema').value.trim();EM.tell=$('emt').value;EM.plan=$('empl').value;EM.contacts=EM.contacts.map(function(c,i){var a=$('emf').querySelector('[data-emn="'+i+'"]'),b=$('emf').querySelector('[data-emp="'+i+'"]');return{n:a?a.value.trim():c.n,p:b?b.value.trim():c.p}})}
 /* ---- local persistence (this device only) ---- */
 var KEY=ED.key,TRANSIENT=['viewPrev','tyd','tyv','wkv','teNew','teNewPend','prevKey','tab','who','pend','pin','reason','adminOk','viewP','viewFrom','logf','logt','logi','logq','logd','logd1','logd2','logSpan','logCap','_lqf','flash','cxo'],saved=false,lastSave=null;
-function snap(full){var o={};Object.keys(S).forEach(function(k){if(TRANSIENT.indexOf(k)>-1)return;if(k==='log'){if(full||!LDBOK)o.log=cleanLog(S.log);return}o[k]=S[k]});return{app:ED.app,v:1,at:new Date().toISOString(),theme:document.documentElement.dataset.theme||'dark',state:o}}
+function snap(full){var o={};Object.keys(S).forEach(function(k){if(TRANSIENT.indexOf(k)>-1)return;if(k==='log'){if(full||!LDBOK)o.log=cleanLog(S.log);return}o[k]=S[k]});return{app:ED.app,v:1,at:new Date().toISOString(),theme:document.documentElement.dataset.theme||'dark',state:o,media:full?mediaUsed():undefined}}
 function okSnap(d){return !!(d&&ED.apps.indexOf(d.app)>-1&&d.state&&Array.isArray(d.state.tasks)&&Array.isArray(d.state.periods)&&d.state.periods.length&&Array.isArray(d.state.people)&&d.state.people.length)}
 function applySnap(d){if(!okSnap(d))return false;
-  Object.keys(d.state).forEach(function(k){S[k]=d.state[k]});
+  Object.keys(d.state).forEach(function(k){S[k]=d.state[k]});mediaImport(d.media);
   (S.log||[]).forEach(function(r){r.ts=new Date(r.ts)});
   if(d.theme)document.documentElement.dataset.theme=d.theme;
   S.who='';S.adminOk=false;S.viewP=null;S.pend=null;return true}
@@ -2247,7 +2407,7 @@ function load(){try{var r=localStorage.getItem(KEY);if(!r)return false;return ap
 var loaded=load();if(!S.since)S.since=Date.now();
 if(!loaded){blankState()}
 else{S.who='';S.last=Date.now();rsMig();maybeReset()}
-migrate15();if(!S.orders)S.orders=[];if(S.keepDays==null)S.keepDays=182;if(!S.dueMode)S.dueMode='sound';if(!S.idleV){S.idleV=2;if(S.idle)S.idle=60}S.alerted=S.alerted||{};logInit();
+migrate15();if(!S.orders)S.orders=[];if(!S.ideas)S.ideas=ideaSeed();if(S.keepDays==null)S.keepDays=182;if(!S.dueMode)S.dueMode='sound';if(!S.idleV){S.idleV=2;if(S.idle)S.idle=60}S.alerted=S.alerted||{};logInit();mdbOpen();setTimeout(function(){try{icalSync()}catch(e){}},1500);
 if(ED.store&&S.people.length&&!S.disc)setTimeout(function(){openDC()},400);
 ['click','change','pointerup','keyup'].forEach(function(n){document.addEventListener(n,function(){setTimeout(save,0)})});
 setInterval(save,5000);document.addEventListener('visibilitychange',function(){if(document.hidden)save()});window.addEventListener('pagehide',save);
@@ -2274,7 +2434,7 @@ function saveBackup(){save();var dn=new Date(),name=ED.backup+'-'+dn.getFullYear
   dl()}
 
 if(!S.people.length)setTimeout(openFR,0);
-wakeApply();tick();function dayCheck(all){var rs=false;try{rs=maybeReset()}catch(e){}tick();if(rs)save();if(rs||all&&S.tab==='today')render()}
+wakeApply();tick();function dayCheck(all){var rs=false;try{rs=maybeReset()}catch(e){}try{icalSync()}catch(e){}tick();if(rs)save();if(rs||all&&S.tab==='today')render()}
 setInterval(function(){dayCheck(true)},60000);document.addEventListener('visibilitychange',function(){if(!document.hidden)dayCheck()});window.addEventListener('pageshow',function(){dayCheck()});window.addEventListener('focus',function(){dayCheck()});setInterval(idleCheck,10000);setInterval(checkDue,20000);setTimeout(checkDue,3000);render();
 
 /* ---- 1.18: Typical day (the usual routine for each day of the week) ---- */
