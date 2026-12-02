@@ -1018,6 +1018,62 @@ def main():
         check('PH9 deleting a guide deletes its photo from the device', ph.evaluate(f"!MEDIA['{pid}']&&!!MEDIA['{ipid}']"))
         check('PH10 no script errors (photos)', not (eph or eph2), '; '.join((eph + eph2)[:3]))
 
+        # IC. appointments from a calendar link (iCal), through the relay (faked here with made-up events)
+        from zoneinfo import ZoneInfo
+        import datetime as _dt
+        CT = ZoneInfo('America/Chicago')
+        def ics(v2=False):
+            ev = lambda *l: 'BEGIN:VEVENT\r\n' + '\r\n'.join(l) + '\r\nEND:VEVENT\r\n'
+            b = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\n'
+            b += ev('UID:one', 'DTSTART;TZID=America/Chicago:20261203T' + ('150000' if v2 else '140000'), 'SUMMARY:Check-up IC' + (' 2' if v2 else ''), 'LOCATION:Main St Clinic\\, Room 4')
+            b += ev('UID:today', 'DTSTART;TZID=America/Chicago:20261202T080000', 'SUMMARY:Today IC')
+            b += ev('UID:weekly', 'DTSTART;TZID=America/Chicago:20261201T093000', 'RRULE:FREQ=WEEKLY;BYDAY=TU,TH;COUNT=10', 'EXDATE;TZID=America/Chicago:20261208T093000', 'SUMMARY:Therapy IC')
+            b += ev('UID:weekly', 'RECURRENCE-ID;TZID=America/Chicago:20261217T093000', 'DTSTART;TZID=America/Chicago:20261217T153000', 'SUMMARY:Therapy IC (moved)')
+            b += ev('UID:allday', 'DTSTART;VALUE=DATE:20261205', 'SUMMARY:All day IC')
+            b += ev('UID:cancel', 'DTSTART;TZID=America/Chicago:20261204T100000', 'STATUS:CANCELLED', 'SUMMARY:Cancelled IC')
+            if not v2: b += ev('UID:utc', 'DTSTART:20261204T200000Z', 'SUMMARY:Dentist IC')
+            b += ev('UID:far', 'DTSTART;TZID=America/Chicago:20270501T100000', 'SUMMARY:Far IC')
+            b += ev('UID:ny', 'DTSTART;TZID=America/New_York:20261207T110000', 'SUMMARY:Eye IC')
+            return b + 'END:VCALENDAR\r\n'
+        FEED = {'v': ics(), 'n': 0, 'status': 200, 'body': None}
+        def relay(route):
+            FEED['n'] += 1; FEED['body'] = route.request.post_data
+            route.fulfill(status=FEED['status'], content_type='text/calendar' if FEED['status'] == 200 else 'text/plain', body=FEED['v'] if FEED['status'] == 200 else 'The calendar service says this link doesn’t exist (made-up).', headers={'Access-Control-Allow-Origin': '*'})
+        pc2, ec2 = page(viewport={'width': 1080, 'height': 810}, timezone_id='America/Chicago')
+        pc2.route('https://cal.ezaide.app/**', relay)
+        pc2.clock.set_fixed_time(_dt.datetime(2026, 12, 2, 10, 0, tzinfo=CT))
+        setup(pc2, U + 'index.html', 'Ola', '6262')
+        pc2.evaluate("S.people.forEach(p=>p.toured=true);S.setup=false;S.dueMode='off';S.notifAsked=true;S.adminOk=true;S.tab='menu';render()")
+        pc2.click('#icalset'); pc2.wait_for_timeout(150)
+        ok1 = 'relay' in pc2.inner_text('#ti') and 'Agree and link calendar' in pc2.inner_text('#ti')
+        pc2.fill('#icu', 'not a link'); pc2.click('#icsave'); pc2.wait_for_timeout(100)
+        check('IC1 Manage → Appointments calendar explains the relay and asks before linking; it needs a real link', ok1 and 'starts with https://' in pc2.inner_text('#ice') and FEED['n'] == 0)
+        pc2.fill('#icu', 'webcal://calendar.google.com/calendar/ical/made-up/private-xyz/basic.ics'); pc2.click('#icsave'); pc2.wait_for_timeout(600)
+        cal = pc2.evaluate("S.tasks.filter(t=>t.cal).map(t=>[t.name,t.date,t.time,t.where]).sort((a,b)=>(a[1]+a[2]).localeCompare(b[1]+b[2]))")
+        names = [c[0] for c in cal]
+        check('IC2 linking reads the calendar once (the link goes in the request body) and adds its timed appointments', FEED['n'] == 1 and FEED['body'].startswith('webcal://calendar.google.com') and len(cal) == 12, str(cal))
+        check('IC3 time zones: a Chicago 2 PM, a UTC 8 PM (2 PM here) and a New York 11 AM (10 AM here) land at the right times', ['Check-up IC', '2026-12-03', '14:00', 'Main St Clinic, Room 4'] in cal and ['Dentist IC', '2026-12-04', '14:00', ''] in cal and ['Eye IC', '2026-12-07', '10:00', ''] in cal, str(cal))
+        th = [c[1] for c in cal if c[0] == 'Therapy IC']
+        check('IC4 a weekly repeat (Tue/Thu, 10 times) skips its excluded date and its moved one shows at the new time', th == ['2026-12-03', '2026-12-10', '2026-12-15', '2026-12-22', '2026-12-24', '2026-12-29', '2026-12-31'] and ['Therapy IC (moved)', '2026-12-17', '15:30', ''] in cal, str(th))
+        check('IC5 all-day, cancelled and far-off events are left out', not any(n in names for n in ['All day IC', 'Cancelled IC', 'Far IC']))
+        check('IC6 the link is kept on this device and shown shortened; the sheet says how many are coming up', pc2.evaluate("JSON.parse(localStorage.getItem(KEY)).state.ical.url.indexOf('webcal://calendar.google.com')===0") and 'calendar.google.com/…' in pc2.inner_text('#ti') and 'private-xyz' not in pc2.inner_text('#ti') and '12 upcoming' in pc2.inner_text('#ti'))
+        pc2.evaluate("$('ti').classList.remove('show');S.tab='today';render()")
+        tid = pc2.evaluate("S.tasks.filter(t=>t.cal&&t.name==='Today IC')[0].id")
+        pc2.click(f'[data-appt="{tid}"]'); pc2.wait_for_timeout(100)
+        ok7 = pc2.locator(f'#ti [data-apedit="{tid}"]').count() == 0 and 'From the linked calendar' in pc2.inner_text('#ti')
+        pc2.click(f'#ti [data-apdone="{tid}"]'); pc2.wait_for_timeout(100)
+        check('IC7 a calendar appointment has no Edit (change it in the calendar) but can be marked done', ok7 and pc2.evaluate(f"!!T({tid}).done"))
+        pc2.evaluate("dayCheck(true)"); pc2.wait_for_timeout(200); n8 = FEED['n']
+        FEED['v'] = ics(True); pc2.clock.set_fixed_time(_dt.datetime(2026, 12, 2, 10, 31, tzinfo=CT)); pc2.evaluate("dayCheck(true)"); pc2.wait_for_timeout(500)
+        cal2 = pc2.evaluate("S.tasks.filter(t=>t.cal).map(t=>[t.name,t.date,t.time])")
+        check('IC8 it re-reads the calendar at most every 30 minutes', n8 == 1 and FEED['n'] == 2)
+        check('IC9 changes in the calendar follow: moved/renamed updates, deleted goes, done stays done', ['Check-up IC 2', '2026-12-03', '15:00'] in cal2 and not any(c[0] == 'Dentist IC' for c in cal2) and pc2.evaluate(f"!!T({tid}).done") and pc2.evaluate("S.log.some(r=>r.d.indexOf('Calendar: ')===0)"), str(cal2))
+        FEED['status'] = 404; pc2.evaluate("S.tab='menu';render()"); pc2.click('#icalset'); pc2.wait_for_timeout(100); pc2.click('#icnow'); pc2.wait_for_timeout(500)
+        check('IC10 if the calendar can’t be read, it says why and keeps the appointments it had', 'doesn’t exist' in pc2.inner_text('#ti') and pc2.evaluate("S.tasks.filter(t=>t.cal).length") == len(cal2))
+        pc2.click('#icdel'); pc2.wait_for_timeout(100); pc2.click('#cfok'); pc2.wait_for_timeout(150)
+        check('IC11 Remove link takes its appointments off and forgets the link', pc2.evaluate("!S.ical&&!S.tasks.some(t=>t.cal)"))
+        check('IC12 no script errors (calendar)', not ec2, '; '.join(ec2[:3]))
+
         # J. phone layout
         pg3, e3 = page(**p.devices['iPhone 13'])
         setup(pg3, U + 'index.html', 'Pat', '4444')
