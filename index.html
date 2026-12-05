@@ -760,7 +760,7 @@ function cntTile(t){var c=S.cnt[t.id]||{n:0},ok=c.n>=t.times;
   return'<div class="trow"><button class="task '+(ok?'done':'')+'" data-c="'+t.id+'" data-lpc="'+t.id+'"><span class="box" style="width:auto;min-width:30px;padding:0 6px">'+c.n+'/'+t.times+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(c.last?'Last: '+esc(c.who)+' at '+c.last:t.times+' times a day')+'</span></span></button></div>'}
 function ivTile(t){var left=t.every-t.last,d=t.done;
   var tag=d?'<span class="tag ok dn">'+esc(d.who)+' · '+d.time+'</span>':left<0?'<span class="tag bad">Overdue</span>':left===0?'<span class="tag">Due today</span>':'<span class="tag up">In '+left+' day'+(left>1?'s':'')+'</span>';
-  return'<div class="trow"><button class="task '+(d?'done':'')+'" data-i="'+t.id+'"'+(!d&&left<=0?' data-lpi="'+t.id+'"':'')+'><span class="box">'+(d?'✓':'')+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(d?'Next due '+dlabel(addDays(bizDay(),t.every)):fl(t)+(left>0&&left<=7?' · tap if done early':''))+'</span></span>'+tag+'</button></div>'}
+  return'<div class="trow"><button class="task '+(d?'done':'')+'" data-i="'+t.id+'"'+(!d&&left<=0?' data-lpi="'+t.id+'"':'')+'><span class="box">'+(d?'✓':'')+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(d?'Next due '+dlabel(ivDue(t)):fl(t)+(left>0&&left<=7?' · tap if done early':''))+'</span></span>'+tag+'</button></div>'}
 function slotDiff(x,nm){return offMin(nm)-offMin(mins(x))}
 function perLen(p){var a=mins(p.start),b=mins(p.end);return a<b?b-a:1440-a+b}
 function curPeriods(){var o=S.shOv;if(!o||o.key!==S.dayKey||!o.st)return S.periods;var ps=S.periods.map(function(p){return{id:p.id,name:p.name,start:p.start,end:p.end}});
@@ -1074,9 +1074,9 @@ function deferTile(s,p){var m=s.m,t=s.t,k=t.id+'|'+m.from,dn=S.done[k],diff=Math
 function tn(id){var t=T(id);return t?t.name:'a task'}
 function pn(id){if(id==='tomorrow')return 'tomorrow';if(String(id).indexOf('prev:')===0)return pn(id.slice(5))+', carried over';var p=S.periods.filter(function(x){return x.id===id})[0];return p?p.name:id}
 function use(id,d){var t=T(id);if(!t||!t.needs)return;t.needs.forEach(function(n){if(!n.use)return;S.stock.forEach(function(i){if(i.id===n.sid)i.qty=Math.max(0,i.qty-n.use*(d||1))})})}
-function ivDue(t){var td=bizDay();return t.done?addDays(td,t.every):addDays(td,t.every-t.last)}
+function ivDue(t){var td=bizDay();return t.done?(t.due||addDays(td,t.every)):addDays(td,t.every-t.last)}
 function dayDiff(a,b){return Math.round((Date.parse(b)-Date.parse(a))/864e5)}
-function setDue(t,k){var d=Math.max(0,dayDiff(bizDay(),k));t.last=t.every-d;lgc(t.name+': next due '+dlabel(addDays(bizDay(),d)),t.id)}
+function setDue(t,k){if(t.done){var tm=addDays(bizDay(),1);if(k<tm)k=tm;if(k===addDays(bizDay(),t.every))delete t.due;else t.due=k;lgc(t.name+': next due '+dlabel(k),t.id);return}var d=Math.max(0,dayDiff(bizDay(),k));t.last=t.every-d;lgc(t.name+': next due '+dlabel(addDays(bizDay(),d)),t.id)}
 function dwSec(t){var d=t.days&&t.days.length&&t.days.length<7?t.days:[0,1,2,3,4,5,6],all=d.length===7,early=(t.at||[]).filter(function(x){return mins(x)<mins(S.resetAt)});
   var h='<p class="note">On these days</p><div class="dwk" role="group" aria-label="On these days">'+[1,2,3,4,5,6,0].map(function(x){var on=d.indexOf(x)>-1;return'<button data-dw="'+t.id+'|'+x+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+WDN[x]+'</button>'}).join('')+'</div>';
   h+='<div class="dwq"><button data-dwp="'+t.id+'|all" class="'+(all?'on':'')+'">Every day</button><button data-dwp="'+t.id+'|wk">Weekdays</button></div>';
@@ -1084,8 +1084,12 @@ function dwSec(t){var d=t.days&&t.days.length&&t.days.length<7?t.days:[0,1,2,3,4
   return h}
 function setDays(t,d){d=d.filter(function(x,i){return d.indexOf(x)===i}).sort();if(d.length>=7)delete t.days;else t.days=d;lgc(t.name+': '+(dayTxt(t)?'on '+dayTxt(t):'every day'),t.id)}
 function inLbl(t){var n=t.n||t.every,u=t.unit||'days';return'In '+n+' '+(n===1?u.slice(0,-1):u)}
+function ndDone(t){var td=bizDay(),due=ivDue(t),df=dayDiff(td,due),ops=[[1,'Tomorrow']];if(t.every>1)ops.push([t.every,inLbl(t)]);
+  var h='<div class="ndue">'+ops.map(function(o){return'<button data-ndq="'+t.id+'|'+o[0]+'" class="'+(df===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'<input type="date" min="'+addDays(td,1)+'" value="'+due+'" data-nd="'+t.id+'" aria-label="Pick a date"></div>';
+  if(t.dueWas){var w=ndWas(t);h+='<div class="ndue" style="margin-top:8px"><button data-ndw="'+t.id+'" class="'+(due===w?'on':'')+'" style="white-space:normal;text-align:left">Count from when it was due ('+dlabel(t.dueWas)+') · '+dlabel(w)+'</button></div>'}return h}
+function ndWas(t){var w=addDays(t.dueWas,t.every),tm=addDays(bizDay(),1);return w<tm?tm:w}
 function dueSec(t){var td=bizDay(),due=ivDue(t),nw=S.teNew===t.id,h='<div class="ndsec'+(nw?' ndnew':'')+'"><p class="note" style="margin-top:0">'+(nw?'<b>When is it first due?</b>':'Next due')+'</p>';
-  if(t.done)return h+'<p class="ndl">Checked off today · next due '+dlabel(due)+'</p></div>';
+  if(t.done)return h+ndDone(t)+'<p class="ndl">Checked off today · next due '+dlabel(due)+'</p></div>';
   var df=dayDiff(td,due),ops=[[0,'Today'],[1,'Tomorrow']];if(t.every>1)ops.push([t.every,inLbl(t)]);
   h+='<div class="ndue">'+ops.map(function(o){return'<button data-ndq="'+t.id+'|'+o[0]+'" class="'+(df===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'<input type="date" min="'+td+'" value="'+(df<0?td:due)+'" data-nd="'+t.id+'" aria-label="Pick a date"></div>';
   return h+'<p class="ndl">'+(df<0?'Overdue since '+dlabel(due):df===0?'Due today':'Due '+dlabel(due))+'</p></div>'}
@@ -1249,7 +1253,7 @@ function onDays(t,ck){return !t.days||!t.days.length||t.days.length>=7||t.days.i
 function slotOn(t,x,key){return onDays(t,calKey(key||bizDay(),x))}
 function perOn(t,p,key){return onDays(t,calKey(key||bizDay(),p.start))}
 function dayTxt(t){var d=t.days;if(!d||!d.length||d.length>=7)return'';if(d.length===5&&[1,2,3,4,5].every(function(x){return d.indexOf(x)>-1}))return'Weekdays';if(d.length===2&&d.indexOf(0)>-1&&d.indexOf(6)>-1)return'Weekends';return d.slice().sort().map(function(x){return WDN[x]}).join(', ')}
-function ivOn(t,k){if(!(t.every>0))return false;var dd=t.done?t.every:Math.max(0,t.every-t.last);return k===dd||(k>dd&&(k-dd)%t.every===0)}
+function ivOn(t,k){if(!(t.every>0))return false;var dd=t.done?(t.due?dayDiff(bizDay(),t.due):t.every):Math.max(0,t.every-t.last);return k===dd||(k>dd&&(k-dd)%t.every===0)}
 function startP(){return perAt(mins(S.resetAt))}
 function planModel(p,k){var key=addDays(bizDay(),k),sp=startP(),first=p.id===sp.id;
   var list=S.tasks.filter(function(t){return !t.every&&!t.once&&!(t.at&&t.at.length)&&!(t.times>0)&&!t.prn&&t.periods.indexOf(p.id)>-1&&perOn(t,p,key)});
@@ -1339,7 +1343,7 @@ function maybeReset(d){var k=bizDay(d);if(!S.dayKey){S.dayKey=k;return false}
   try{S.prevDay={key:S.dayKey,periods:JSON.parse(JSON.stringify(curPeriods())),done:S.done,cdone:S.cdone,cnt:S.cnt,moves:S.moves,cmv:S.cmv||{},cshift:S.cshift||{},iv:S.tasks.filter(function(t){return(t.every>0||t.once)&&t.done}).map(function(t){return{id:t.id,name:t.name,f:t.once?'One time':fl(t),d:t.done}})}}catch(e){S.prevDay=null;rsErr('yesterday’s look-back',e)}S.prevKey=S.dayKey;S.dayKey=k;
   miss.reverse().forEach(function(d){S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:d+' · '+lbl})});
   S.done={};S.cdone={};S.cnt={};S.cxo={};S.cmv={};S.cshift={};S.moves=cm.moves;S.alerted={};if(cm.moves.length)S.log.unshift({ts:new Date(),who:'System',a:'Changed',d:cm.moves.length+' pushed task'+(cm.moves.length>1?'s':'')+' carried over to the new day: '+cm.moves.map(function(m){return tn(m.tid)+' at '+fmt(new Date(m.ts))}).join(', ')});S.tasks=S.tasks.filter(function(t){return t&&!(t.once&&t.done)&&!(t.appt&&t.date<k)});
-  S.tasks.forEach(function(t){try{if(t.every>0){var lf=t.every-t.last,dk=addDays(S.prevKey,lf);if(!t.done&&lf<=0&&t.missedFor!==dk){S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:t.name+(dk===S.prevKey?'':' (due '+dlabel(dk)+')')+' · '+lbl,tid:t.id});t.missedFor=dk}t.last=t.done?n:t.last+n;t.done=null}}catch(e){rsErr(t.name+' (every few days)',e)}});
+  S.tasks.forEach(function(t){try{if(t.every>0){var lf=t.every-t.last,dk=addDays(S.prevKey,lf);if(!t.done&&lf<=0&&t.missedFor!==dk){S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:t.name+(dk===S.prevKey?'':' (due '+dlabel(dk)+')')+' · '+lbl,tid:t.id});t.missedFor=dk}t.last=t.done?(t.due?t.every-dayDiff(k,t.due):n):t.last+n;t.done=null;delete t.due;delete t.dueWas}}catch(e){rsErr(t.name+' (every few days)',e)}});
   return true}
 function setResetAt(v){if(v===S.resetAt)return;var was=S.resetAt;S.resetAt=v;if(bizDay()>S.dayKey)maybeReset();lgc('New day now starts at '+fmtT(v)+' (was '+fmtT(was)+')')}
 function signOut(){DRAFT=null;NTX=null;S.viewP=null;S.who='';S.adminOk=false;S.pend=null;S.pin={for:'',buf:''};hideUndo();['pin','pm','nu','st','wp','tp','emed','cf','ti','ge','ts','il','te','qc','ns','op','ah','due','ord','arr'].forEach(function(id){$(id).classList.remove('show')});if(['edit','periods','cares','people','admin','menu'].indexOf(S.tab)>-1)S.tab='today';render()}
@@ -1427,7 +1431,8 @@ document.addEventListener('click',function(e){
   if(b.id==='arrmv'){moveArr();return}
   if(b.dataset.arry){var ay=b.dataset.arry.split('|'),pr={};pr[+ay[1]]=+ay[2];$('ti').classList.remove('show');openArr(ay[0],pr);return}
   if(b.dataset.arrn){var an=b.dataset.arrn.split('|');ASKD[+an[0]]=1;$('ti').classList.remove('show');setQty(+an[0],+an[1]);render();return}
-  if(b.dataset.ndq){var q=b.dataset.ndq.split('|'),tq=T(+q[0]);if(tq&&tq.every>0){setDue(tq,addDays(bizDay(),+q[1]));save();render()}return}
+  if(b.dataset.ndq){var q=b.dataset.ndq.split('|'),tq=T(+q[0]);if(tq&&tq.every>0){setDue(tq,addDays(bizDay(),+q[1]));save();render();ndRefresh(tq)}return}
+  if(b.dataset.ndw){var tw=T(+b.dataset.ndw);if(tw&&tw.done&&tw.dueWas&&can('sched')){setDue(tw,ndWas(tw));save();render();ndRefresh(tw)}return}
   if(b.dataset.pi){var t=T(b.dataset.pi);t.last=Math.max(0,t.every-1);lg('Pushed',t.name+' to tomorrow',{tid:t.id});$('pm').classList.remove('show');render();return}
   if(b.dataset.undo){var a=b.dataset.undo.split('|');S.moves=S.moves.filter(function(m){return !(m.tid===+a[0]&&m.from===a[1]&&m.to==='tomorrow')});render();return}
   if(b.dataset.undomv){var a=b.dataset.undomv.split('|');S.moves=S.moves.filter(function(m){return !(m.tid===+a[0]&&m.to===a[1])});render();return}
@@ -1637,7 +1642,7 @@ document.addEventListener('change',function(e){
   if(d.sl){S.stock.filter(function(x){return x.id==d.sl})[0].low=Math.max(0,+e.target.value||0);render();return}
   if(d.ppn!==undefined){var i=+d.ppn,pr=S.people[i];if(!pr)return;var o=pr.name,v=e.target.value.trim();if(!can('owner')||!v||v===o){e.target.value=o;return}if(v==='System'||S.people.some(function(x,j){return j!==i&&x.name.toLowerCase()===v.toLowerCase()})){e.target.value=o;if($('ppe'))$('ppe').textContent='“'+v+'” is already on the board. Pick a different name.';return}pr.name=v;if(S.who===o)S.who=v;lg('Changed','Renamed '+o+' to '+v);if($('ppe'))$('ppe').textContent='';head();return}
   if(d.n){var tn0=T(d.n),nv=e.target.value.trim();if(tn0===DRAFT){tn0.name=nv;if(nv)$('tem').textContent='';return}if(!nv){e.target.value=tn0.name}else if(nv!==tn0.name){lgc('Renamed “'+tn0.name+'” to “'+nv+'”',tn0.id);tn0.name=nv}}
-  if(d.nd){var tnd=T(+d.nd);if(tnd&&tnd.every>0&&e.target.value){setDue(tnd,e.target.value<bizDay()?bizDay():e.target.value);save();render()}return}
+  if(d.nd){var tnd=T(+d.nd);if(tnd&&tnd.every>0&&e.target.value){setDue(tnd,e.target.value<bizDay()?bizDay():e.target.value);save();render();ndRefresh(tnd)}return}
   if(d.e){var tt=T(d.e),ev=Math.round(+e.target.value);if(!tt)return;if(!(ev>=1)){if(tt.needN||!tt.every)tt.needN=true;else e.target.value=tt.n||tt.every;render();return}tt.n=ev;tt.needN=false;tt.every=tt.n*(tt.unit==='weeks'?7:tt.unit==='months'?30:1);lgc(tt.name+': every '+tt.n+' '+(tt.unit||'days'),tt.id);render()}
   if(d.p){var a=d.p.split('|'),t=T(a[0]),i=t.periods.indexOf(a[1]);if(e.target.checked&&i<0)t.periods.push(a[1]);if(!e.target.checked&&i>-1)t.periods.splice(i,1);lgc(t.name+': '+(e.target.checked?'added to ':'removed from ')+pn(a[1]),t.id)}
   var P=function(id){return S.periods.filter(function(p){return p.id===id})[0]};
@@ -1774,8 +1779,11 @@ function doneInfo(kind,key){var t,who,lbl;
   else if(kind==='ct'){var q=+key.split('@')[0];t=T(q);who=S.cdone[key];lbl=tn(q)+' at '+fmtT(key.split('@')[1])}
   else{t=T(key);who=t&&t.done;lbl=t?t.name:''}
   return{t:t,who:who,lbl:lbl}}
-function openDone(kind,key){var x=doneInfo(kind,key);if(!x.who)return;
-  showSheet(x.lbl,'<p style="margin:0 0 6px;font-size:18px">✓ Done by <b>'+esc(x.who.who)+'</b> at '+esc(x.who.time)+'</p>'+(ordTxt(x.t)?'<p style="margin:0 0 6px">Given as ordered: <b>'+esc(ordTxt(x.t))+'</b></p>':'')+'<p class="note">It stays checked off. If this was a mistake, undo it below; the undo is recorded in the Log.</p>','<button data-undoco="'+kind+'|'+esc(key)+'" style="color:var(--bad)">Undo this check-off</button>')}
+var DSH=null;
+function openDone(kind,key){var x=doneInfo(kind,key);if(!x.who)return;DSH=kind==='i'?key:null;var it=kind==='i'&&x.t&&x.t.every>0?x.t:null;
+  var nd=it?'<p class="sec">Next due</p>'+(can('sched')?ndDone(it)+'<p class="ndl">Next due '+dlabel(ivDue(it))+(it.dueWas?' · it was due '+dlabel(it.dueWas):'')+'</p>':'<p style="margin:0 0 4px;font-size:17px">'+dlabel(ivDue(it))+'</p><p class="note" style="margin-top:0">An owner or manager can change this date after unlocking Manage.</p>'):'';
+  showSheet(x.lbl,'<p style="margin:0 0 6px;font-size:18px">✓ Done by <b>'+esc(x.who.who)+'</b> at '+esc(x.who.time)+'</p>'+(ordTxt(x.t)?'<p style="margin:0 0 6px">Given as ordered: <b>'+esc(ordTxt(x.t))+'</b></p>':'')+nd+'<p class="note">It stays checked off. If this was a mistake, undo it below; the undo is recorded in the Log.</p>','<button data-undoco="'+kind+'|'+esc(key)+'" style="color:var(--bad)">Undo this check-off</button>')}
+function ndRefresh(t){if(DSH!=null&&String(DSH)===String(t.id)&&$('ti').classList.contains('show')&&t.done)openDone('i',DSH)}
 function undoCheck(v){var i=v.indexOf('|'),kind=v.slice(0,i),key=v.slice(i+1);if(needWho())return;$('ti').classList.remove('show');
   if(kind==='k'&&S.done[key])togK(key,false);else if(kind==='ct'&&S.cdone[key])togCt(key,false);else if(kind==='i'&&T(key)&&T(key).done)togI(key,false);else if(kind==='o'&&T(key)&&T(key).done)togO(key,false);
   showHint('Check-off undone. It’s back on the board.')}
@@ -2327,7 +2335,7 @@ function perEnded(p){if(!p)return false;var d=new Date(),nm=offMin(d.getHours()*
 function pidP(pid){return curPeriods().filter(function(q){return q.id===pid})[0]}
 function togK(k,ui){var tid=+k.split('|')[0],lbl=tn(tid)+' ('+pn(k.split('|')[1])+')';
   if(S.done[k]){delete S.done[k];use(tid,-1);lg('Undid',lbl,{tid:tid});if(ui)hideUndo()}else{var lt=perEnded(pidP(k.split('|')[1]));S.done[k]={who:S.who,time:fmt(new Date())};if(lt)S.done[k].late=true;use(tid);lg('Completed',lbl+(lt?' · late':''),{tid:tid});popEl('[data-k="'+k+'"]');if(ui)showUndo('Checked off: '+tn(tid),function(){togK(k,false)})}if(ui&&S.done[k])settle('[data-k="'+k+'"]');else render()}
-function togI(id,ui){var t=T(id);if(!t)return;t.done=t.done?null:{who:S.who,time:fmt(new Date()),pid:nowP().id};if(t.done)popEl('[data-i="'+t.id+'"]');use(t.id,t.done?1:-1);lg(t.done?'Completed':'Undid',t.name,{tid:t.id});if(ui){if(t.done)showUndo('Checked off: '+t.name,function(){togI(id,false)});else hideUndo()}if(ui&&t.done)settle('[data-i="'+t.id+'"]');else render()}
+function togI(id,ui){var t=T(id);if(!t)return;var od=!t.done&&t.every>0&&t.every-t.last<0?ivDue(t):null;t.done=t.done?null:{who:S.who,time:fmt(new Date()),pid:nowP().id};if(t.done){if(od)t.dueWas=od;else delete t.dueWas;delete t.due}else{delete t.due;delete t.dueWas}if(t.done)popEl('[data-i="'+t.id+'"]');use(t.id,t.done?1:-1);lg(t.done?'Completed':'Undid',t.name,{tid:t.id});if(ui){if(t.done)showUndo('Checked off: '+t.name,function(){togI(id,false)});else hideUndo()}if(ui&&t.done)settle('[data-i="'+t.id+'"]');else render()}
 function togO(id,ui){var t=T(id);if(!t)return;t.done=t.done?null:{who:S.who,time:fmt(new Date()),pid:nowP().id};if(t.done)popEl('[data-o="'+t.id+'"]');use(t.id,t.done?1:-1);lg(t.done?'Completed':'Undid',t.name+' (one-time)',{tid:t.id});if(ui){if(t.done)showUndo('Checked off: '+t.name,function(){togO(id,false)});else hideUndo()}if(ui&&t.done)settle('[data-o="'+t.id+'"]');else render()}
 function togCt(q,ui){var qi=+q.split('@')[0],lbl=tn(qi)+' at '+fmtT(q.split('@')[1]);
   if(S.cdone[q]){delete S.cdone[q];use(qi,-1);lg('Undid',lbl,{tid:qi});if(ui)hideUndo()}else{var lt=perEnded(perAt(mins(q.split('@')[1])));S.cdone[q]={who:S.who,time:fmt(new Date())};if(lt)S.cdone[q].late=true;use(qi);lg('Completed',lbl+(lt?' · late':''),{tid:qi});popEl('[data-ct="'+q+'"]');if(ui)showUndo('Checked off: '+lbl,function(){togCt(q,false)})}var tq=T(qi),qx=q.split('@')[1];if(ui&&S.cdone[q]&&tq&&tq.cares){if(careDoneAt(qx)){if(S.cxo)delete S.cxo[qx];settleCard(qx,q)}else render()}else if(ui&&S.cdone[q])settle('[data-ct="'+q+'"]');else render()}

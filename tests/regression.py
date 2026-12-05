@@ -1074,6 +1074,34 @@ def main():
         check('IC11 Remove link takes its appointments off and forgets the link', pc2.evaluate("!S.ical&&!S.tasks.some(t=>t.cal)"))
         check('IC12 no script errors (calendar)', not ec2, '; '.join(ec2[:3]))
 
+        # NX. next due date of an "every few days" task, also after it was checked off (late) today
+        import datetime as _dt
+        pn2, en2 = page(viewport={'width': 1080, 'height': 810})
+        pn2.clock.set_fixed_time(_dt.datetime(2026, 12, 5, 10, 0))
+        setup(pn2, U + 'index.html', 'Nia', '7373')
+        pn2.evaluate("S.people.forEach(p=>p.toured=true);S.people.push({name:'Cy',role:'caregiver',pin:'2424',toured:true});S.setup=false;S.dueMode='off';S.notifAsked=true;S.periods=[{id:'day',name:'Day',start:'07:00',end:'21:00'},{id:'night',name:'Night',start:'21:00',end:'07:00'}];S.resetAt='07:00';S.dayKey=bizDay();S.tasks.push({id:9501,name:'Ties NX',periods:[],every:7,unit:'days',n:7,last:9,needs:[]},{id:9502,name:'Filter NX',periods:[],every:7,unit:'days',n:7,last:2,needs:[]});S.adminOk=true;S.tab='today';render()")
+        ok0 = 'Overdue' in pn2.inner_text('[data-i="9501"]')
+        pn2.click('[data-i="9501"]'); pn2.wait_for_timeout(1300); pn2.evaluate("render()"); pn2.click('[data-i="9501"]'); pn2.wait_for_timeout(150)
+        sh = pn2.inner_text('#ti')
+        check('NX1 tapping a task checked off late shows Next due (default: from today, Sat Dec 12) and “count from when it was due” (Thu Dec 3 → Thu Dec 10)', ok0 and pn2.locator('#ti input[data-nd="9501"]').count() == 1 and 'Sat, Dec 12' in sh and pn2.locator('#ti [data-ndw="9501"]').count() == 1 and 'Thu, Dec 3' in pn2.inner_text('#ti [data-ndw="9501"]') and 'Thu, Dec 10' in pn2.inner_text('#ti [data-ndw="9501"]'), sh[:300])
+        pn2.click('#ti [data-ndw="9501"]'); pn2.wait_for_timeout(150)
+        check('NX2 choosing it sets the next due date; the sheet and the board say Thu, Dec 10, and it is logged', pn2.evaluate("T(9501).due==='2026-12-10'") and 'on' in pn2.get_attribute('#ti [data-ndw="9501"]', 'class') and 'Next due Thu, Dec 10' in pn2.inner_text('[data-i="9501"]') and pn2.evaluate("S.log[0].d.indexOf('Ties NX: next due Thu, Dec 10')===0"))
+        pn2.evaluate("$('ti').classList.remove('show')")
+        pn2.click('[data-i="9502"]'); pn2.wait_for_timeout(1300); pn2.evaluate("render()"); pn2.click('[data-i="9502"]'); pn2.wait_for_timeout(150)
+        ok3 = pn2.locator('#ti [data-ndw]').count() == 0
+        pn2.evaluate("var el=document.querySelector('#ti input[data-nd=\"9502\"]');el.value='2026-12-20';el.dispatchEvent(new Event('change',{bubbles:true}))"); pn2.wait_for_timeout(150)
+        check('NX3 on time: no “when it was due” button; any date can be picked (Dec 20)', ok3 and pn2.evaluate("T(9502).due==='2026-12-20'") and 'Next due Sun, Dec 20' in pn2.inner_text('#ti'))
+        pn2.evaluate("$('ti').classList.remove('show');S.adminOk=false;S.who='Cy';render()"); pn2.click('[data-i="9502"]'); pn2.wait_for_timeout(150)
+        check('NX4 a caregiver sees the next due date but can’t change it', pn2.locator('#ti input[data-nd]').count() == 0 and 'Sun, Dec 20' in pn2.inner_text('#ti') and 'owner or manager' in pn2.inner_text('#ti'))
+        pn2.evaluate("$('ti').classList.remove('show');S.who='Nia';S.adminOk=true;openTE(9501)"); pn2.wait_for_timeout(150)
+        check('NX5 the task editor can change it too on the day it was checked off', pn2.locator('#te input[data-nd="9501"]').count() == 1 and 'next due Thu, Dec 10' in pn2.inner_text('#te'))
+        pn2.evaluate("$('te').classList.remove('show');render()")
+        pn2.clock.set_fixed_time(_dt.datetime(2026, 12, 6, 10, 0)); pn2.evaluate("dayCheck(true);S.tab='today';render()")
+        check('NX6 the next day it counts down to the chosen dates (Dec 10: in 4 days; Dec 20: in 14) and This week agrees', 'In 4 days' in pn2.inner_text('[data-i="9501"]') and pn2.evaluate("T(9502).every-T(9502).last===14&&ivOn(T(9501),4)&&!ivOn(T(9501),3)&&T(9501).due===undefined"))
+        pn2.click('[data-i="9501"]'); pn2.wait_for_timeout(1300); pn2.evaluate("render()"); pn2.click('[data-i="9501"]'); pn2.wait_for_timeout(100); pn2.click('#ti [data-undoco]'); pn2.wait_for_timeout(150)
+        check('NX7 undoing a check-off drops any changed date', pn2.evaluate("!T(9501).done&&T(9501).due===undefined&&T(9501).dueWas===undefined"))
+        check('NX8 no script errors (next due)', not en2, '; '.join(en2[:3]))
+
         # J. phone layout
         pg3, e3 = page(**p.devices['iPhone 13'])
         setup(pg3, U + 'index.html', 'Pat', '4444')
