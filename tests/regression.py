@@ -69,6 +69,9 @@ def main():
 
         # A. fresh install
         pg, errs = page(viewport={'width': 820, 'height': 1180})
+        # fixed late-morning clock: near a shift change the board asks “Starting your shift?”, which would cover the page (tests failed when run around 9 PM)
+        import datetime as _dtm
+        _n = _dtm.datetime.now(); pg.clock.set_fixed_time(_dtm.datetime(_n.year, _n.month, _n.day, 11, 0))
         pg.goto(U + 'index.html'); pg.wait_for_timeout(250)
         check('A1 new device starts empty with welcome screen', pg.is_visible('#fr') and pg.evaluate('S.tasks.length+S.stock.length+S.people.length') == 0)
         pg.fill('#frn', 'Owner'); pg.fill('#frp', '1111'); pg.click('#frok'); clear(pg)
@@ -218,7 +221,7 @@ def main():
         pg.fill(f'[data-nd="{qid}"]', pg.evaluate("addDays(bizDay(),10)")); pg.dispatch_event(f'[data-nd="{qid}"]', 'change'); pg.wait_for_timeout(100)
         check('Q3 a picked date further out than the interval works', pg.evaluate(f"ivDue(T({qid}))===addDays(bizDay(),10)") and pg.evaluate("S.log[0].d.indexOf('next due')>-1"))
         pg.evaluate(f"T({qid}).done={{who:'Owner',time:'9:00 AM',pid:'day'}};drawTE()")
-        check('Q5 checked off today shows the next date instead of choices', 'Checked off today' in pg.inner_text('#te') and pg.locator(f'[data-ndq^="{qid}|"]').count() == 0)
+        check('Q5 checked off today says so and still offers next-due choices (from tomorrow; no “Today”)', 'Checked off today' in pg.inner_text('#te') and pg.locator(f'[data-ndq="{qid}|1"]').count() == 1 and pg.locator(f'[data-ndq="{qid}|0"]').count() == 0 and pg.get_attribute(f'#te [data-nd="{qid}"]', 'min') == pg.evaluate("addDays(bizDay(),1)"))
         pg.evaluate(f"T({qid}).done=null;$('te').classList.remove('show')")
 
         # R. one "+ Add task" on the board: owners/managers pick how often, caregivers add one-time tasks
