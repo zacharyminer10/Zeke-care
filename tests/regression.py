@@ -897,8 +897,9 @@ def main():
         pr2.clock.set_fixed_time(_dt.datetime(2026, 11, 20, 10, 0))
         setup(pr2, U + 'index.html', 'Ray', '7272')
         pr2.evaluate("S.people.forEach(p=>p.toured=true);S.dueMode='off';S.notifAsked=true;S.tasks.push({id:9101,name:'Wipe RS',periods:S.periods.map(p=>p.id),every:0,needs:[]});S.done['9101|'+S.periods[0].id]={who:'Ray',time:'9:00 AM'};S.dayKey='2026-11-25';save();render()")
-        pr2.evaluate("dayCheck(true)")
-        check('RS1 a board saved as a later day than the clock (date set wrong once) starts today afresh, with a note', pr2.evaluate("S.dayKey===bizDay()&&!Object.keys(S.done).length&&S.log[0].d.indexOf('later than this device')>-1"))
+        pr2.evaluate("dayCheck(true)"); ok1a = pr2.evaluate("S.dayKey==='2026-11-25'&&Object.keys(S.done).length===1")
+        pr2.clock.set_fixed_time(_dt.datetime(2026, 11, 20, 10, 16)); pr2.evaluate("dayCheck(true)")
+        check('RS1 a board saved as a later day than the clock (date set wrong) waits 15 minutes in case the clock is just catching up, then starts today afresh, with a note', ok1a and pr2.evaluate("S.dayKey===bizDay()&&!Object.keys(S.done).length&&S.log[0].d.indexOf('later than this device')>-1"))
         pr2.evaluate("S.done['9101|'+S.periods[0].id]={who:'Ray',time:'9:00 AM'};window.__ra=S.resetAt;setResetAt('11:00');dayCheck(true)")
         check('RS2 a later new-day time (board one day ahead until 11 AM) keeps today’s check-offs', pr2.evaluate("bizDay()<S.dayKey&&Object.keys(S.done).length===1"))
         pr2.evaluate("setResetAt(window.__ra)")
@@ -1150,6 +1151,72 @@ def main():
         pn3.evaluate("$('nt').classList.remove('show')"); pn3.reload(); pn3.wait_for_timeout(300)
         check('NT9 notes are saved', pn3.evaluate("S.notes.length===2"))
         check('NT10 no script errors (notes)', not en3, '; '.join(en3[:3]))
+
+        # SC. safety: a tampered backup can't slip code in through photos or idea minutes; clean-up never wipes photos of a lost board
+        psc, esc_ = page(viewport={'width': 1080, 'height': 810})
+        setup(psc, U + 'index.html', 'Sal', '8686')
+        good = 'data:image/png;base64,' + 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+        bad = 'data:image/png;base64,AAAA" onerror="window.__pwn=1'
+        psc.evaluate("""(a)=>{var bk=JSON.parse(JSON.stringify(snap(true)));bk.state.guides=[{id:'gS',title:'Guide SC',steps:'One',pics:['pGood','pBad']}];
+          bk.state.ideas=[{id:'iS',k:'play',t:'Idea SC',m:'<img src=x onerror="window.__pwn=2">',s:'',last:null}];bk.media={pGood:a[0],pBad:a[1],'bad id"':a[0]};applySnap(bk);S.who='Sal';S.tab='library';render()}""", [good, bad])
+        psc.wait_for_timeout(300)
+        psc.click('[data-gv="gS"]'); psc.wait_for_timeout(200)
+        check('SC1 a backup’s photos are taken only if they are real image data (a booby-trapped one is dropped)', psc.evaluate("!!MEDIA.pGood&&!MEDIA.pBad&&!MEDIA['bad id\"']") and psc.locator('#ti .pic').count() == 1 and psc.evaluate("window.__pwn===undefined"))
+        psc.evaluate("$('ti').classList.remove('show')"); psc.click('[data-iv="iS"]'); psc.wait_for_timeout(200)
+        check('SC2 an idea’s minutes are always shown as a number (markup in a tampered backup does nothing)', psc.evaluate("window.__pwn===undefined") and psc.locator('#ideas img, #ti img').count() == 0)
+        psc.evaluate("$('ti').classList.remove('show');S.guides=[];S.ideas=[];mediaGC()"); psc.wait_for_timeout(200)
+        check('SC3 with no guides or ideas left (e.g. the board’s save was lost), start-up clean-up keeps the photos for a restore', psc.evaluate("!!MEDIA.pGood"))
+        check('SC4 no script errors (safety)', not esc_, '; '.join(esc_[:3]))
+
+        # RV. fixes from the code review
+        from zoneinfo import ZoneInfo
+        import datetime as _dt
+        CT2 = ZoneInfo('America/Chicago')
+        prv, erv = page(viewport={'width': 1080, 'height': 810}, timezone_id='America/Chicago')
+        HOLD = {'go': None, 'n': 0, 'ics': ''}
+        def relay2(route):
+            HOLD['n'] += 1; HOLD['go'] = route
+        prv.route('https://cal.ezaide.app/**', relay2)
+        prv.clock.set_fixed_time(_dt.datetime(2026, 12, 9, 9, 0, tzinfo=CT2))
+        setup(prv, U + 'index.html', 'Ray', '6868')
+        prv.evaluate("S.people.forEach(p=>p.toured=true);S.setup=false;S.dueMode='off';S.notifAsked=true;S.adminOk=true;S.periods=[{id:'day',name:'Day',start:'07:00',end:'21:00'},{id:'night',name:'Night',start:'21:00',end:'07:00'}];S.resetAt='07:00';S.dayKey=bizDay();render()")
+        ev = lambda *l: 'BEGIN:VEVENT\r\n' + '\r\n'.join(l) + '\r\nEND:VEVENT\r\n'
+        ICS2 = 'BEGIN:VCALENDAR\r\n' + ev('UID:rv1', 'DTSTART;TZID=America/Chicago:20261209T150000', 'SUMMARY:Visit RV') + ev('UID:rv2', 'DTSTART;TZID=America/Chicago:20261208T100000', 'SUMMARY:Yesterday RV') + ev('UID:rv3', 'DTSTART;TZID=America/Chicago:20261210T090000', 'RRULE:FREQ=DAILY;BYDAY=MO,TU,WE,TH,FR', 'SUMMARY:Weekday RV') + 'END:VCALENDAR\r\n'
+        def answer():
+            r = HOLD['go']; HOLD['go'] = None; r.fulfill(status=200, content_type='text/calendar', body=ICS2, headers={'Access-Control-Allow-Origin': '*'}); prv.wait_for_timeout(200)
+        prv.evaluate("S.ical={url:'https://calendar.google.com/x.ics',at:0};icalSync(true)"); prv.wait_for_timeout(200)
+        prv.evaluate("S.tasks=S.tasks.filter(t=>!t.cal);S.ical=null"); answer()
+        check('RV1 removing the calendar link while it is being read: the late answer is ignored (nothing comes back)', HOLD['n'] == 1 and prv.evaluate("!S.ical&&!S.tasks.some(t=>t.cal)"))
+        prv.evaluate("S.ical={url:'https://calendar.google.com/y.ics',at:0};icalSync(true);window.__cb=0;icalSync(true,function(){window.__cb++})"); prv.wait_for_timeout(100)
+        answer(); prv.wait_for_timeout(300); n9 = HOLD['n']; answer()
+        check('RV9 “Update now” while a read is running is queued and then runs (it doesn’t just stop at “Reading…”)', n9 == 3 and prv.evaluate("window.__cb===1"))
+        names = prv.evaluate("S.tasks.filter(t=>t.cal).map(t=>t.name+' '+t.date)")
+        check('RV5 yesterday’s calendar appointments aren’t added back on a new day', not any('Yesterday RV' in n for n in names) and any('Visit RV' in n for n in names), str(names))
+        wk = sorted(n.split(' ')[-1] for n in names if n.startswith('Weekday RV'))
+        check('RV8 a daily repeat limited to weekdays skips the weekend', '2026-12-12' not in wk and '2026-12-13' not in wk and '2026-12-11' in wk and '2026-12-14' in wk, str(wk))
+        prv.evaluate("S.tasks.push({id:9601,name:'Early RV',periods:[],every:0,appt:true,date:bizDay(),time:'06:30',where:'',goer:'',needs:[]});S.tab='today';render()")
+        check('RV3 an appointment before the new-day time (6:30 AM, day starts 7 AM) is shown as earlier today at 9 AM, not “in 21 h”', prv.locator('.apptb[data-appt="9601"]').count() == 0 and prv.locator('.appast [data-appt="9601"]').count() == 1)
+        prv.evaluate("""careApply(['08:00','12:00','20:00']);S.dayMode='both';var c20=careList().filter(c=>c.t==='20:00')[0].id;S.tasks.push({id:9602,name:'Ties RV',periods:[],every:0,cares:true,cw:[c20],at:[],needs:[]});careSync();CR=null;S.tab='cares';render()""")
+        prv.wait_for_timeout(150); prv.click('main [data-crr="20:00"]'); prv.wait_for_timeout(100); prv.click('#crsave'); prv.wait_for_timeout(150)
+        ok2 = prv.is_visible('#cf') and 'Ties RV' in prv.inner_text('#cf') and prv.evaluate("S.cares.length===3")
+        prv.click('#cfok'); prv.wait_for_timeout(150)
+        check('RV2 removing a cares time warns about tasks that were only in it (and saves only when confirmed)', ok2 and prv.evaluate("S.cares.length===2"))
+        prv.evaluate("""S.notes=[{id:'nRV',from:'Kim',to:'',text:'Hi RV',ts:Date.now(),read:null}];window.__sa=0;var _sa=shiftAsk;shiftAsk=function(){window.__sa++};S.who='Ray';notesShow(shiftAsk)""")
+        prv.click('#nt [data-ntr="Kim"]'); prv.wait_for_timeout(100); prv.fill('#ntx', 'Reply RV'); prv.click('#ntsave'); prv.wait_for_timeout(300)
+        check('RV7 after replying to a note at sign-in, the shift question still comes', prv.evaluate("window.__sa===1"))
+        prv.evaluate("""(function(){var bk=JSON.parse(JSON.stringify(snap(true)));bk.state.ideas=[{id:'i1"><img src=x onerror="window.__pwn=3">',k:'play',t:'Bad RV',m:0,s:''},{id:'iOK',k:'play',t:'Good RV',m:0,s:'',pics:['p1" onmouseover="x']}];
+          bk.state.tasks.push({id:'5"><b>x</b>',name:'Bad task RV',periods:[],every:0,needs:[]});applySnap(bk);S.who='Ray';S.tab='library';render()})()"""); prv.wait_for_timeout(200)
+        check('RV4 a backup’s ids are checked: ones that could carry markup are dropped (ideas, tasks, photo ids)', prv.evaluate("window.__pwn===undefined&&S.ideas.length===1&&S.ideas[0].id==='iOK'&&S.ideas[0].pics.length===0&&!S.tasks.some(t=>t.name==='Bad task RV')") and prv.locator('#ideas img').count() == 0)
+        prv.evaluate("S.dayKey=bizDay();S.done={x:1};save()")
+        prv.clock.set_fixed_time(_dt.datetime(2001, 1, 1, 9, 0, tzinfo=CT2)); prv.evaluate("dayCheck(true)")
+        prv.clock.set_fixed_time(_dt.datetime(2001, 1, 1, 9, 30, tzinfo=CT2)); prv.evaluate("dayCheck(true)")
+        ok6 = prv.evaluate("S.dayKey==='2026-12-09'&&S.done.x===1")
+        prv.clock.set_fixed_time(_dt.datetime(2040, 1, 1, 9, 0, tzinfo=CT2)); prv.evaluate("dayCheck(true)")
+        ok6b = prv.evaluate("S.dayKey==='2026-12-09'&&S.done.x===1")
+        prv.clock.set_fixed_time(_dt.datetime(2026, 12, 9, 9, 5, tzinfo=CT2)); prv.evaluate("dayCheck(true)")
+        check('RV6 a clock that jumps to before the board existed, or briefly years ahead, doesn’t wipe or skip the day', ok6 and ok6b and prv.evaluate("S.dayKey==='2026-12-09'&&S.done.x===1"))
+        check('RV10 the switch knob and photo viewer use theme colours', 'var(--knob)' in prv.evaluate("[...document.styleSheets[0].cssRules].map(r=>r.cssText).join(' ')") or prv.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--knob').trim()==='#fff'"))
+        check('RV11 no script errors (review fixes)', not erv, '; '.join(erv[:3]))
 
         # J. phone layout
         pg3, e3 = page(**p.devices['iPhone 13'])
