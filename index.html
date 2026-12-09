@@ -569,6 +569,11 @@ input[type=date]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .apptrow .apptb{margin:0;flex:1;min-width:0}
 .apmore{flex:none;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;padding:10px 16px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);color:var(--tx);max-width:34%}
 .apmore b{font-size:16px;font-weight:600;color:var(--acc)}
+.appast{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.apptrow+.appast{margin-top:-4px}
+.apl{color:var(--mut);font-size:14px;font-weight:600;margin-right:2px}
+.appill{min-height:40px;padding:6px 14px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--tx);font-size:15px;text-align:left}
+.appill.done{background:var(--okbg);border-color:transparent;color:var(--ok)}
 .apmore small{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:520px){.apptrow{flex-direction:column;gap:6px}.apmore{max-width:none;flex-direction:row;align-items:baseline;gap:10px;padding:8px 14px;border-radius:12px}}
 .wki.wkap{flex-direction:column;gap:0}
@@ -767,20 +772,21 @@ var NCB=null,NSHOW=[];
 function notesFor(who){return(S.notes||[]).filter(function(n){return !n.read&&who&&n.from!==who&&(!n.to||n.to===who)})}
 function noteWhen(ts){var d=new Date(ts),t=new Date(),y=new Date(t.getTime()-864e5);return(d.toDateString()===t.toDateString()?'today':d.toDateString()===y.toDateString()?'yesterday':d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}))+' at '+fmt(d)}
 function noteHtml(n,list){return'<div class="ntm"><p class="ntw"><b>'+esc(n.from)+'</b> → '+(n.to?esc(n.to):'next person')+' · '+noteWhen(n.ts)+'</p><p class="ntx">'+esc(n.text).replace(/\n/g,'<br>')+'</p>'+
-  (list?'<p class="ntw" style="margin:6px 0 0">'+(n.read?'Read by '+esc(n.read.who)+' '+noteWhen(n.read.ts):'Not read yet')+((!n.read&&n.from===S.who)||can('owner')?' · <button class="crlink" data-ntd="'+n.id+'" style="color:var(--bad);min-height:0;padding:0">Delete</button>':'')+'</p>':'')+'</div>'}
+  (list?'<p class="ntw" style="margin:6px 0 0">'+(n.read?'Read by '+esc(n.read.who)+' '+noteWhen(n.read.ts):'Not read yet')+(can('owner')?' · <button class="crlink" data-ntd="'+n.id+'" style="color:var(--bad);min-height:0;padding:0">Delete</button>':'')+'</p>':'')+'</div>'}
 function notesShow(cb){var a=notesFor(S.who);if(!a.length||$('nt').classList.contains('show')){if(cb)cb();return}NCB=cb||null;NSHOW=a.map(function(n){return n.id});
   $('ntt').textContent=a.length===1?'Note from '+a[0].from:a.length+' notes for you';$('ntb').innerHTML=a.map(function(n){return noteHtml(n)}).join('');
   $('ntf').innerHTML='<button id="ntok" class="tpok">Got it</button>'+(a.length===1?'<button data-ntr="'+esc(a[0].from)+'">Reply</button>':'');$('nt').classList.add('show')}
-function notesRead(){var by={};(S.notes||[]).forEach(function(n){if(NSHOW.indexOf(n.id)>-1&&!n.read){n.read={who:S.who,ts:Date.now()};by[n.from]=1}});Object.keys(by).forEach(function(f){lg('Logged','Read '+f+'’s note')});NSHOW=[];save()}
+function notesRead(){var by={};(S.notes||[]).forEach(function(n){if(NSHOW.indexOf(n.id)>-1&&!n.read){n.read={who:S.who,ts:Date.now()};by[n.from]=1}});Object.keys(by).forEach(function(f){lg('Read note','from '+f)});NSHOW=[];save()}
 function noteNew(to){if(!S.who)return;var ps=S.people.filter(function(p){return p.name!==S.who});
   $('ntt').textContent='Leave a note';$('ntb').innerHTML='<p class="note" style="margin-top:0">For</p><select id="nto" style="width:100%;margin-bottom:10px"><option value="">Whoever signs in next</option>'+ps.map(function(p){return'<option value="'+esc(p.name)+'"'+(p.name===to?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select>'+
     '<textarea id="ntx" maxlength="1000" style="min-height:150px;width:100%" placeholder="e.g. Rough night, needed suctioning twice. New supplies are on the porch."></textarea><p class="note" id="nte" style="color:var(--bad)" aria-live="polite"></p>';
   $('ntf').innerHTML='<button id="ntsave" class="tpok">Save note</button><button data-cl="nt">Cancel</button>';$('nt').classList.add('show');setTimeout(function(){try{$('ntx').focus()}catch(e){}},60)}
 function noteSave(){var tx=($('ntx').value||'').trim(),to=$('nto').value;if(!tx){$('nte').textContent='Write the note first.';return}S.notes=S.notes||[];
-  S.notes.push({id:'n'+S.nid++,from:S.who,to:to,text:tx.slice(0,1000),ts:Date.now(),read:null});if(S.notes.length>100)S.notes=S.notes.slice(-100);
-  lg('Logged','Note left for '+(to||'the next person'));$('nt').classList.remove('show');save();showHint(to?'Note saved. '+to+' will see it when they sign in.':'Note saved. The next person to sign in will see it.')}
-function notesList(){var a=(S.notes||[]).slice().reverse().slice(0,30);$('ntt').textContent='Notes';
-  $('ntb').innerHTML=a.length?a.map(function(n){return noteHtml(n,true)}).join(''):'<p class="note" style="margin-top:0">No notes yet. Leave one for the next person at the end of your shift.</p>';
+  S.notes.push({id:'n'+S.nid++,from:S.who,to:to,text:tx.slice(0,1000),ts:Date.now(),read:null});if(S.notes.length>1000)S.notes=S.notes.slice(-1000);
+  lg('Note','for '+(to||'the next person')+': '+tx.slice(0,1000).replace(/\s*\n\s*/g,' / '));$('nt').classList.remove('show');save();showHint(to?'Note saved. '+to+' will see it when they sign in.':'Note saved. The next person to sign in will see it.')}
+var NLIM=30;
+function notesList(more){NLIM=more?NLIM+30:30;var all=(S.notes||[]).slice().reverse(),a=all.slice(0,NLIM);$('ntt').textContent='Notes';
+  $('ntb').innerHTML=(a.length?a.map(function(n){return noteHtml(n,true)}).join('')+(all.length>a.length?'<button id="ntmore" style="margin:4px 0 8px">Show older notes ('+(all.length-a.length)+')</button>':''):'<p class="note" style="margin-top:0">No notes yet. Leave one for the next person at the end of your shift.</p>')+'<p class="note" style="margin:6px 0 0">Every note is also kept in the Log (Show: Notes), with the rest of the board’s history.</p>';
   $('ntf').innerHTML=(S.who?'<button id="ntnew" class="tpok">Leave a note</button>':'')+'<button data-cl="nt">Close</button>';$('nt').classList.add('show')}
 function openWho(){if(!S.people.length){openFR();return}$('wpm').textContent='';$('wpl').innerHTML=S.people.map(function(p){var me0=p.name===S.who;return'<button data-wp="'+esc(p.name)+'" class="wprow'+(me0?' cur':'')+'"><span class="av">'+esc(inits(p.name))+'</span><span class="wpn">'+esc(p.name)+'<small>'+esc(roleName(p.role))+(me0?' · signed in':'')+'</small></span></button>'}).join('')+'<button data-wpn="1" class="wprow add"><span class="av">+</span><span class="wpn">Add new user<small>Picks their own code</small></span></button>'+(S.who?'<button data-wnote="1" class="wprow"><span class="av">✎</span><span class="wpn">Leave a note<small>For the next person, or someone by name</small></span></button>'+'<button data-wnotes="1" class="wprow"><span class="av">≡</span><span class="wpn">Notes<small>'+((S.notes||[]).length?(S.notes||[]).length+' note'+((S.notes||[]).length===1?'':'s')+' · '+(S.notes||[]).filter(function(n){return !n.read}).length+' not read yet':'None yet')+'</small></span></button>'+'<button data-wso="1" class="wprow out">Sign out '+esc(S.who)+'</button>':'');$('wp').classList.add('show')}
 function cntTile(t){var c=S.cnt[t.id]||{n:0},ok=c.n>=t.times;
@@ -858,12 +864,12 @@ function appts(key){return S.tasks.filter(function(t){return t.appt&&t.date===ke
 function apptAgo(t){var nw=new Date();return offMin(nw.getHours()*60+nw.getMinutes())-offMin(mins(t.time))}
 function apptGone(t){return !!t.done||apptAgo(t)>=120}
 function apptWhen(t){var d=-apptAgo(t);return d>0?soonTxt(d):d>-60?'now':'earlier today'}
-function apptBanner(){var a=appts(bizDay()).filter(function(t){return !apptGone(t)});if(!a.length)return'';
+function apptPast(){var g=appts(bizDay()).filter(apptGone);return g.length?'<div class="appast"><span class="apl">Earlier today</span>'+g.map(function(t){return'<button class="appill'+(t.done?' done':'')+'" data-appt="'+t.id+'">'+(t.done?'✓ ':'')+fmtT(t.time)+' · '+esc(t.name)+(t.done?'':' · tap if done')+'</button>'}).join('')+'</div>':''}
+function apptBanner(){var a=appts(bizDay()).filter(function(t){return !apptGone(t)});if(!a.length)return apptPast();
   var sh=a.filter(function(t){return apptAgo(t)<60})[0]||a[a.length-1],rest=a.filter(function(t){return t!==sh});
-  return'<div class="apptrow">'+[sh].map(function(t){var past=apptWhen(t)==='earlier today';return'<button class="apptb'+(past?' past':'')+'" data-appt="'+t.id+'"><span class="apic">'+ICO.week+'</span><span class="apm"><small>Appointment today · '+fmtT(t.time)+' · '+apptWhen(t)+'</small><b>'+esc(t.name)+'</b>'+(t.where||t.goer?'<span>'+[t.where?esc(t.where):'',t.goer?esc(t.goer)+' is going':''].filter(Boolean).join(' · ')+'</span>':'')+'</span></button>'}).join('')+(rest.length?'<button class="apmore" id="apmore"><b>+'+rest.length+' more today</b><small>'+rest.map(function(t){return fmtT(t.time)}).join(' · ')+'</small></button>':'')+'</div>'}
+  return'<div class="apptrow">'+[sh].map(function(t){var past=apptWhen(t)==='earlier today';return'<button class="apptb'+(past?' past':'')+'" data-appt="'+t.id+'"><span class="apic">'+ICO.week+'</span><span class="apm"><small>Appointment today · '+fmtT(t.time)+' · '+apptWhen(t)+'</small><b>'+esc(t.name)+'</b>'+(t.where||t.goer?'<span>'+[t.where?esc(t.where):'',t.goer?esc(t.goer)+' is going':''].filter(Boolean).join(' · ')+'</span>':'')+'</span></button>'}).join('')+(rest.length?'<button class="apmore" id="apmore"><b>+'+rest.length+' more today</b><small>'+rest.map(function(t){return fmtT(t.time)}).join(' · ')+'</small></button>':'')+'</div>'+apptPast()}
 function apptList(){var a=appts(bizDay());showSheet('Appointments today','<div class="tiles" style="grid-template-columns:1fr">'+a.map(apptTile).join('')+'</div>')}
 function apptTile(t){var d=t.done;return'<div class="trow"><button class="task'+(d?' done':'')+'" data-appt="'+t.id+'"><span class="box">'+(d?'✓':'')+'</span><span class="nm"><span class="tn">'+esc(t.name)+'</span><span class="meta">Appointment · '+fmtT(t.time)+(d?'':apptGone(t)?' · tap to mark done':' · '+apptWhen(t))+'</span></span>'+(d?'<span class="tag ok dn">'+esc(d.who)+' · '+d.time+'</span>':'')+'</button></div>'}
-function apptDoneTiles(){return appts(bizDay()).filter(apptGone).map(apptTile).join('')}
 function apptSheet(t){var d=t.done,today=t.date===bizDay();showSheet(t.name,'<p style="margin:0 0 6px;font-size:18px">'+dlabel(t.date)+' at '+fmtT(t.time)+'</p>'+(t.where?'<p style="margin:0 0 6px">'+esc(t.where)+'</p>':'')+'<p class="note">'+(t.cal?'From the linked calendar. Change it there.':t.goer?esc(t.goer)+' is going.':'Who’s going isn’t decided yet.')+'</p>'+(d?'<p style="margin:10px 0 0;font-size:17px">✓ Marked done by <b>'+esc(d.who)+'</b> at '+esc(d.time)+'</p>':''),
   (today?(d?'<button data-apundo="'+t.id+'">Not done after all</button>':'<button data-apdone="'+t.id+'" class="tpok">Mark done</button>'):'')+(canEditT()&&!t.cal?'<button data-apedit="'+t.id+'">Edit</button>':''))}
 /* ---- cares: groups of tasks done together at set times ("cares"), e.g. every 3 hours by day and 4 overnight.
@@ -987,7 +993,7 @@ function today(){
   var dOpen=view.dueIv.filter(function(t){return !t.done}).map(ivTile).join('')+view.onceU.filter(function(t){return !t.done}).map(onceTile).join(''),dDone=view.dueIv.filter(function(t){return t.done}).map(ivTile).join('')+view.onceU.filter(function(t){return t.done}).map(onceTile).join('');
   var lOpen=view.list.filter(function(t){return !S.done[t.id+'|'+p.id]}).map(function(t){return rtTile(t,p)}).join(''),lDone=view.list.filter(function(t){return S.done[t.id+'|'+p.id]}).map(function(t){return rtTile(t,p)}).join('');
   var cOk=function(t){return(S.cnt[t.id]||{n:0}).n>=t.times},cnt=view.cnts.filter(function(t){return !cOk(t)}).map(cntTile).join(''),cDone=view.cnts.filter(cOk).map(cntTile).join('');
-  var done=sDone.map(function(x){return slotTile(x,p)}).join('')+dDone+lDone+cDone+(view.isNow?apptDoneTiles():'');
+  var done=sDone.map(function(x){return slotTile(x,p)}).join('')+dDone+lDone+cDone;
   var prn=view.isNow?S.tasks.filter(function(t){return t.prn}).map(prnTile).join(''):'',pprn=past?prnIn(S.dayKey,p).map(prnPvTile).join(''):'';
   var dlv=view.isNow&&supOn()?openOrders().filter(function(o){return o.expected<=bizDay()}).map(dlvTile).join(''):'';
   h+='<div class="col panel'+(view.isNow?' now':'')+'" aria-label="'+esc(p.name)+' tasks">';
@@ -1431,10 +1437,11 @@ document.addEventListener('click',function(e){
   if(b.dataset.wnote){$('wp').classList.remove('show');noteNew('');return}
   if(b.dataset.wnotes){$('wp').classList.remove('show');notesList();return}
   if(b.id==='ntnew'){noteNew('');return}
+  if(b.id==='ntmore'){notesList(true);return}
   if(b.id==='ntsave'){noteSave();return}
   if(b.id==='ntok'){notesRead();$('nt').classList.remove('show');var nc=NCB;NCB=null;render();if(nc)setTimeout(nc,150);return}
   if(b.dataset.ntr){var nr=b.dataset.ntr;notesRead();NCB=null;render();noteNew(nr);return}
-  if(b.dataset.ntd){var nd0=(S.notes||[]).filter(function(n){return n.id===b.dataset.ntd})[0];if(!nd0||!((!nd0.read&&nd0.from===S.who)||can('owner')))return;askConfirm('Delete this note?','“'+nd0.text.slice(0,60)+(nd0.text.length>60?'…':'')+'” will be removed.','Delete note',function(){S.notes=S.notes.filter(function(n){return n!==nd0});save();notesList()});return}
+  if(b.dataset.ntd){var nd0=(S.notes||[]).filter(function(n){return n.id===b.dataset.ntd})[0];if(!nd0||!can('owner'))return;askConfirm('Delete this note?','“'+nd0.text.slice(0,60)+(nd0.text.length>60?'…':'')+'” will be removed from the notes list. It stays in the Log.','Delete note',function(){S.notes=S.notes.filter(function(n){return n!==nd0});save();notesList()});return}
   if(b.dataset.wp){$('wp').classList.remove('show');openPin(b.dataset.wp);return}
   if(b.dataset.wpn){$('wp').classList.remove('show');openNew();return}
   if(b.id==='wpx'){$('wp').classList.remove('show');return}
@@ -1925,7 +1932,7 @@ function rangeTxt(){var r=logRange();if(!r)return'';var o={month:'short',day:'nu
   if(S.logd==='custom'){if(!ymdD(S.logd1))return'through '+b.toLocaleDateString([],o);if(!ymdD(S.logd2))return'since '+a.toLocaleDateString([],o)}
   return a.toDateString()===b.toDateString()?a.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}):a.toLocaleDateString([],o)+' – '+b.toLocaleDateString([],o)}
 function logRows(all){var who=S.logf,tp=S.logt,sel=S.logi||'',q=(S.logq||'').trim().toLowerCase(),cut=keepCut(),rg=logRange();
-  var rows=S.log.filter(function(r){var t=new Date(r.ts).getTime();return(!cut||t>=cut)&&(!rg||(t>=rg[0].getTime()&&t<rg[1].getTime()))&&(!who||r.who===who)&&(!tp||(tp==='missed'?r.a==='Missed':tp==='inv'?r.a==='Inventory':CHG.indexOf(r.a)>-1))&&logMatch(r,sel)&&(!q||(r.who+' '+r.a+' '+r.d).toLowerCase().indexOf(q)>-1)});
+  var rows=S.log.filter(function(r){var t=new Date(r.ts).getTime();return(!cut||t>=cut)&&(!rg||(t>=rg[0].getTime()&&t<rg[1].getTime()))&&(!who||r.who===who)&&(!tp||(tp==='missed'?r.a==='Missed':tp==='inv'?r.a==='Inventory':tp==='notes'?(r.a==='Note'||r.a==='Read note'):CHG.indexOf(r.a)>-1))&&logMatch(r,sel)&&(!q||(r.who+' '+r.a+' '+r.d).toLowerCase().indexOf(q)>-1)});
   return rows}
 function storageLine(){var n=S.log.length,t=n.toLocaleString()+' log entr'+(n===1?'y':'ies');$('stsz').textContent=t;
   try{if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(function(e){if(!e||!e.usage)return;var u=e.usage/1048576;$('stsz').textContent=t+' · '+(u<1?Math.max(1,Math.round(u*1024))+' KB':u.toFixed(1)+' MB')+' used on this iPad'})}catch(e){}}
@@ -2079,7 +2086,7 @@ function logv(){
   h+='<div class="row" style="padding-top:0"><label class="c">Dates <select data-ld="1" aria-label="Dates">'+LDR.map(function(o){return'<option value="'+o[0]+'"'+((S.logd||'')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>';
   if(S.logd==='custom'){var tdy=ymdS(new Date());h+='<span class="ldates"><label class="c">From <input type="date" data-ld1="1" max="'+tdy+'" value="'+esc(S.logd1||'')+'" aria-label="From date"></label><label class="c">To <input type="date" data-ld2="1" max="'+tdy+'" value="'+esc(S.logd2||'')+'" aria-label="To date"></label></span>'}
   h+='<label class="c">Task or supply <select data-li="1" style="max-width:240px"><option value="">All</option>'+(ts.length?'<optgroup label="Tasks">'+ts.map(function(t){return'<option value="t:'+t.id+'"'+(sel==='t:'+t.id?' selected':'')+'>'+esc(t.name)+'</option>'}).join('')+'</optgroup>':'')+(ss.length?'<optgroup label="Supplies">'+ss.map(function(i){return'<option value="s:'+i.id+'"'+(sel==='s:'+i.id?' selected':'')+'>'+esc(i.name)+'</option>'}).join('')+'</optgroup>':'')+'</select></label>';
-  h+='<label class="c">Person <select data-lf="1"><option value="">Everyone</option>'+S.people.map(function(p){return'<option'+(p.name===who?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'<option'+(who==='System'?' selected':'')+'>System</option></select></label><label class="c">Show <select data-lt="1"><option value="">Everything</option><option value="missed"'+(tp==='missed'?' selected':'')+'>Missed only</option><option value="changes"'+(tp==='changes'?' selected':'')+'>Schedule changes</option><option value="inv"'+(tp==='inv'?' selected':'')+'>Inventory counts</option></select></label>'+(filt?'<button data-lclr="1">Clear filters</button>':'')+'</div>';
+  h+='<label class="c">Person <select data-lf="1"><option value="">Everyone</option>'+S.people.map(function(p){return'<option'+(p.name===who?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'<option'+(who==='System'?' selected':'')+'>System</option></select></label><label class="c">Show <select data-lt="1"><option value="">Everything</option><option value="missed"'+(tp==='missed'?' selected':'')+'>Missed only</option><option value="changes"'+(tp==='changes'?' selected':'')+'>Schedule changes</option><option value="inv"'+(tp==='inv'?' selected':'')+'>Inventory counts</option><option value="notes"'+(tp==='notes'?' selected':'')+'>Notes</option></select></label>'+(filt?'<button data-lclr="1">Clear filters</button>':'')+'</div>';
   if(!rows.length)h+='<p class="note">'+(filt?(logRange()&&!(who||tp||sel||(S.logq||'').trim())?'Nothing logged '+(S.logd==='today'?'today':S.logd==='yday'?'yesterday':'in these dates')+'.':'Nothing matches these filters.'):all.length?'Nothing in the last '+span+' days.':'Nothing here yet. Every task check-off and undo shows up with who did it and when.')+'</p>';
   var day='';
   rows.forEach(function(r){var dd=new Date(r.ts).toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});if(dd!==day){day=dd;h+='<p class="note lday" style="margin:14px 0 4px"><b>'+dd+'</b></p>'}
