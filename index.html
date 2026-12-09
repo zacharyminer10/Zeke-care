@@ -548,6 +548,11 @@ input[type=date]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .apptb.past{background:var(--panel2);border-color:var(--line)}
 .apptb.past .apic{background:var(--panel);color:var(--mut)}
 .apptb.past small{color:var(--mut)}
+.ntm{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px}
+.ntw{margin:0 0 4px;color:var(--mut);font-size:14px}
+.ntw b{color:var(--tx);font-weight:600}
+.ntx{margin:0;font-size:18px;line-height:1.45;overflow-wrap:anywhere}
+#ntb{max-height:min(60vh,520px);overflow:auto}
 .pics{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
 /* thumbnails keep the photo's own shape (never cropped): fixed height, width follows the photo */
 .pic{position:relative;height:96px;min-width:60px;padding:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--panel2);flex:none}
@@ -697,7 +702,7 @@ button.tyb{cursor:pointer}
 <div class="modal" id="op"><div class="card" style="max-width:440px"><h2>Who’s the owner?</h2><p style="margin:0 0 12px;line-height:1.45">This update replaces the shared admin code with roles. Pick the person who should be the owner. Owners can do everything and set everyone else’s role. Everyone else starts as a caregiver.</p><div class="pmb" id="opl"></div><button data-cl="op">Cancel</button></div></div>
 <div class="toast" id="toast" hidden role="status"><span id="toastt"></span><button id="toastu">Undo</button></div>
 <div class="modal" id="cf"><div class="card" style="max-width:420px"><h2 id="cft"></h2><p id="cfm" style="margin:0 0 16px"></p><div style="display:flex;gap:8px"><button id="cfx">Cancel</button><button id="cfok" class="cfok"></button></div></div></div>
-<div class="modal" id="ti"><div class="card" style="max-width:600px"><h2 id="tit"></h2><div id="tib"></div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap" id="tif"></div></div></div>
+<div class="modal" id="ti"><div class="card" style="max-width:600px"><h2 id="tit"></h2><div id="tib"></div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap" id="tif"></div></div></div><div class="modal" id="nt" role="dialog" aria-labelledby="ntt"><div class="card" style="max-width:600px"><h2 id="ntt"></h2><div id="ntb"></div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap" id="ntf"></div></div></div>
 <div class="modal" id="ge"><div class="card" style="max-width:600px"><h2 id="get"></h2><div id="geb"></div><p class="note" id="gee" style="color:var(--bad)" aria-live="polite"></p><div style="display:flex;gap:8px;flex-wrap:wrap" id="gef"></div></div></div>
 <div class="modal" id="ts"><div class="card" style="max-width:600px"><h2 id="tst"></h2><div id="tsb"></div><div style="display:flex;gap:8px;margin-top:12px"><button data-cl="ts">Cancel</button><button id="tsok" class="tpok" style="font-size:18px">Save</button></div></div></div>
 <div class="modal" id="il"><div class="card" style="max-width:520px"><h2 id="ilt"></h2><p class="note">Check every task that needs this supply. “Uses” is how many come off the count each time that task is checked off. Use 0 for things that are needed but not used up, like scissors.</p><div id="ilb"></div><div style="display:flex;gap:8px"><button data-cl="il">Cancel</button><button id="ilok" class="tpok" style="font-size:18px">Save</button></div></div></div>
@@ -755,7 +760,29 @@ function head(){var TT={today:'Today',week:'This week',library:'How-to',stock:'S
 }
 var ICO={today:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg>',week:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',library:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h9.5a3 3 0 013 3V20H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h9.5"/></svg>',stock:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5l9-4 9 4v9l-9 4-9-4z"/><path d="M3 7.5l9 4 9-4M12 11.5v9"/></svg>',log:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',menu:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2.1 1.2M17.7 15.3l2.1 1.2M4.2 16.5l2.1-1.2M17.7 8.7l2.1-1.2"/><circle cx="12" cy="12" r="6.6"/></svg>',sos:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.3"/></svg>',warn:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.3"/></svg>'};
 function inits(n){var w=String(n).trim().split(/\s+/);return((w[0]||'?').charAt(0)+(w.length>1?w[w.length-1].charAt(0):'')).toUpperCase()}
-function openWho(){if(!S.people.length){openFR();return}$('wpm').textContent='';$('wpl').innerHTML=S.people.map(function(p){var me0=p.name===S.who;return'<button data-wp="'+esc(p.name)+'" class="wprow'+(me0?' cur':'')+'"><span class="av">'+esc(inits(p.name))+'</span><span class="wpn">'+esc(p.name)+'<small>'+esc(roleName(p.role))+(me0?' · signed in':'')+'</small></span></button>'}).join('')+'<button data-wpn="1" class="wprow add"><span class="av">+</span><span class="wpn">Add new user<small>Picks their own code</small></span></button>'+(S.who?'<button data-wso="1" class="wprow out">Sign out '+esc(S.who)+'</button>':'');$('wp').classList.add('show')}
+/* ---- notes between caregivers (hand-off). S.notes=[{id,from,to,text,ts,read}]: to '' = whoever signs in next (the first
+   person other than the writer), or a person's name. Unread notes for the person signing in pop up right after sign-in
+   (before the shift question); "Got it" marks them read (who and when). The Log records notes left and read, not their text. ---- */
+var NCB=null,NSHOW=[];
+function notesFor(who){return(S.notes||[]).filter(function(n){return !n.read&&who&&n.from!==who&&(!n.to||n.to===who)})}
+function noteWhen(ts){var d=new Date(ts),t=new Date(),y=new Date(t.getTime()-864e5);return(d.toDateString()===t.toDateString()?'today':d.toDateString()===y.toDateString()?'yesterday':d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}))+' at '+fmt(d)}
+function noteHtml(n,list){return'<div class="ntm"><p class="ntw"><b>'+esc(n.from)+'</b> → '+(n.to?esc(n.to):'next person')+' · '+noteWhen(n.ts)+'</p><p class="ntx">'+esc(n.text).replace(/\n/g,'<br>')+'</p>'+
+  (list?'<p class="ntw" style="margin:6px 0 0">'+(n.read?'Read by '+esc(n.read.who)+' '+noteWhen(n.read.ts):'Not read yet')+((!n.read&&n.from===S.who)||can('owner')?' · <button class="crlink" data-ntd="'+n.id+'" style="color:var(--bad);min-height:0;padding:0">Delete</button>':'')+'</p>':'')+'</div>'}
+function notesShow(cb){var a=notesFor(S.who);if(!a.length||$('nt').classList.contains('show')){if(cb)cb();return}NCB=cb||null;NSHOW=a.map(function(n){return n.id});
+  $('ntt').textContent=a.length===1?'Note from '+a[0].from:a.length+' notes for you';$('ntb').innerHTML=a.map(function(n){return noteHtml(n)}).join('');
+  $('ntf').innerHTML='<button id="ntok" class="tpok">Got it</button>'+(a.length===1?'<button data-ntr="'+esc(a[0].from)+'">Reply</button>':'');$('nt').classList.add('show')}
+function notesRead(){var by={};(S.notes||[]).forEach(function(n){if(NSHOW.indexOf(n.id)>-1&&!n.read){n.read={who:S.who,ts:Date.now()};by[n.from]=1}});Object.keys(by).forEach(function(f){lg('Logged','Read '+f+'’s note')});NSHOW=[];save()}
+function noteNew(to){if(!S.who)return;var ps=S.people.filter(function(p){return p.name!==S.who});
+  $('ntt').textContent='Leave a note';$('ntb').innerHTML='<p class="note" style="margin-top:0">For</p><select id="nto" style="width:100%;margin-bottom:10px"><option value="">Whoever signs in next</option>'+ps.map(function(p){return'<option value="'+esc(p.name)+'"'+(p.name===to?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select>'+
+    '<textarea id="ntx" maxlength="1000" style="min-height:150px;width:100%" placeholder="e.g. Rough night, needed suctioning twice. New supplies are on the porch."></textarea><p class="note" id="nte" style="color:var(--bad)" aria-live="polite"></p>';
+  $('ntf').innerHTML='<button id="ntsave" class="tpok">Save note</button><button data-cl="nt">Cancel</button>';$('nt').classList.add('show');setTimeout(function(){try{$('ntx').focus()}catch(e){}},60)}
+function noteSave(){var tx=($('ntx').value||'').trim(),to=$('nto').value;if(!tx){$('nte').textContent='Write the note first.';return}S.notes=S.notes||[];
+  S.notes.push({id:'n'+S.nid++,from:S.who,to:to,text:tx.slice(0,1000),ts:Date.now(),read:null});if(S.notes.length>100)S.notes=S.notes.slice(-100);
+  lg('Logged','Note left for '+(to||'the next person'));$('nt').classList.remove('show');save();showHint(to?'Note saved. '+to+' will see it when they sign in.':'Note saved. The next person to sign in will see it.')}
+function notesList(){var a=(S.notes||[]).slice().reverse().slice(0,30);$('ntt').textContent='Notes';
+  $('ntb').innerHTML=a.length?a.map(function(n){return noteHtml(n,true)}).join(''):'<p class="note" style="margin-top:0">No notes yet. Leave one for the next person at the end of your shift.</p>';
+  $('ntf').innerHTML=(S.who?'<button id="ntnew" class="tpok">Leave a note</button>':'')+'<button data-cl="nt">Close</button>';$('nt').classList.add('show')}
+function openWho(){if(!S.people.length){openFR();return}$('wpm').textContent='';$('wpl').innerHTML=S.people.map(function(p){var me0=p.name===S.who;return'<button data-wp="'+esc(p.name)+'" class="wprow'+(me0?' cur':'')+'"><span class="av">'+esc(inits(p.name))+'</span><span class="wpn">'+esc(p.name)+'<small>'+esc(roleName(p.role))+(me0?' · signed in':'')+'</small></span></button>'}).join('')+'<button data-wpn="1" class="wprow add"><span class="av">+</span><span class="wpn">Add new user<small>Picks their own code</small></span></button>'+(S.who?'<button data-wnote="1" class="wprow"><span class="av">✎</span><span class="wpn">Leave a note<small>For the next person, or someone by name</small></span></button>'+'<button data-wnotes="1" class="wprow"><span class="av">≡</span><span class="wpn">Notes<small>'+((S.notes||[]).length?(S.notes||[]).length+' note'+((S.notes||[]).length===1?'':'s')+' · '+(S.notes||[]).filter(function(n){return !n.read}).length+' not read yet':'None yet')+'</small></span></button>'+'<button data-wso="1" class="wprow out">Sign out '+esc(S.who)+'</button>':'');$('wp').classList.add('show')}
 function cntTile(t){var c=S.cnt[t.id]||{n:0},ok=c.n>=t.times;
   return'<div class="trow"><button class="task '+(ok?'done':'')+'" data-c="'+t.id+'" data-lpc="'+t.id+'"><span class="box" style="width:auto;min-width:30px;padding:0 6px">'+c.n+'/'+t.times+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(c.last?'Last: '+esc(c.who)+' at '+c.last:t.times+' times a day')+'</span></span></button></div>'}
 function ivTile(t){var left=t.every-t.last,d=t.done;
@@ -1346,7 +1373,7 @@ function maybeReset(d){var k=bizDay(d);if(!S.dayKey){S.dayKey=k;return false}
   S.tasks.forEach(function(t){try{if(t.every>0){var lf=t.every-t.last,dk=addDays(S.prevKey,lf);if(!t.done&&lf<=0&&t.missedFor!==dk){S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:t.name+(dk===S.prevKey?'':' (due '+dlabel(dk)+')')+' · '+lbl,tid:t.id});t.missedFor=dk}t.last=t.done?(t.due?t.every-dayDiff(k,t.due):n):t.last+n;t.done=null;delete t.due;delete t.dueWas}}catch(e){rsErr(t.name+' (every few days)',e)}});
   return true}
 function setResetAt(v){if(v===S.resetAt)return;var was=S.resetAt;S.resetAt=v;if(bizDay()>S.dayKey)maybeReset();lgc('New day now starts at '+fmtT(v)+' (was '+fmtT(was)+')')}
-function signOut(){DRAFT=null;NTX=null;S.viewP=null;S.who='';S.adminOk=false;S.pend=null;S.pin={for:'',buf:''};hideUndo();['pin','pm','nu','st','wp','tp','emed','cf','ti','ge','ts','il','te','qc','ns','op','ah','due','ord','arr'].forEach(function(id){$(id).classList.remove('show')});if(['edit','periods','cares','people','admin','menu'].indexOf(S.tab)>-1)S.tab='today';render()}
+function signOut(){DRAFT=null;NTX=null;S.viewP=null;S.who='';S.adminOk=false;S.pend=null;S.pin={for:'',buf:''};hideUndo();['pin','pm','nu','st','wp','tp','emed','cf','ti','nt','ge','ts','il','te','qc','ns','op','ah','due','ord','arr'].forEach(function(id){$(id).classList.remove('show')});if(['edit','periods','cares','people','admin','menu'].indexOf(S.tab)>-1)S.tab='today';render()}
 function idleCheck(){if(S.who&&S.idle>0&&Date.now()-S.last>S.idle*60000&&!$('ah').classList.contains('show'))askHere()}
 function needWho(){if(S.who)return false;if(!S.people.length){openFR();return true}openWho();return true}
 function openNew(){$('nun').value='';$('nue').textContent='';$('nu').classList.add('show');setTimeout(function(){try{$('nun').focus()}catch(x){}},50)}
@@ -1401,6 +1428,13 @@ document.addEventListener('click',function(e){
   if(b.id==='supnew'){if(!can('stock'))return;NST=null;$('nsok').textContent='Add supply';$('nsn').value='';$('nsq').value='';$('nsl').value='';$('nse').textContent='';$('nsfor').textContent='';$('ns').classList.add('show');setTimeout(function(){try{$('nsn').focus()}catch(x){}},60);return}
   if(b.id==='whob'){openWho();return}
   if(b.dataset.wso){$('wp').classList.remove('show');signOut();return}
+  if(b.dataset.wnote){$('wp').classList.remove('show');noteNew('');return}
+  if(b.dataset.wnotes){$('wp').classList.remove('show');notesList();return}
+  if(b.id==='ntnew'){noteNew('');return}
+  if(b.id==='ntsave'){noteSave();return}
+  if(b.id==='ntok'){notesRead();$('nt').classList.remove('show');var nc=NCB;NCB=null;render();if(nc)setTimeout(nc,150);return}
+  if(b.dataset.ntr){var nr=b.dataset.ntr;notesRead();NCB=null;render();noteNew(nr);return}
+  if(b.dataset.ntd){var nd0=(S.notes||[]).filter(function(n){return n.id===b.dataset.ntd})[0];if(!nd0||!((!nd0.read&&nd0.from===S.who)||can('owner')))return;askConfirm('Delete this note?','“'+nd0.text.slice(0,60)+(nd0.text.length>60?'…':'')+'” will be removed.','Delete note',function(){S.notes=S.notes.filter(function(n){return n!==nd0});save();notesList()});return}
   if(b.dataset.wp){$('wp').classList.remove('show');openPin(b.dataset.wp);return}
   if(b.dataset.wpn){$('wp').classList.remove('show');openNew();return}
   if(b.id==='wpx'){$('wp').classList.remove('show');return}
@@ -2002,12 +2036,12 @@ function pinKey(k){var _pw=S.who;
       if(pp.stage===1){pp.first=pp.buf;pp.buf='';pp.stage=2;$('pint').textContent='Enter it again to confirm';drawPin('');return}
       if(pp.buf===pp.first){var ex=S.people.filter(function(x){return x.name===pp.name})[0];
         if(ex){ex.pin=pp.first;ex.mustReset=false}else S.people.push({name:pp.name,pin:pp.first,role:needMigrate()?undefined:'caregiver'});
-        var same=S.who===pp.name;S.who=pp.name;if(!same){lockAdmin();if(isStaff()&&!needMigrate()){S.adminOk=true;S.last=Date.now()}}$('pin').classList.remove('show');render();if(same)showHint('Your code was changed.');else{duePend();maybeTour();setTimeout(shiftAsk,250)}return}
+        var same=S.who===pp.name;S.who=pp.name;if(!same){lockAdmin();if(isStaff()&&!needMigrate()){S.adminOk=true;S.last=Date.now()}}$('pin').classList.remove('show');render();if(same)showHint('Your code was changed.');else{duePend();maybeTour();setTimeout(function(){notesShow(shiftAsk)},250)}return}
       pp.buf='';pp.first='';pp.stage=1;$('pint').textContent='Choose your code, '+pp.name;drawPin('Those didn’t match. Start again.');return}
     if(pp.for==='__admin'){var m=me();if(m&&m.pin===pp.buf){pinOk();S.adminOk=true;S.last=Date.now();$('pin').classList.remove('show');goArea(pp.back||'menu');if(pp.then)pp.then();return}pinWrong();return}
     if(pp.for==='__old'){if(pp.buf===S.adminPin){pinOk();$('pin').classList.remove('show');openOwnerPick(pp.back);return}pinWrong();return}
     var p=S.people.filter(function(x){return x.name===pp.for})[0];
-    if(p&&p.pin===pp.buf){pinOk();S.who=p.name;lockAdmin();if(isStaff()&&!needMigrate()){S.adminOk=true;S.last=Date.now()}$('pin').classList.remove('show');render();duePend();maybeTour();if(_pw!==S.who)setTimeout(shiftAsk,250);return}
+    if(p&&p.pin===pp.buf){pinOk();S.who=p.name;lockAdmin();if(isStaff()&&!needMigrate()){S.adminOk=true;S.last=Date.now()}$('pin').classList.remove('show');render();duePend();maybeTour();if(_pw!==S.who)setTimeout(function(){notesShow(shiftAsk)},250);return}
     pinWrong();return}
   drawPin('')}
 function lockAdmin(){S.adminOk=false;if(['edit','periods','cares','people','admin','menu'].indexOf(S.tab)>-1)S.tab='today'}
@@ -2110,7 +2144,7 @@ function setupCard(full){var it=setupItems(),done=it.filter(function(x){return x
 /* ---- 1.14: the pop-up opened last is always on top ---- */
 var MZ=20;try{var MO=new MutationObserver(function(ms){ms.forEach(function(m){var el=m.target,on=el.classList.contains('show');if(on&&!el._up){el._up=1;el.style.zIndex=++MZ}else if(!on&&el._up){el._up=0;el.style.zIndex='';if(!document.querySelector('.modal.show'))MZ=20}document.documentElement.toggleAttribute('data-mopen',!!document.querySelector('.modal.show'))})});[].forEach.call(document.querySelectorAll('.modal'),function(el){MO.observe(el,{attributes:true,attributeFilter:['class']})})}catch(e){}
 /* ---- 1.6: tap outside a pop-up to close it ---- */
-var MDOWN=null,KEEP=['emed','ge','tour','fr','rk','ft','ah','sh','tb','tc'];if(ED.store)KEEP.push('dc','na');
+var MDOWN=null,KEEP=['emed','ge','tour','fr','rk','ft','ah','sh','tb','tc','nt'];if(ED.store)KEEP.push('dc','na');
 document.addEventListener('pointerdown',function(e){MDOWN=e.target},true);
 document.addEventListener('click',function(e){var m=e.target;if(!m.classList||!m.classList.contains('modal')||!m.classList.contains('show')||MDOWN!==m)return;
   if(KEEP.indexOf(m.id)>-1)return;
