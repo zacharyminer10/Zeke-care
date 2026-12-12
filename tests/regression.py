@@ -1218,6 +1218,76 @@ def main():
         check('RV10 the switch knob and photo viewer use theme colours', 'var(--knob)' in prv.evaluate("[...document.styleSheets[0].cssRules].map(r=>r.cssText).join(' ')") or prv.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--knob').trim()==='#fff'"))
         check('RV11 no script errors (review fixes)', not erv, '; '.join(erv[:3]))
 
+        # QA. launch QA review fixes (Dec 2026): each test is a bug an independent review found
+        from zoneinfo import ZoneInfo as _ZI
+        NY = _ZI('America/New_York')
+        pq, eq = page(viewport={'width': 1080, 'height': 810}, timezone_id='America/New_York')
+        pq.clock.set_fixed_time(_dt.datetime(2026, 12, 9, 10, 0, tzinfo=NY))
+        setup(pq, U + 'index.html', 'Quinn', '7777')
+        pq.evaluate("S.people.forEach(p=>p.toured=true);S.setup=false;S.dueMode='off';S.notifAsked=true;S.resetAt='07:00';render()")
+        days = {}
+        for lbl, when in [('spring0630', _dt.datetime(2027, 3, 14, 6, 30, tzinfo=NY)), ('spring0730', _dt.datetime(2027, 3, 14, 7, 30, tzinfo=NY)),
+                          ('fall0610', _dt.datetime(2026, 11, 1, 6, 10, tzinfo=NY)), ('fall0705', _dt.datetime(2026, 11, 1, 7, 5, tzinfo=NY))]:
+            pq.clock.set_fixed_time(when); days[lbl] = pq.evaluate("bizDay()")
+        check('QA1 on daylight-saving days the board’s day still starts at the reset time (not an hour early or late)',
+              days == {'spring0630': '2027-03-13', 'spring0730': '2027-03-14', 'fall0610': '2026-10-31', 'fall0705': '2026-11-01'}, str(days))
+        pq.clock.set_fixed_time(_dt.datetime(2026, 12, 9, 10, 0, tzinfo=NY))
+        pq.evaluate("S.periods=[{id:'day',name:'Day',start:'07:00',end:'21:00'},{id:'night',name:'Night',start:'21:00',end:'07:00'}];S.dayKey=bizDay();S.tasks.push({id:9701,name:'Twice QA',periods:['day','night'],every:0,needs:[]},{id:9702,name:'Day only QA',periods:['day'],every:0,needs:[]});S.adminOk=true;render();openPush(9701,'day')")
+        mv1 = pq.locator('#pm [data-mv="9701|day|night"]').count()
+        pq.evaluate("$('pm').classList.remove('show');openPush(9702,'day')"); mv2 = pq.locator('#pm [data-mv="9702|day|night"]').count()
+        pq.evaluate("$('pm').classList.remove('show')")
+        check('QA2 “Move to Night” isn’t offered for a task that already runs at night (it merged two doses into one)', mv1 == 0 and mv2 == 1, f'{mv1} {mv2}')
+        r3 = pq.evaluate("""(function(){careApply(['08:00','12:00']);S.tasks.push({id:9703,name:'Cares QA',periods:[],every:0,cares:true,cw:[],at:[],needs:[]});careSync();
+            S.cdone['9703@08:00']={who:'Quinn',time:'8:05 AM'};careApply(['08:30','12:00']);return !!S.cdone['9703@08:30']&&!S.cdone['9703@08:00']&&!S.cdone['9703@12:00']})()""")
+        check('QA3 moving a cares time keeps today’s check-off with it (the dose doesn’t show as due again)', r3)
+        r4 = pq.evaluate("""(function(){var bk=JSON.parse(JSON.stringify(snap(true)));bk.state.stock=[{id:771,name:'Gauze QA',qty:'5"><img src=x onerror="window.__qa=1">',low:'2<b>'}];
+            bk.state.done={'9702|day':{who:'Quinn',time:'<img src=x onerror="window.__qa=2">'}};bk.state.keepDays='9<i>';bk.state.resetAt='7am';
+            bk.state.tasks.push({id:9704,name:'Bad date QA',periods:['day'],every:0,appt:true,date:'"><img src=x onerror="window.__qa=3">',needs:[]});
+            var ok=applySnap(bk,true);S.who='Quinn';S.adminOk=true;['today','stock','log','admin'].forEach(function(t){S.tab=t;render()});
+            return {ok:ok,qty:S.stock[0].qty,low:S.stock[0].low,keep:S.keepDays,reset:S.resetAt,bad:S.tasks.some(t=>t.id===9704),time:S.done['9702|day'].time}})()""")
+        pq.wait_for_timeout(200)
+        check('QA4 a hand-made backup can’t carry a script: numbers, times and dates are forced into shape', r4['ok'] and r4['qty'] == 0 and r4['low'] == 0 and r4['keep'] == 182 and r4['reset'] == '07:00' and not r4['bad'] and '<' not in r4['time'] and pq.evaluate("window.__qa===undefined"), str(r4))
+        check('QA5 esc() also escapes quotes', pq.evaluate("esc(\"a'b\")") == 'a&#39;b')
+        pq.evaluate("S.tab='today';S.notes=[{id:'nQA',from:'Quinn',to:'',text:'Old note QA',ts:Date.now(),read:null}];S.ical={url:'https://calendar.google.com/qa.ics',at:0};save()")
+        bk5 = pq.evaluate("(function(){var b=JSON.parse(JSON.stringify(snap(true)));delete b.state.notes;delete b.state.ical;b.state.stock=[{id:772,name:'Restored QA',qty:4,low:1}];return JSON.stringify(b)})()")
+        pq.evaluate("S.tab='menu';S.adminOk=true;render()")
+        pq.evaluate("$('st').classList.add('show');fillSt()")
+        pq.set_input_files('#rsf', files=[{'name': 'b.json', 'mimeType': 'application/json', 'buffer': bk5.encode()}]); pq.wait_for_timeout(300)
+        if pq.is_visible('#cf'): pq.click('#cfok'); pq.wait_for_timeout(300)
+        check('QA6 restoring a backup replaces everything, including notes and the calendar link the file doesn’t have', pq.evaluate("S.stock.length===1&&S.stock[0].name==='Restored QA'&&!S.notes&&!S.ical"))
+        code(pq, '7777') if pq.is_visible('#pin') else None
+        pq.evaluate("S.who='Quinn';S.adminOk=true;$('st').classList.add('show');fillSt();var _bf=boardFix;boardFix=function(){boardFix=_bf;throw new Error('qa')};0")
+        bk7 = pq.evaluate("(function(){var b=JSON.parse(JSON.stringify(snap(true)));b.state.stock=[{id:773,name:'Broken QA',qty:1,low:0}];return JSON.stringify(b)})()")
+        pq.set_input_files('#rsf', files=[{'name': 'c.json', 'mimeType': 'application/json', 'buffer': bk7.encode()}]); pq.wait_for_timeout(300)
+        if pq.is_visible('#cf'): pq.click('#cfok'); pq.wait_for_timeout(300)
+        check('QA7 a backup that fails to open is rolled back: the board stays exactly as it was', pq.evaluate("S.stock.length===1&&S.stock[0].name==='Restored QA'") and 'Nothing was changed' in pq.inner_text('#stmsg'))
+        pq.evaluate("$('st').classList.remove('show');S.people.push({name:'Nurse QA',pin:'2468',role:'caregiver',toured:true});S.who='';S.pinFails={};render()")
+        pq.evaluate("openPin('Nurse QA')")
+        for _ in range(5): code(pq, '9999')
+        nurse_locked = pq.evaluate("pinLocked()")
+        pq.evaluate("$('pin').classList.remove('show');openPin('Quinn')")
+        check('QA8 one person’s wrong codes don’t lock everyone else out (the owner can still sign in)', nurse_locked and not pq.evaluate("pinLocked()") and pq.locator('#pad button:disabled').count() == 0)
+        code(pq, '7777'); clear(pq); pq.evaluate("$('wp').classList.remove('show')")
+        pq.click('[data-st="1"]'); pq.wait_for_timeout(150)
+        dlg = pq.evaluate("[$('st').getAttribute('role'),$('st').getAttribute('aria-modal'),document.querySelector('main').hasAttribute('inert')]")
+        pq.keyboard.press('Escape'); pq.wait_for_timeout(150)
+        check('QA9 pop-ups are dialogs for VoiceOver, the board behind can’t be reached, and Escape closes them', dlg == ['dialog', 'true', True] and not pq.is_visible('#st') and not pq.evaluate("document.querySelector('main').hasAttribute('inert')"), str(dlg))
+        pq.evaluate("openQC(S.stock[0].id)"); pq.wait_for_timeout(100); pq.fill('#qcv', '12'); pq.mouse.click(5, 5); pq.wait_for_timeout(150)
+        kept = pq.is_visible('#qc'); pq.click('#qc [data-cl="qc"]'); pq.wait_for_timeout(100)
+        check('QA10 tapping beside a form you typed in doesn’t throw the typing away (Cancel still closes it)', kept and not pq.is_visible('#qc'))
+        lt = pq.evaluate("(function(){document.documentElement.dataset.theme='light';var c=getComputedStyle(document.documentElement);var r=[c.getPropertyValue('--due').trim(),c.getPropertyValue('--ok').trim(),c.getPropertyValue('--onbad').trim()];document.documentElement.dataset.theme='dark';return r})()")
+        check('QA11 light theme status colours are dark enough to read (WCAG AA)', lt == ['#8f5700', '#167a5e', '#fff'], str(lt))
+        check('QA12 Log export can’t smuggle a spreadsheet formula', pq.evaluate("csvCell('=HYPERLINK(1)')===\"'=HYPERLINK(1)\"&&csvCell('Feed 5 ml')==='Feed 5 ml'"))
+        pq.evaluate("S.dayKey=bizDay();save()"); pq.clock.set_fixed_time(_dt.datetime(2026, 12, 13, 10, 0, tzinfo=NY)); pq.evaluate("maybeReset()")
+        check('QA13 after days with the app closed, the Log says which days weren’t tracked', pq.evaluate("S.log.some(r=>r.who==='System'&&/wasn’t opened on .*Dec 10 to .*Dec 12/.test(r.d))"), pq.evaluate("S.log.slice(0,9).map(r=>r.d).join(' | ')"))
+        pq.evaluate("S.notes=[{id:'nQ2',from:'Quinn',to:'',text:'Left behind QA',ts:Date.now(),read:null}];S.ical={url:'https://calendar.google.com/qa.ics',at:0};S.typ={on:true,days:{}};mediaPut('qaPic','data:image/png;base64,iVBORw0KGgo=');save()")
+        pq.wait_for_timeout(300)
+        pq.evaluate("S.adminOk=true;S.tab='admin';render()"); pq.click('#fresh'); pq.click('#fresh'); pq.wait_for_timeout(1500)
+        left = pq.evaluate("""new Promise(function(res){var raw=localStorage.getItem(KEY)||'';var rq=indexedDB.open(KEY+'-media',1);rq.onupgradeneeded=function(){rq.result.createObjectStore('img')};
+            rq.onsuccess=function(){var db=rq.result;try{var g=db.transaction('img','readonly').objectStore('img').get('qaPic');g.onsuccess=function(){res([raw.indexOf('Left behind QA')>-1,raw.indexOf('qa.ics')>-1,!!g.result])};g.onerror=function(){res([raw.indexOf('Left behind QA')>-1,raw.indexOf('qa.ics')>-1,false])}}catch(e){res([raw.indexOf('Left behind QA')>-1,raw.indexOf('qa.ics')>-1,false])}};rq.onerror=function(){res(['err'])}})""")
+        check('QA14 Start fresh erases everything: notes, calendar link and photos too, and starts at the welcome screen', left == [False, False, False] and pq.is_visible('#fr'), str(left))
+        check('QA15 no script errors (launch QA fixes)', not eq, '; '.join(eq[:3]))
+
         # J. phone layout
         pg3, e3 = page(**p.devices['iPhone 13'])
         setup(pg3, U + 'index.html', 'Pat', '4444')

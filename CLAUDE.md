@@ -52,6 +52,8 @@ There is **one** `index.html` / `sw.js`. Built from it:
 - `tests/regression.py`: Playwright + Chromium regression suite; runs on either build (`--html`). The `ED` tests check each version's key, App Store pieces and first-run order.
 - `tests/stylecheck/`: proves a change leaves the look unchanged (see its README).
 - `tools/checksecrets.py`, `.githooks/`, `tests/secrets_selftest.py`: the no-secrets rule (above).
+- `tools/jscheck.py`: JS syntax (Node), ES5-only and "no functions lost since main" check, in a second. `build.py` runs the first two on both builds.
+- `.github/workflows/checks.yml`: runs secrets, jscheck, relay tests, build and the regression suite on both builds for every PR and push to main (a red X on the PR means something failed). It never deploys.
 
 ## How Zach likes changes to happen
 
@@ -81,11 +83,12 @@ It does the whole checklist and stops at the first problem: bump `VER` (index.ht
 - Needs Python Playwright with Chromium (`pip install playwright` then `python3 -m playwright install chromium`; a preinstalled `/opt/pw-browsers/chromium` is used if present). If the browser download is blocked by the environment's network settings, say so plainly and tell Zach what to change, rather than skipping the tests.
 - Some tests fake the clock; tests that add a task to one shift only should put it in every shift (or fix the clock), or they fail depending on the time of day.
 - Look changes: `tests/stylecheck/snap.py` (see its README) on both builds.
+- Relay: `node tests/ical_relay_test.mjs`. Quick checks: `python3 tools/jscheck.py --base origin/main`.
 
 ## Code gotchas learned the hard way
 
 - When patching `index.html` with scripts, assert each search string occurs **exactly once** before replacing, and never delete a span "from A to B" without checking what's in between (this once deleted the supply-orders code).
-- After big edits, run a JS syntax check (e.g. `new Function(scriptText)` in Node on the `<script>` contents) and compare the list of function names before/after.
+- After big edits, run `python3 tools/jscheck.py --base origin/main` (syntax, ES5 only, and the list of functions before/after).
 - The board's "day" starts at the reset time (`S.resetAt`), not midnight: use `bizDay()`, `offMin()`, `slotDiff()`. Exceptions: the Log's dates and Typical day use calendar days.
 - Today's shift times can be overridden for the day (`S.shOv`, `curPeriods()`); future days use `S.periods`.
 - Use the color tokens and classes (`.tag.up`, `.tag.bad`, `--bad`, `--acc`, …), never hard-coded colors, so light mode works.
@@ -93,6 +96,9 @@ It does the whole checklist and stops at the first problem: bump `VER` (index.ht
 - The newest pop-up is always on top; pop-ups that must not close on an outside tap are in `KEEP`.
 - New tasks being added live in `DRAFT` (not `S.tasks`) until **Add task**; `T(id)` finds both. Use `T(id)` for task lookups, not `S.tasks.filter(...)`.
 - Anything in `S` is saved unless its key is in `TRANSIENT` (`snap()`).
+- Everything read from a backup or storage goes through `stateSafe()` (in `applySnap`): numbers forced to numbers, times `HH:MM`, dates `YYYY-MM-DD`. Many numbers/times are drawn into the page unescaped, so a new field that is drawn raw must be normalized there too. A restore validates a copy, draws it, and rolls back if that throws.
+- `bizDay()` uses wall-clock fields, not `now - resetAt` in milliseconds (that was an hour off on daylight-saving days). Wrong-code lockouts are per person (`S.pinFails`). Start fresh is `wipeAll()` (deletes the storage key and both IndexedDB databases, then reloads).
+- Pop-ups get `role=dialog`/`aria-modal`, focus moves in and back, and `header/nav/main` are `inert` while one is open (MutationObserver near `KEEP`). Escape and an outside tap share `tryClose()`; a form with typed text isn't closed by an outside tap.
 - CSS `text-transform:uppercase` text comes back uppercase from Playwright `inner_text`; compare case-insensitively.
 - **Cares** (groups of tasks done together at set times): `S.cares=[{id,t}]`, `S.dayMode` = `shifts` / `cares` / `both` (unset means shifts). A task "At cares" has `t.cares` and `t.cw` (the cares ids it belongs to; `[]` = every cares), and `careSync()` keeps its `t.at` equal to those times, so check-off, late, missed, supplies and the Log reuse the set-time code. The board groups those slots into one card per time (`careSplit`/`careCard`); call `careSync()` after changing cares times. Cares-only setups use one all-day shift (start = end = `S.resetAt`). The cares colour is `--cr` (stripe only).
 
