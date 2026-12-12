@@ -1650,7 +1650,7 @@ document.addEventListener('click',function(e){
   if(b.id==='updgo'){applyUpdate();return}
   if(b.id==='rst'){if(!isOwner())return;$('rsf').value='';$('rsf').click();return}
   if(b.id==='fresh'){if(!can('owner'))return;if(!fresh){fresh=true;b.textContent='Tap again to erase everything';return}
-    blankState();save();render();openFR();return}
+    wipeAll();return}
 });
 document.addEventListener('input',function(e){if(DRAFT&&e.target.dataset&&e.target.dataset.n==DRAFT.id){DRAFT.name=e.target.value;if(e.target.value.trim())$('tem').textContent=''}if(e.target.id==='tfind')applyFind();if(e.target.id==='logq'){var lv=e.target.value;clearTimeout(window._lqt);window._lqt=setTimeout(function(){S.logq=lv;S.logCap=300;S._lqf=true;render()},250)}});
 document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var id=e.target.id;if(id==='qcv'){e.preventDefault();saveQC()}else if(id==='exn'){e.preventDefault();addExtra(S.teId,e.target.value);setTimeout(function(){try{$('exn').focus()}catch(x){}},30)}else if(id==='rck'){e.preventDefault();checkRC()}else if(id==='rcn2'){e.preventDefault();saveRC()}});
@@ -2491,7 +2491,14 @@ function applySnap(d,replace){if(!okSnap(d))return false;var st;try{st=JSON.pars
   (S.log||[]).forEach(function(r){r.ts=new Date(r.ts)});
   if(d.theme)document.documentElement.dataset.theme=d.theme;
   S.who='';S.adminOk=false;S.viewP=null;S.pend=null;return true}
-function save(){ldbFlush();try{localStorage.setItem(KEY,JSON.stringify(snap()));lastSave=new Date();saved=true}catch(e){saved=false}}
+var WIPED=false;
+/* Start fresh: remove the saved board, the Log database and the photo database, then start the app again from nothing.
+   (Resetting field by field missed newer things: notes, the calendar link, Typical day, yesterday, cares, photos.) */
+function wipeAll(){WIPED=true;var left=2,fin=function(){if(--left===0)location.reload()};
+  try{localStorage.removeItem(KEY)}catch(e){}
+  try{if(LDB)LDB.close()}catch(e){}try{if(MDB)MDB.close()}catch(e){}
+  [KEY+'-log',KEY+'-media'].forEach(function(n){var once=false,f=function(){if(!once){once=true;fin()}};try{var rq=indexedDB.deleteDatabase(n);rq.onsuccess=f;rq.onerror=f;rq.onblocked=f;setTimeout(f,3000)}catch(e){f()}})}
+function save(){if(WIPED)return;ldbFlush();try{localStorage.setItem(KEY,JSON.stringify(snap()));lastSave=new Date();saved=true}catch(e){saved=false}}
 function load(){try{var r=localStorage.getItem(KEY);if(!r)return false;return applySnap(JSON.parse(r))}catch(e){return false}}
 var loaded=load();if(!S.since)S.since=Date.now();
 if(!loaded){blankState()}
