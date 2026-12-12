@@ -748,7 +748,7 @@ var ED={id:'family',store:false,
 /* ==== END EDITION ==== */
 if(ED.store)storeDom();
 var VER='1.26';
-var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var S={
   tab:'today',who:'',people:[],pend:null,pin:{for:'',buf:''},reason:'',
   periods:[{id:'day',name:'Day',start:'07:00',end:'21:00'},{id:'night',name:'Night',start:'21:00',end:'07:00'}],
@@ -1657,7 +1657,10 @@ document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var id
 document.addEventListener('change',function(e){
   if(e.target.id==='rsf'){var f=e.target.files&&e.target.files[0];if(!f)return;var fr=new FileReader();fr.onload=function(){var bk=null;try{bk=JSON.parse(fr.result)}catch(x){}
     if(!okSnap(bk)){$('stmsg').textContent='That file is not an EZAide backup. Nothing was changed.';return}
-    var go=function(){var ok=applySnap(bk);if(ok){LREPL=true;S.last=Date.now();maybeReset();save();fillSt();$('stmsg').textContent='Restored. Sign in again from the Who’s here menu.';$('fr').classList.remove('show');render();if(S.people.length)needWho();else openFR()}};
+    var go=function(){var was=JSON.parse(JSON.stringify(snap(true))),ok=false;
+      try{ok=applySnap(bk,true);if(ok){S.who='';boardFix();maybeReset();render()}}catch(x){ok=false}
+      if(!ok){try{applySnap(was,true);S.who=was.state.who||'';render()}catch(x){}$('stmsg').textContent='That backup couldn’t be opened (it may be damaged or from a newer version). Nothing was changed.';return}
+      LREPL=true;S.last=Date.now();save();fillSt();$('stmsg').textContent='Restored. Sign in again from the Who’s here menu.';$('fr').classList.remove('show');render();if(S.people.length)needWho();else openFR()};
     if(!S.people.length){go();return}if(!isOwner())return;
     askConfirm('Replace everything with this backup?','The backup is from '+(bk.at?new Date(bk.at).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}):'an unknown date')+' and has '+bk.state.tasks.length+' tasks and '+bk.state.people.length+' people. Everything on this iPad now, including today’s check-offs, will be replaced.','Replace with backup',go)};fr.readAsText(f);return}
   if(e.target.id==='stidsel'){S.idle=+e.target.value;S.last=Date.now();return}
@@ -1911,7 +1914,7 @@ function keepCut(){return S.keepDays?Date.now()-S.keepDays*864e5:0}
 function oldLog(){var c=keepCut();return c?S.log.filter(function(r){return new Date(r.ts).getTime()<c}):[]}
 var KEEPOPT=[[90,'3 months'],[182,'6 months'],[365,'1 year'],[730,'2 years'],[0,'Keep everything']];
 function keepName(d){return(KEEPOPT.filter(function(x){return x[0]===d})[0]||[0,d+' days'])[1]}
-function csvCell(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function csvCell(v){v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function logCSV(rows){var head=['Date','Time','Person','Action','Details','Task or supply'];
   return head.join(',')+'\n'+rows.slice().reverse().map(function(r){var d=new Date(r.ts),it=r.tid!=null?tn(r.tid):r.sid!=null?((S.stock.filter(function(x){return x.id===r.sid})[0]||{}).name||''):'';
     return[d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),fmt(d),r.who,r.a,r.d,it].map(csvCell).join(',')}).join('\n')+'\n'}
@@ -2455,12 +2458,36 @@ function snap(full){var o={};Object.keys(S).forEach(function(k){if(TRANSIENT.ind
 function okSnap(d){return !!(d&&ED.apps.indexOf(d.app)>-1&&d.state&&Array.isArray(d.state.tasks)&&Array.isArray(d.state.periods)&&d.state.periods.length&&Array.isArray(d.state.people)&&d.state.people.length)}
 /* ids from a file go into the page (data-… attributes): keep only plain ones, so a tampered backup can't slip in markup */
 function idOk(v){return typeof v==='number'?isFinite(v):typeof v==='string'&&/^[A-Za-z0-9_.:-]{1,60}$/.test(v)}
-function snapSafe(){var ok=function(a){return(a||[]).filter(function(x){return x&&idOk(x.id)})};
-  S.tasks=ok(S.tasks).filter(function(t){return typeof t.id==='number'||/^\d+$/.test(t.id)}).map(function(t){t.id=+t.id;if(t.pics)t.pics=t.pics.filter(idOk);return t});
-  ['stock','guides','ideas','notes','orders','cares'].forEach(function(k){if(Array.isArray(S[k]))S[k]=ok(S[k])});
-  (S.guides||[]).concat(S.ideas||[]).forEach(function(x){x.pics=(x.pics||[]).filter(idOk)});var ps=ok(S.periods);if(ps.length)S.periods=ps}
-function applySnap(d){if(!okSnap(d))return false;
-  Object.keys(d.state).forEach(function(k){S[k]=d.state[k]});snapSafe();mediaImport(d.media);
+/* every value from a file is forced into the shape the app writes: numbers stay numbers, times are HH:MM, dates YYYY-MM-DD.
+   Many of these are drawn into the page without escaping, so a hand-made "backup" could otherwise carry a script. */
+function hmOk(v){return typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)}
+function ymdOk(v){return typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)}
+function numOk(v,d){var n=+v;return v!==null&&v!==''&&isFinite(n)?n:d}
+function plainTxt(v){return String(v).replace(/[<>"'&`]/g,'')}
+var NUMK=['qty','low','use','times','every','last','grace'];
+function deepSafe(x,depth){if(!x||typeof x!=='object'||depth>8)return;Object.keys(x).forEach(function(k){var v=x[k];
+  if(k==='time'&&typeof v==='string')x[k]=plainTxt(v);else if(NUMK.indexOf(k)>-1&&(typeof v==='string'||typeof v==='boolean'))x[k]=numOk(v,0);else if(v&&typeof v==='object')deepSafe(v,depth+1)})}
+function stateSafe(o){var ok=function(a){return(Array.isArray(a)?a:[]).filter(function(x){return x&&typeof x==='object'&&idOk(x.id)})};
+  o.periods=ok(o.periods).filter(function(p){return hmOk(p.start)&&hmOk(p.end)});if(!o.periods.length)return false;
+  if(!hmOk(o.resetAt))o.resetAt=o.periods[0].start;
+  o.tasks=ok(o.tasks).filter(function(t){return(typeof t.id==='number'||/^\d+$/.test(t.id))&&(t.date==null||ymdOk(t.date))&&(t.due==null||ymdOk(t.due))}).map(function(t){t.id=+t.id;t.name=String(t.name==null?'':t.name);
+    if(t.pics)t.pics=(Array.isArray(t.pics)?t.pics:[]).filter(idOk);t.periods=(Array.isArray(t.periods)?t.periods:[]).filter(idOk);if(t.at)t.at=(Array.isArray(t.at)?t.at:[]).filter(hmOk);if(t.time!=null&&!hmOk(t.time))delete t.time;
+    t.needs=(Array.isArray(t.needs)?t.needs:[]).filter(function(n){return n&&idOk(n.sid)});if(t.cw)t.cw=(Array.isArray(t.cw)?t.cw:[]).filter(idOk);if(t.days)t.days=(Array.isArray(t.days)?t.days:[]).filter(function(d){return typeof d==='number'});return t});
+  ['stock','guides','ideas','notes','orders','cares'].forEach(function(k){if(o[k]!=null)o[k]=ok(o[k])});
+  (o.cares||[]).forEach(function(c){if(!hmOk(c.t))c.t=null});if(o.cares)o.cares=o.cares.filter(function(c){return c.t});
+  (o.orders||[]).forEach(function(r){r.items=(Array.isArray(r.items)?r.items:[]).filter(function(i){return i&&idOk(i.sid)});if(r.expected!=null&&!ymdOk(r.expected))delete r.expected});
+  (o.guides||[]).concat(o.ideas||[]).forEach(function(x){x.pics=(Array.isArray(x.pics)?x.pics:[]).filter(idOk)});
+  if(o.moves)o.moves=(Array.isArray(o.moves)?o.moves:[]).filter(function(m){return m&&idOk(m.tid)&&idOk(m.from)&&idOk(m.to)});
+  ['done','cdone','cnt','cmv','cshift','alerted'].forEach(function(k){if(o[k]!=null&&(typeof o[k]!=='object'||Array.isArray(o[k])))o[k]={}});
+  Object.keys(o.cnt||{}).forEach(function(k){var c=o.cnt[k];if(!c||typeof c!=='object')delete o.cnt[k];else c.n=numOk(c.n,0)});
+  if(!Array.isArray(o.people))return false;o.people=o.people.filter(function(p){return p&&typeof p.name==='string'&&p.name});if(!o.people.length)return false;
+  if(o.log!=null&&!Array.isArray(o.log))o.log=[];if(o.emer!=null&&typeof o.emer!=='object')delete o.emer;if(o.emer&&!Array.isArray(o.emer.contacts))o.emer.contacts=[];
+  if(o.dayKey!=null&&!ymdOk(o.dayKey))o.dayKey='';
+  deepSafe(o,0);if(o.keepDays!=null&&typeof o.keepDays!=='number')o.keepDays=numOk(o.keepDays,182);return true}
+function snapSafe(){return stateSafe(S)}
+function applySnap(d,replace){if(!okSnap(d))return false;var st;try{st=JSON.parse(JSON.stringify(d.state))}catch(e){return false}if(!stateSafe(st))return false;
+  if(replace)Object.keys(S).forEach(function(k){if(TRANSIENT.indexOf(k)<0&&!(k in st))delete S[k]});
+  Object.keys(st).forEach(function(k){S[k]=st[k]});mediaImport(d.media);
   (S.log||[]).forEach(function(r){r.ts=new Date(r.ts)});
   if(d.theme)document.documentElement.dataset.theme=d.theme;
   S.who='';S.adminOk=false;S.viewP=null;S.pend=null;return true}
@@ -2469,7 +2496,8 @@ function load(){try{var r=localStorage.getItem(KEY);if(!r)return false;return ap
 var loaded=load();if(!S.since)S.since=Date.now();
 if(!loaded){blankState()}
 else{S.who='';S.last=Date.now();rsMig();maybeReset()}
-migrate15();if(!S.orders)S.orders=[];if(!S.ideas)S.ideas=ideaSeed();if(S.keepDays==null)S.keepDays=182;if(!S.dueMode)S.dueMode='sound';if(!S.idleV){S.idleV=2;if(S.idle)S.idle=60}S.alerted=S.alerted||{};logInit();mdbOpen();setTimeout(function(){try{icalSync()}catch(e){}},1500);
+function boardFix(){rsMig();migrate15();if(!S.orders)S.orders=[];if(!S.ideas)S.ideas=ideaSeed();if(S.keepDays==null)S.keepDays=182;if(!S.dueMode)S.dueMode='sound';if(!S.idleV){S.idleV=2;if(S.idle)S.idle=60}S.alerted=S.alerted||{};['done','cdone','cnt','cmv','cshift'].forEach(function(k){if(!S[k])S[k]={}});if(!S.moves)S.moves=[];if(!S.stock)S.stock=[];if(!S.log)S.log=[];if(!S.emer)S.emer={alert:ED.alert,contacts:[],tell:'',plan:''}}
+if(loaded)boardFix();else migrate15();if(!S.orders)S.orders=[];if(!S.ideas)S.ideas=ideaSeed();if(S.keepDays==null)S.keepDays=182;if(!S.dueMode)S.dueMode='sound';if(!S.idleV){S.idleV=2;if(S.idle)S.idle=60}S.alerted=S.alerted||{};logInit();mdbOpen();setTimeout(function(){try{icalSync()}catch(e){}},1500);
 if(ED.store&&S.people.length&&!S.disc)setTimeout(function(){openDC()},400);
 ['click','change','pointerup','keyup'].forEach(function(n){document.addEventListener(n,function(){setTimeout(save,0)})});
 setInterval(save,5000);document.addEventListener('visibilitychange',function(){if(document.hidden)save()});window.addEventListener('pagehide',save);
