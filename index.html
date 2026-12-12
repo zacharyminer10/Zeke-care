@@ -1769,18 +1769,23 @@ var NF={t:0,sig:'',busy:false,again:false,perm:'',hooked:false,asked:false};
 function nfLN(){return NAT&&NAT.LocalNotifications?NAT.LocalNotifications:null}
 function nfOn(){return S.notif==='on'&&NF.perm==='granted'&&S.people.length>0}
 function nfId(key){var x=5381;for(var i=0;i<key.length;i++)x=((x<<5)+x+key.charCodeAt(i))|0;return(x>>>0)%2147483646+1}
-function nfPlan(now){now=now||Date.now();var end=now+48*36e5,out=[],k0=S.dayKey||bizDay(),cdone=S.cdone||{};
+/* up to 7 days ahead. iOS keeps at most 64 per app, so 59 reminders + one last note asking to open EZAide (the app can't top them up while closed).
+   S.nfNames===false hides task names on the lock screen. */
+var NFMAX=59,NFDAYS=7;
+function nfPlan(now){now=now||Date.now();var end=now+NFDAYS*864e5,out=[],k0=S.dayKey||bizDay(),cdone=S.cdone||{},nm=S.nfNames!==false;
   var at=function(key,x){var c=calKey(key,x).split('-'),m=mins(x);return new Date(+c[0],+c[1]-1,+c[2],Math.floor(m/60),m%60,0,0).getTime()},
     add=function(key,ts,title,body){if(ts>now&&ts<=end)out.push({key:key,ts:ts,title:title,body:body})};
-  [0,1,2].forEach(function(i){var key=addDays(k0,i),today=!i,cmv=today?(S.cmv||{}):{},csh=today?(S.cshift||{}):{},cd={},co=[];
+  [0,1,2,3,4,5,6,7,8].forEach(function(i){var key=addDays(k0,i),today=!i,cmv=today?(S.cmv||{}):{},csh=today?(S.cshift||{}):{},cd={},co=[];
     var cpush=function(x,t){if(!cd[x]){cd[x]=[];co.push(x)}cd[x].push(t.name)};
     S.tasks.forEach(function(t){(t.at||[]).forEach(function(x){var q=t.id+'@'+x;if((today&&cdone[q])||!slotOn(t,x,key))return;
-      if(t.cares){if(!cmv[q])cpush(x,t)}else add('c:'+q+':'+key,at(key,x),t.name,'Due at '+fmtT(x))})});
+      if(t.cares){if(!cmv[q])cpush(x,t)}else add('c:'+q+':'+key,at(key,x),nm?t.name:'EZAide',(nm?'Due at ':'Task due at ')+fmtT(x))})});
     Object.keys(cmv).forEach(function(k){var t=T(+k.split('@')[0]),y=cmv[k].to;if(!t||!t.cares||cdone[t.id+'@'+y]||cmv[t.id+'@'+y]||(t.at||[]).indexOf(y)>-1)return;cpush(y,t)});
-    co.forEach(function(x){var ex=csh[x]?csh[x].to:x;add('cc:'+x+':'+key,at(key,ex),fmtT(x)+' cares',cd[x].join(', '))})});
-  S.tasks.forEach(function(t){if(t.once&&!t.done&&t.time&&t.date)add('o:'+t.id+':'+t.date,onceTs(t),t.name,'Due at '+fmtT(t.time))});
-  (S.moves||[]).forEach(function(m){if(m.to!=='at'||S.done[m.tid+'|'+m.from]||!T(m.tid))return;add('m:'+m.tid+'|'+m.from+':'+m.ts,m.ts,tn(m.tid),'Due at '+fmt(new Date(m.ts)))});
-  out.sort(function(a,b){return a.ts-b.ts});return out.slice(0,60)}
+    co.forEach(function(x){var ex=csh[x]?csh[x].to:x;add('cc:'+x+':'+key,at(key,ex),nm?fmtT(x)+' cares':'EZAide',nm?cd[x].join(', '):'Cares due at '+fmtT(x))})});
+  S.tasks.forEach(function(t){if(t.once&&!t.done&&t.time&&t.date)add('o:'+t.id+':'+t.date,onceTs(t),nm?t.name:'EZAide',(nm?'Due at ':'Task due at ')+fmtT(t.time))});
+  (S.moves||[]).forEach(function(m){if(m.to!=='at'||S.done[m.tid+'|'+m.from]||!T(m.tid))return;add('m:'+m.tid+'|'+m.from+':'+m.ts,m.ts,nm?tn(m.tid):'EZAide',(nm?'Due at ':'Task due at ')+fmt(new Date(m.ts)))});
+  out.sort(function(a,b){return a.ts-b.ts});out=out.slice(0,NFMAX);
+  if(out.length)out.push({key:'w:last',ts:out[out.length-1].ts+60000,title:'Open EZAide to keep reminders coming',body:'This was the last reminder lined up. Open EZAide once a day and it sets up the next ones.'});
+  return out}
 function nfQueue(){if(!nfLN()||NF.t)return;NF.t=setTimeout(nfSync,1500)}
 function nfSync(){var LN=nfLN();if(!LN)return;clearTimeout(NF.t);NF.t=0;if(NF.busy){NF.again=true;return}
   var plan=[],ids={};try{if(nfOn())plan=nfPlan()}catch(e){return}
@@ -1804,13 +1809,16 @@ if(NAT)document.addEventListener('visibilitychange',function(){if(!document.hidd
 function nfSettings(){var g=$('stdm');if(!g)return;var row=$('stnfrow'),grp=g.closest('.grp'),foot=grp&&grp.nextElementSibling;
   if(!row){g.closest('.grow').insertAdjacentHTML('afterend','<div class="grow" id="stnfrow"><span>Notifications when the app is closed</span><div class="seg" id="stnf" role="group" aria-label="Notifications when the app is closed"></div></div>');
     if(foot&&foot.classList.contains('stfoot'))foot.id='stnff'}
+  if(!$('stnnrow'))$('stnfrow').insertAdjacentHTML('afterend','<div class="grow" id="stnnrow"><span>Show task names on the lock screen</span><div class="seg" id="stnn" role="group" aria-label="Show task names on the lock screen"></div></div>');
+  var nmOn=S.nfNames!==false;$('stnn').innerHTML=[['on','On'],['off','Off']].map(function(o){return'<button data-nfn="'+o[0]+'" class="'+((nmOn?'on':'off')===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('');$('stnnrow').hidden=S.notif!=='on';
   var on=S.notif==='on';$('stnf').innerHTML=[['on','On'],['off','Off']].map(function(o){return'<button data-nfm="'+o[0]+'" class="'+((on?'on':'off')===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('');
   var f=$('stnff');if(f)f.textContent=on&&NF.perm==='denied'?'iOS is blocking notifications for EZAide. To get them, open iOS Settings › Notifications › EZAide and allow notifications.':
-    'Notifications come at the set time even when EZAide is closed. They can be late or missed if the iPad is off or in a Focus mode. The in-app chime won’t play if the iPad is muted. “Still here?” never signs anyone out.'}
+    'Notifications come at the set time even when EZAide is closed, up to 7 days ahead. Open EZAide at least once a day so they keep coming. With task names off, the lock screen shows only “Task due” and the time. They can be late or missed if the iPad is off or in a Focus mode. The in-app chime won’t play if the iPad is muted. “Still here?” never signs anyone out.'}
 function setNF(on){var LN=nfLN();S.notifAsked=true;S.notif=on?'on':'off';lg('Changed','Notifications when the app is closed turned '+(on?'on':'off')+(S.who?' by '+S.who:''));save();
   if(on&&LN&&NF.perm!=='granted'){try{LN.requestPermissions().then(function(r){NF.perm=r&&r.display||'';nfSync();fillSt()},function(){})}catch(e){}}
   nfSync();fillSt()}
-if(NAT){document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-nfm]');if(b)setNF(b.dataset.nfm==='on')});
+if(NAT){document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-nfm]');if(b)setNF(b.dataset.nfm==='on');
+    var bn=e.target&&e.target.closest&&e.target.closest('[data-nfn]');if(bn){S.nfNames=bn.dataset.nfn==='on';lg('Changed','Task names on the lock screen turned '+(S.nfNames?'on':'off')+(S.who?' by '+S.who:''));save();nfSync();fillSt()}});
   var fillStWeb=fillSt;fillSt=function(){fillStWeb();nfSettings()}}
 function anyOpen(){return !!document.querySelector('.modal.show')}
 function storeHooks(){
