@@ -34,7 +34,7 @@
   --onacc:#0c1420;
   --onok:#06231c;
   --ondue:#1a1205;
-  --onbad:#fff;
+  --onbad:#1a0705;
   --sosbg:#4a1f1b;
   --sosln:#7a3028;
   --sosfg:#ffd9d4;
@@ -58,15 +58,17 @@
   --line:#d3dbe4;
   --tx:#18222d;
   --mut:#5d6b7a;
-  --ok:#1d8a6c;
+  --ok:#167a5e;
   --okbg:#dff3ec;
-  --due:#b26d00;
+  --due:#8f5700;
   --dubg:#fbefd8;
-  --bad:#c4382b;
+  --bad:#b93427;
   --acc:#2b62b8;
   /* light mode: white text on blue/green buttons, and a light Emergency red (readable contrast) */
   --onacc:#fff;
   --onok:#fff;
+  --ondue:#fff;
+  --onbad:#fff;
   --sosbg:#fbe3e0;
   --sosln:#e3a39b;
   --sosfg:#a3261b
@@ -81,7 +83,7 @@ h1{margin:0;font-size:19px;font-weight:700;letter-spacing:-.015em}
 button,input,select{font:inherit;color:inherit}
 button{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.sos{background:var(--sosbg);border-color:var(--sosln);color:var(--sosfg);display:flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:12px;font-weight:600}
+.sos{background:var(--sosbg);border-color:var(--sosln);color:var(--sosfg);display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 14px;border-radius:12px;font-weight:600}
 .who{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .who span{color:var(--mut);font-size:15px}
 .who button.on{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
@@ -420,8 +422,11 @@ input[type=date]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 /* ---- Header, navigation, panels, settings, pop-ups ---- */
 .ttl{display:flex;flex-direction:column;line-height:1.15}
 .ttl .clock{flex-basis:auto;order:0;margin:2px 0 0;font-size:14px;margin-top:3px}
-.hic{min-height:40px;width:40px;padding:0;display:grid;place-items:center;border-radius:12px;color:var(--mut)}
+.hic{min-height:44px;width:44px;padding:0;display:grid;place-items:center;border-radius:12px;color:var(--mut)}
 .sos svg{width:18px;height:18px}
+.card.nudge{animation:nudge .3s}
+@keyframes nudge{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.card.nudge{animation:none}}
 .whob{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 12px 4px 4px;border-radius:999px;background:var(--panel);font-size:15px}
 .whob .av,.wprow .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 22%,var(--panel2));color:var(--acc);font-size:13px;font-weight:650;flex:none}
 .whob .whr{color:var(--mut);font-size:13px}
@@ -2164,20 +2169,32 @@ function setupItems(){var e=S.emer||{contacts:[]};return[
 function setupCard(full){var it=setupItems(),done=it.filter(function(x){return x[3]}).length;if(done===it.length){S.setup=false;return''}
   if(!full)return'<div class="vb" style="background:var(--panel2);color:var(--tx);border:1px solid var(--acc)"><span>Finish setting up the board · <b>'+done+' of '+it.length+'</b> done</span><button data-t="menu" style="background:var(--acc);color:var(--onacc)">Open checklist</button></div>';
   return'<div class="col" style="margin-bottom:12px;border-color:var(--acc)"><div class="ch"><b>Set up the board</b><small>'+done+' of '+it.length+' done</small></div><div class="elist">'+sgroup(it,function(x){return'<div class="srow"><span class="box" style="width:26px;height:26px;border-radius:8px;'+(x[3]?'background:var(--ok);border-color:var(--ok);color:var(--onok)':'')+'">'+(x[3]?'✓':'')+'</span><span class="sname"'+(x[3]?' style="color:var(--mut);text-decoration:line-through"':'')+'>'+x[1]+'<span class="meta" style="text-decoration:none">'+x[2]+'</span></span>'+(x[3]?'':(x[0]==='hours'?'<button data-sgo="'+x[4]+'">Check '+(x[4]==='cares'?'times':'hours')+'</button><button data-sok="hours">They’re right</button>':'<button data-sgo="'+x[4]+'">'+(x[0]==='bkp'?'Save backup':'Go')+'</button>'))+'</div>'})+'</div><button data-shide="1" style="margin-top:10px;background:transparent;border-color:transparent;color:var(--mut);padding-left:0">Hide this checklist</button></div>'}
+/* ---- screen readers and keyboards: a pop-up is a dialog; focus goes into it and back to the button that opened it,
+   and the board behind can't be reached (VoiceOver could otherwise tap tasks behind the code pad) ---- */
+function dlgOpen(el){try{el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');var h=el.querySelector('h2');if(h){if(!h.id)h.id=el.id+'-h';if(!el.getAttribute('aria-labelledby'))el.setAttribute('aria-labelledby',h.id)}
+  var a=document.activeElement;el._from=a&&a!==document.body&&!el.contains(a)?a:el._from||null;
+  setTimeout(function(){if(!el.classList.contains('show')||el.contains(document.activeElement))return;var c=el.querySelector('.card')||el;if(!c.hasAttribute('tabindex'))c.setAttribute('tabindex','-1');c.focus({preventScroll:true})},60)}catch(e){}}
+function dlgClose(el){try{var f=el._from;el._from=null;if(f&&document.contains(f)&&!document.querySelector('.modal.show')&&(!document.activeElement||document.activeElement===document.body||el.contains(document.activeElement)))f.focus({preventScroll:true})}catch(e){}}
+function dlgInert(on){['header','nav','main','upd'].forEach(function(id){var e=id==='header'?document.querySelector('header'):$(id);if(e){if(on)e.setAttribute('inert','');else e.removeAttribute('inert')}})}
 /* ---- 1.14: the pop-up opened last is always on top ---- */
-var MZ=20;try{var MO=new MutationObserver(function(ms){ms.forEach(function(m){var el=m.target,on=el.classList.contains('show');if(on&&!el._up){el._up=1;el.style.zIndex=++MZ}else if(!on&&el._up){el._up=0;el.style.zIndex='';if(!document.querySelector('.modal.show'))MZ=20}document.documentElement.toggleAttribute('data-mopen',!!document.querySelector('.modal.show'))})});[].forEach.call(document.querySelectorAll('.modal'),function(el){MO.observe(el,{attributes:true,attributeFilter:['class']})})}catch(e){}
+var MZ=20;try{var MO=new MutationObserver(function(ms){ms.forEach(function(m){var el=m.target,on=el.classList.contains('show');if(on&&!el._up){el._up=1;el.style.zIndex=++MZ;dlgOpen(el)}else if(!on&&el._up){el._up=0;el.style.zIndex='';if(!document.querySelector('.modal.show'))MZ=20;dlgClose(el)}var any=!!document.querySelector('.modal.show');document.documentElement.toggleAttribute('data-mopen',any);dlgInert(any)})});[].forEach.call(document.querySelectorAll('.modal'),function(el){MO.observe(el,{attributes:true,attributeFilter:['class']})})}catch(e){}
 /* ---- 1.6: tap outside a pop-up to close it ---- */
 var MDOWN=null,KEEP=['emed','ge','tour','fr','rk','ft','ah','sh','tb','tc','nt'];if(ED.store)KEEP.push('dc','na');
 document.addEventListener('pointerdown',function(e){MDOWN=e.target},true);
-document.addEventListener('click',function(e){var m=e.target;if(!m.classList||!m.classList.contains('modal')||!m.classList.contains('show')||MDOWN!==m)return;
-  if(KEEP.indexOf(m.id)>-1)return;
+function mDirty(m){return[].some.call(m.querySelectorAll('input,textarea'),function(i){if(i.type==='checkbox'||i.type==='radio'||i.type==='file'||i.readOnly||i.disabled)return false;return i.value!==i.defaultValue})}
+function topModal(){var t=null;[].forEach.call(document.querySelectorAll('.modal.show'),function(m){if(!t||(+m.style.zIndex||0)>=(+t.style.zIndex||0))t=m});return t}
+document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var m=topModal();if(m)tryClose(m)});
+document.addEventListener('click',function(e){var m=e.target;if(!m.classList||!m.classList.contains('modal')||!m.classList.contains('show')||MDOWN!==m)return;tryClose(m)});
+/* typing in a form and brushing the dimmed area no longer throws away what was typed: use Cancel to close it */
+function tryClose(m){if(KEEP.indexOf(m.id)>-1)return;
+  if(m.id!=='te'&&m.id!=='pin'&&mDirty(m)){var c=m.querySelector('.card');if(c){c.classList.remove('nudge');void c.offsetWidth;c.classList.add('nudge')}return}
   if(m.id==='te'&&DRAFT&&S.teId===DRAFT.id){tapOutNT();return}
   if(m.id==='te'&&teBlocked())return;
   if(m.id==='tp'){tpClose(true);return}
   if(m.id==='due'){ackDue();return}
   if(m.id==='cf')CF=null;
   if(m.id==='pin')S.pin={for:'',buf:''};
-  m.classList.remove('show')});
+  m.classList.remove('show')}
 /* ---- 1.5: supplies per task, how-to library ---- */
 var CHG=['Changed','Added task','Removed task'];
 var NST=null;
