@@ -1,0 +1,63 @@
+# Runs every check on each pull request and push, so a mistake shows up as a red X on GitHub
+# before it can reach the iPad or the tester site. Nothing here deploys or releases anything.
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the lost-code and upgrade checks compare with main and app-store
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: No keys or personal details (all files, every past version)
+        run: |
+          python3 tests/secrets_selftest.py
+          python3 tools/checksecrets.py
+          python3 tools/checksecrets.py --history
+
+      - name: JavaScript syntax, ES5 only, no functions lost since main
+        run: python3 tools/jscheck.py --base origin/main
+
+      - name: Calendar relay tests
+        run: node tests/ical_relay_test.mjs
+
+      - name: Install Playwright + Chromium
+        run: |
+          pip install playwright
+          python3 -m playwright install --with-deps chromium
+
+      - name: Build both versions (refuses wrong storage keys or family wording in the App Store build)
+        run: python3 tools/build.py
+
+      - name: Regression tests, family version (with upgrade from what is live on main)
+        run: |
+          git show origin/main:index.html > /tmp/prev-family.html
+          python3 tests/regression.py --html dist/family/index.html --prev /tmp/prev-family.html
+
+      - name: Regression tests, App Store version (with upgrade from what is live on app-store)
+        run: |
+          git show origin/app-store:index.html > /tmp/prev-store.html
+          python3 tests/regression.py --html dist/store/index.html --prev /tmp/prev-store.html

@@ -141,14 +141,18 @@ def main():
         evict(pg); pg.reload(); pg.wait_for_timeout(1200); clear(pg)
         check('NS10 a damaged newest copy is skipped and the one before is restored', pg.evaluate("S.people.length===1&&S.tasks.some(t=>t.id===701)"))
 
-        # Start fresh really erases: the copy is replaced, so a later storage clear doesn't bring the old board back
+        # Start fresh really erases: the saved copies and every lined-up reminder go too, so nothing brings the old board back
         pg.clock.run_for(3000); pg.wait_for_timeout(200)
-        pg.evaluate("shdWipe();blankState();save()"); pg.clock.run_for(2500); pg.wait_for_timeout(300)
-        check('NS17 Start fresh deletes the older copies, so the erased board isn\'t left on the device', sorted(files(pg)) == ['LIBRARY:ezaide/data.json'] and json.loads(files(pg)['LIBRARY:ezaide/data.json'])['state']['people'] == [], str(sorted(files(pg))))
+        pg.evaluate("S.notif='on';NF.perm='granted';S.tasks.push({id:702,name:'Wipe check',at:['23:30'],periods:S.periods.map(p=>p.id)});save();nfSync&&nfSync()"); pg.wait_for_timeout(300)
+        check('NS17a (setup) reminders are lined up before Start fresh', pg.evaluate("JSON.parse(localStorage.getItem('__mockln__')||'[]').length") > 0)
+        pg.evaluate("wipeAll()"); pg.wait_for_timeout(300); pg.clock.run_for(3500); pg.wait_for_timeout(1500)
+        check('NS17 Start fresh deletes the saved copies in the app\'s files', sorted(files(pg)) == [], str(sorted(files(pg))))
+        check('NS17b Start fresh cancels every reminder lined up with iOS', pg.evaluate("JSON.parse(localStorage.getItem('__mockln__')||'[]').length") == 0)
+        check('NS17c Start fresh opens the welcome screen with an empty board', pg.is_visible('#fr') and pg.evaluate('S.people.length===0'))
         evict(pg); pg.reload(); pg.wait_for_timeout(1200)
         check('NS11 after Start fresh, a storage clear starts empty (the erased board is not restored)', pg.is_visible('#fr') and pg.evaluate('S.people.length===0'))
         pg.clock.run_for(5000); pg.wait_for_timeout(200)
-        check('NS12 an empty board never overwrites a saved copy on its own', json.loads(files(pg)['LIBRARY:ezaide/data.json'])['state']['people'] == [])
+        check('NS12 an empty board never writes a copy on its own', sorted(files(pg)) == [], str(sorted(files(pg))))
         check('NS13 no script errors', not errs, '; '.join(errs[:3]))
         pg.context.close()
 

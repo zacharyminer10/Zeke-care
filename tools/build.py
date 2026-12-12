@@ -13,6 +13,7 @@ The build refuses to finish (exit 1, nothing usable left in --out) if:
   - the App Store version contains "Zeke", "He’s" or "Care Board"
   - either version contains a key, password or personal detail (tools/checksecrets.py)
   - VER in index.html and VERSION in sw.js differ
+  - either version's JavaScript doesn't parse or isn't ES5 (tools/jscheck.py)
 It checks the files as text, then opens each build in a real browser and reads the values the app actually uses.
 """
 import os, re, sys, shutil, json
@@ -152,6 +153,12 @@ def build(src=ROOT, out=os.path.join(ROOT, 'dist'), browser=True, log=print):
     shutil.copy(os.path.join(src, 'store', 'privacy.html'), sto)
     sys.path.insert(0, os.path.join(ROOT, 'tools'))
     import checksecrets as CS
+    import subprocess
+    for d in (fam, sto):  # a syntax slip would make the app a blank page: Node parses each build's script first
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'jscheck.py'), '--html', os.path.join(d, 'index.html'), '--base', 'none'], capture_output=True, text=True)
+        if r.returncode:
+            shutil.rmtree(out, ignore_errors=True)
+            raise BuildError(os.path.basename(d) + ': JavaScript check failed\n' + r.stdout[-1500:])
     leaks = CS.scan_dir(fam) + CS.scan_dir(sto)
     if leaks:
         shutil.rmtree(out, ignore_errors=True)

@@ -12,7 +12,7 @@ hands it straight back. It stores nothing and keeps no logs. The link stays on t
 2. **Edit code** → delete what's there → paste all of `relay/ical-relay.js` → **Deploy**.
 3. The Worker → **Settings** → **Domains & Routes** → **Add** → **Custom domain** → `cal.ezaide.app` → **Add domain**.
    Cloudflare creates the `cal` DNS record itself. Leave the existing ezaide.app records as they are ("DNS only").
-4. The Worker → **Settings** → **Observability**: make sure **Workers Logs** is **off**.
+4. The Worker → **Settings** → **Observability**: make sure **Workers Logs** is **off**. The App Store privacy label says "Data Not Collected", which is only true while this stays off. Check it before every App Store submission.
 
 Check: open https://cal.ezaide.app/ in a browser. It should say "Use POST." That means it's running.
 
