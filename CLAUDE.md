@@ -75,6 +75,7 @@ It does the whole checklist and stops at the first problem: bump `VER` (index.ht
 - `--family-only` / `--store-only` split it (e.g. ship the family version, wait for Zach to confirm his iPad, then ship the App Store version). `--dry-run` does everything except commit/push.
 - Commits are made as Zach (`Zach <zacharyminer10@users.noreply.github.com>`). The ezaide repo serves https://ezaide.app; its Cloudflare DNS records must stay "DNS only".
 - Afterwards tell Zach: on the iPad, ⚙ → **Check for updates** → **Update now**. Testers get it the same way.
+- Before any App Store submission: the App Privacy label is **Data Not Collected** (Zach's decision, Dec 2026). That is only true while the calendar relay keeps no logs: confirm Cloudflare → Workers → `ezaide-calendar` → Settings → Observability → **Workers Logs off**. The privacy policy has no Purchases section until in-app purchase ships; add it back in the same release.
 - Urgent bug: fix it, then ask whether to release it right away as a point release (e.g. 1.19.1).
 
 ## Running the tests
@@ -105,5 +106,7 @@ It does the whole checklist and stops at the first problem: bump `VER` (index.ht
 ## Product notes
 
 - Roles: Owner / Manager (with permissions) / Caregiver. Caregivers can only add one-time tasks.
+- Adding a person from Who's here needs an owner's or manager's code (`staffGate`); only owners and managers can download the Log. A Manager or Owner without a code gets a one-time code from an owner (`otcPad`, `p.tmp`) and must choose their own at first sign-in; nobody can claim one by tapping the name.
+- "Every X months" uses calendar months (`addMonths`/`monthDue`, stored as `t.due` at check-off). Launch is US-only (911 wording stays). Pinch-zoom is allowed; no text below 12 px.
 - The App Store version is not a medical device; keep the disclaimer wording intact.
 - Zach's product decisions, roadmap and pricing live in his claude.ai Project ("Zeke App"), not in this repo. If a change touches product direction, ask him.
