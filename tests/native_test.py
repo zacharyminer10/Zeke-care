@@ -31,7 +31,7 @@ MOCK = r"""
   var pend=window.__pending=JSON.parse(localStorage.getItem('__mockln__')||'[]');
   function savePend(){localStorage.setItem('__mockln__',JSON.stringify(pend))}
   var LN={
-    requestPermissions:function(){rec('LocalNotifications.requestPermissions');return Promise.resolve({display:window.__perm||'granted'})},
+    requestPermissions:function(){rec('LocalNotifications.requestPermissions');if(window.__permReq)window.__perm=window.__permReq;return Promise.resolve({display:window.__perm||'granted'})},
     checkPermissions:function(){rec('LocalNotifications.checkPermissions');return Promise.resolve({display:window.__perm||'granted'})},
     schedule:function(o){rec('LocalNotifications.schedule',{n:o.notifications.length});o.notifications.forEach(function(n){pend=pend.filter(function(p){return p.id!==n.id});pend.push(JSON.parse(JSON.stringify(n)))});window.__pending=pend;savePend();return Promise.resolve({notifications:o.notifications.map(function(n){return{id:n.id}})})},
     getPending:function(){rec('LocalNotifications.getPending');return Promise.resolve({notifications:pend.map(function(p){return{id:p.id,title:p.title,body:p.body,schedule:p.schedule,extra:p.extra}})})},
@@ -115,6 +115,15 @@ def main():
         pg.wait_for_timeout(300)
         check('NS5 going to the background writes at once (no 2 s wait)', json.loads(files(pg)['LIBRARY:ezaide/data.json'])['state']['stock'][0]['qty'] == 8)
         pg.evaluate("Object.defineProperty(document,'hidden',{configurable:true,get:function(){return false}})")
+        pg.clock.run_for(3000); pg.wait_for_timeout(200); w = len(calls(pg, 'Filesystem.writeFile'))
+        for _ in range(4):
+            pg.mouse.click(540, 300); pg.keyboard.press('Shift'); pg.clock.run_for(2500); pg.wait_for_timeout(100)
+        check('NS18 tapping around without changing anything writes no new copy', len(calls(pg, 'Filesystem.writeFile')) == w, f"{len(calls(pg, 'Filesystem.writeFile'))} vs {w}")
+        pg.evaluate("IDBUP.log=0;S.stock[0].qty=7;Object.defineProperty(document,'hidden',{configurable:true,get:function(){return true}});document.dispatchEvent(new Event('visibilitychange'))")
+        pg.wait_for_timeout(300)
+        check('NS19 no copy is written before the Log and photos have been read back on opening', len(calls(pg, 'Filesystem.writeFile')) == w)
+        pg.evaluate("IDBUP.log=1;Object.defineProperty(document,'hidden',{configurable:true,get:function(){return false}});S.stock[0].qty=8;save()")
+        pg.clock.run_for(2500); pg.wait_for_timeout(200)
 
         evict(pg); pg.reload(); pg.wait_for_timeout(1200); clear(pg)
         check('NS6 after iOS clears storage, the board comes back from the copy (tasks, supplies, Log)',
@@ -133,6 +142,7 @@ def main():
         # Start fresh really erases: the copy is replaced, so a later storage clear doesn't bring the old board back
         pg.clock.run_for(3000); pg.wait_for_timeout(200)
         pg.evaluate("shdWipe();blankState();save()"); pg.clock.run_for(2500); pg.wait_for_timeout(300)
+        check('NS17 Start fresh deletes the older copies, so the erased board isn\'t left on the device', sorted(files(pg)) == ['LIBRARY:ezaide/data.json'] and json.loads(files(pg)['LIBRARY:ezaide/data.json'])['state']['people'] == [], str(sorted(files(pg))))
         evict(pg); pg.reload(); pg.wait_for_timeout(1200)
         check('NS11 after Start fresh, a storage clear starts empty (the erased board is not restored)', pg.is_visible('#fr') and pg.evaluate('S.people.length===0'))
         pg.clock.run_for(5000); pg.wait_for_timeout(200)
@@ -193,10 +203,21 @@ def main():
         check('NR13 no script errors', not errs, '; '.join(errs[:3]))
         pg.context.close()
 
+        pg, errs = page(); pg.add_init_script("window.__perm=localStorage.getItem('__p')||'prompt';window.__permReq='granted'")
+        setup(pg, U + 's/index.html'); pg.evaluate("S.tasks.push({id:801,name:'Evening meds',periods:[],every:0,at:['20:00'],needs:[]});S.notif='on';save();localStorage.setItem('__p','prompt')")
+        pg.reload(); pg.wait_for_timeout(800); clear(pg); pg.clock.run_for(2000); pg.wait_for_timeout(250)
+        check('NR15 alerts turned on elsewhere (tester site, backup): iOS is asked on this device, then reminders are scheduled',
+              calls(pg, 'LocalNotifications.requestPermissions') and calls(pg, 'LocalNotifications.schedule') and pg.evaluate('(window.__pending||[]).length') >= 1)
+        check('NR15b no script errors', not errs, '; '.join(errs[:3]))
+        pg.context.close()
+
         pg, errs = page(); pg.add_init_script("window.__perm='denied'")
         setup(pg, U + 's/index.html'); pg.evaluate("S.tasks.push({id:801,name:'Evening meds',periods:[],every:0,at:['20:00'],needs:[]});answerNA(true)")
         pg.clock.run_for(2000); pg.wait_for_timeout(250)
         check('NR14 if iOS says no, alerts are marked denied and nothing is scheduled', pg.evaluate("S.notif") == 'denied' and not calls(pg, 'LocalNotifications.schedule'))
+        pg.evaluate("window.__perm='granted';Object.defineProperty(document,'hidden',{configurable:true,get:function(){return false}});document.dispatchEvent(new Event('visibilitychange'))")
+        pg.clock.run_for(2000); pg.wait_for_timeout(250)
+        check('NR16 allowed later in iOS Settings: back in the app, alerts come back on and reminders are scheduled', pg.evaluate("S.notif") == 'on' and pg.evaluate('(window.__pending||[]).length') >= 1)
         pg.context.close()
 
         b.close()

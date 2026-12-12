@@ -1734,17 +1734,18 @@ if(ED.store)window.EZStore=window.EZStore||{trialStart:0,unlocked:false};
 var SHD={ready:false,t:0,sig:'',busy:false,again:false,wipe:false,dir:'LIBRARY',files:['ezaide/data.json','ezaide/data.prev.json','ezaide/data.tmp']};
 function shdFS(){return NAT&&NAT.Filesystem?NAT.Filesystem:null}
 function shdQueue(){if(!shdFS()||!SHD.ready||SHD.t)return;SHD.t=setTimeout(shdWrite,2000)}
-function shdSig(){var l=S.log||[];return JSON.stringify(snap()).replace(/"at":"[^"]*"/,'')+'|'+l.length+'|'+(l[0]?new Date(l[0].ts).getTime():0)+'|'+Object.keys(MEDIA).join(',')}
-function shdWrite(){var FS=shdFS();if(!FS||!SHD.ready)return;clearTimeout(SHD.t);SHD.t=0;if(SHD.busy){SHD.again=true;return}
+function shdSig(){var l=S.log||[],o=snap();delete o.at;delete o.state.last;return JSON.stringify(o)+'|'+l.length+'|'+(l[0]?new Date(l[0].ts).getTime():0)+'|'+Object.keys(MEDIA).join(',')}
+function shdWrite(){var FS=shdFS();if(!FS||!SHD.ready||!IDBUP.log||!IDBUP.media)return;clearTimeout(SHD.t);SHD.t=0;if(SHD.busy){SHD.again=true;return}
   // never write an empty board over a saved one, except right after Start fresh
   if(!S.people.length&&!SHD.wipe)return;
   var sig,txt;try{sig=shdSig();if(sig===SHD.sig)return;txt=JSON.stringify(snap(true))}catch(e){return}
-  SHD.busy=true;var d=SHD.dir,f=SHD.files,ign=function(){},
-    done=function(ok){SHD.busy=false;if(ok){SHD.sig=sig;SHD.wipe=false}if(SHD.again){SHD.again=false;shdWrite()}};
+  SHD.busy=true;var d=SHD.dir,f=SHD.files,ign=function(){},wipe=SHD.wipe,
+    done=function(ok){SHD.busy=false;if(ok){SHD.sig=sig;if(wipe)SHD.wipe=false}if(SHD.again){SHD.again=false;shdWrite()}};
   try{FS.writeFile({path:f[2],data:txt,directory:d,encoding:'utf8',recursive:true})
     .then(function(){return FS.deleteFile({path:f[1],directory:d}).catch(ign)})
     .then(function(){return FS.rename({from:f[0],to:f[1],directory:d}).catch(ign)})
     .then(function(){return FS.rename({from:f[2],to:f[0],directory:d})})
+    .then(function(){if(wipe)return Promise.all([FS.deleteFile({path:f[1],directory:d}).catch(ign),FS.deleteFile({path:f[2],directory:d}).catch(ign)])})
     .then(function(){done(true)},function(){done(false)})}catch(e){done(false)}}
 function shdRead(path){try{return shdFS().readFile({path:path,directory:SHD.dir,encoding:'utf8'}).then(function(r){var c=JSON.parse(r.data);return c&&ED.apps.indexOf(c.app)>-1&&!isNaN(Date.parse(c.at))?c:null}).catch(function(){return null})}catch(e){return Promise.resolve(null)}}
 function shdStale(loaded,c){if(!loaded)return true;var l=null;try{l=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -1764,7 +1765,7 @@ if(NAT){document.addEventListener('visibilitychange',function(){if(document.hidd
    tasks on their days, one per cares time, timed one-time tasks, and tasks pushed to a set time. At most 60 (iOS keeps
    64). The list is refreshed after changes, at the daily reset and when the app comes back; checking a task off removes
    its reminder. While the app is open the in-app chime and pop-up do the job, so iOS shows nothing on screen then. */
-var NF={t:0,sig:'',busy:false,again:false,perm:'',hooked:false};
+var NF={t:0,sig:'',busy:false,again:false,perm:'',hooked:false,asked:false};
 function nfLN(){return NAT&&NAT.LocalNotifications?NAT.LocalNotifications:null}
 function nfOn(){return S.notif==='on'&&S.dueMode!=='off'&&NF.perm==='granted'&&S.people.length>0}
 function nfId(key){var x=5381;for(var i=0;i<key.length;i++)x=((x<<5)+x+key.charCodeAt(i))|0;return(x>>>0)%2147483646+1}
@@ -1791,7 +1792,13 @@ function nfSync(){var LN=nfLN();if(!LN)return;clearTimeout(NF.t);NF.t=0;if(NF.bu
     .then(function(){done(true)},function(){done(false)})}catch(e){done(false)}}
 function nfCheck(){var LN=nfLN();if(!LN)return;
   if(!NF.hooked){NF.hooked=true;try{LN.addListener('localNotificationActionPerformed',function(){setTimeout(function(){try{checkDue()}catch(e){}},300)})}catch(e){}}
-  try{LN.checkPermissions().then(function(r){NF.perm=r&&r.display||'';nfSync()},function(){})}catch(e){}}
+  var got=function(r){NF.perm=r&&r.display||'';
+    // alerts were turned on elsewhere (tester site, a backup, the saved copy on a new iPad): iOS hasn't been asked here yet
+    if(S.notif==='on'&&/^prompt/.test(NF.perm)&&!NF.asked){NF.asked=true;LN.requestPermissions().then(got,function(){});return}
+    // iOS said no earlier, and alerts have since been allowed in iOS Settings
+    if(NF.perm==='granted'&&S.notif==='denied'){S.notif='on';lg('Changed','Alerts turned on (allowed in iOS Settings)');save()}
+    nfSync()};
+  try{LN.checkPermissions().then(got,function(){})}catch(e){}}
 if(NAT)document.addEventListener('visibilitychange',function(){if(!document.hidden)nfCheck()});
 function anyOpen(){return !!document.querySelector('.modal.show')}
 function storeHooks(){
@@ -1954,7 +1961,7 @@ function dueDone(key){if(!S.who){DUE.pend={k:key,ts:Date.now()};needWho();return
   if(x.kind==='ct'&&!S.cdone[x.ref])togCt(x.ref,true);else if(x.kind==='k'&&!S.done[x.ref])togK(x.ref,true);else if(x.kind==='o'){var t=T(x.ref);if(t&&!t.done)togO(x.ref,true)}
   S.alerted[key]=1;drawDue()}
 /* ---- 1.10: log storage (IndexedDB), paging, retention, CSV, storage use ---- */
-var LDB=null,LDBOK=false,LREPL=false;
+var LDB=null,LDBOK=false,LREPL=false,IDBUP={log:0,media:0};/* IDBUP: the Log and photos have been read back from the device databases (or can't be) */
 function cleanLog(a){return(a||[]).map(function(r){var o={ts:r.ts,who:r.who,a:r.a,d:r.d};if(r.tid!=null)o.tid=r.tid;if(r.sid!=null)o.sid=r.sid;if(r.from!=null){o.from=r.from;o.to=r.to}return o})}
 function ldbOpen(cb){try{if(!window.indexedDB){cb(false);return}var rq=indexedDB.open(KEY+'-log',1),done=false,fin=function(v){if(!done){done=true;cb(v)}};
   rq.onupgradeneeded=function(){var db=rq.result;if(!db.objectStoreNames.contains('log'))db.createObjectStore('log',{keyPath:'k',autoIncrement:true})};
@@ -1965,10 +1972,10 @@ function ldbFlush(){if(!LDBOK)return;try{var tx=LDB.transaction('log','readwrite
   S.log.forEach(function(r){if(r._s||r._p)return;r._p=true;var v=cleanLog([r])[0];if(r.k!=null)v.k=r.k;var q=st.put(v);q.onsuccess=function(){r.k=q.result;r._s=true;r._p=false};q.onerror=function(){r._p=false}})}catch(e){}}
 function ldbDelete(keys){if(!LDBOK||!keys.length)return;try{var st=LDB.transaction('log','readwrite').objectStore('log');keys.forEach(function(k){st.delete(k)})}catch(e){}}
 function logSig(r){return new Date(r.ts).getTime()+'|'+r.who+'|'+r.a+'|'+r.d}
-function logInit(){ldbOpen(function(ok){if(!ok){render();return}
-  ldbLoad(function(rows){if(!rows){LDBOK=false;return}var seen={},mem=S.log.filter(function(r){return !r._s}),all=[];
+function logInit(){ldbOpen(function(ok){if(!ok){IDBUP.log=1;render();return}
+  ldbLoad(function(rows){if(!rows){LDBOK=false;IDBUP.log=1;return}var seen={},mem=S.log.filter(function(r){return !r._s}),all=[];
     rows.concat(mem).forEach(function(r){var k=logSig(r);if(seen[k])return;seen[k]=1;all.push(r)});
-    all.sort(function(a,b){return new Date(b.ts)-new Date(a.ts)});S.log=all;ldbFlush();save();if(S.tab==='log')render()})})}
+    all.sort(function(a,b){return new Date(b.ts)-new Date(a.ts)});S.log=all;IDBUP.log=1;ldbFlush();save();if(S.tab==='log')render()})})}
 function keepCut(){return S.keepDays?Date.now()-S.keepDays*864e5:0}
 function oldLog(){var c=keepCut();return c?S.log.filter(function(r){return new Date(r.ts).getTime()<c}):[]}
 var KEEPOPT=[[90,'3 months'],[182,'6 months'],[365,'1 year'],[730,'2 years'],[0,'Keep everything']];
@@ -2297,8 +2304,8 @@ function ideaSave(id){var t=$('iet').value.trim();if(!t){$('iee').textContent='G
 /* ---- photos and a video link on guides and ideas (both optional). Photos are shrunk to ~1280 px JPEG and kept on this
    device in IndexedDB (KEY+'-media'), cached in MEDIA; backups carry the ones in use. Videos are links (too big to keep here). ---- */
 var MDB=null,MEDIA={},MQ=[],ME=null;
-function mdbOpen(){try{if(!window.indexedDB)return;var rq=indexedDB.open(KEY+'-media',1);rq.onupgradeneeded=function(){var db=rq.result;if(!db.objectStoreNames.contains('img'))db.createObjectStore('img')};
-  rq.onsuccess=function(){MDB=rq.result;try{var cur=MDB.transaction('img','readonly').objectStore('img').openCursor();cur.onsuccess=function(e){var c=e.target.result;if(c){if(!MEDIA[c.key])MEDIA[c.key]=c.value;c.continue()}else{MQ.splice(0).forEach(function(q){mediaPut(q[0],q[1])});mediaGC();if(S.tab==='library')render()}}}catch(e){}}}catch(e){}}
+function mdbOpen(){try{if(!window.indexedDB){IDBUP.media=1;return}var rq=indexedDB.open(KEY+'-media',1);rq.onerror=function(){IDBUP.media=1};rq.onupgradeneeded=function(){var db=rq.result;if(!db.objectStoreNames.contains('img'))db.createObjectStore('img')};
+  rq.onsuccess=function(){MDB=rq.result;try{var cur=MDB.transaction('img','readonly').objectStore('img').openCursor();cur.onsuccess=function(e){var c=e.target.result;if(c){if(!MEDIA[c.key])MEDIA[c.key]=c.value;c.continue()}else{IDBUP.media=1;MQ.splice(0).forEach(function(q){mediaPut(q[0],q[1])});mediaGC();if(S.tab==='library')render()}};cur.onerror=function(){IDBUP.media=1}}catch(e){IDBUP.media=1}}}catch(e){IDBUP.media=1}}
 function mediaPut(id,v){MEDIA[id]=v;if(!MDB){MQ.push([id,v]);return}try{MDB.transaction('img','readwrite').objectStore('img').put(v,id)}catch(e){}}
 function mediaDel(id){delete MEDIA[id];try{if(MDB)MDB.transaction('img','readwrite').objectStore('img').delete(id)}catch(e){}}
 function mediaRefs(){var r={};(S.guides||[]).concat(S.ideas||[]).forEach(function(x){(x.pics||[]).forEach(function(p){r[p]=1})});return r}
