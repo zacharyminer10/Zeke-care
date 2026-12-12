@@ -150,6 +150,55 @@ def main():
         check('NS16 no script errors', not errs, '; '.join(errs[:3]))
         pg.context.close()
 
+        # NR. real reminders: scheduled iOS notifications for the next 48 hours, by the in-app due rules
+        pg, errs = page()
+        setup(pg, U + 's/index.html')
+        def pend():
+            pg.clock.run_for(2000); pg.wait_for_timeout(250)
+            return pg.evaluate("(window.__pending||[]).map(function(n){var d=new Date(n.schedule.at);return{id:n.id,title:n.title,body:n.body,at:d.getTime(),fg:n.foreground,key:n.extra&&n.extra.key}}).sort(function(a,b){return a.at-b.at})")
+        pg.evaluate("S.tasks.push({id:801,name:'Evening meds',periods:[],every:0,at:['08:00','20:00'],needs:[]});save()")
+        check('NR1 nothing is scheduled before alerts are turned on', not pend() and not calls(pg, 'LocalNotifications.schedule'))
+        pg.evaluate("answerNA(true)")
+        ps = pend()
+        exp = pg.evaluate("(function(){var k=S.dayKey,h=function(d,x){var c=calKey(addDays(k,d),x).split('-'),m=mins(x);return new Date(+c[0],+c[1]-1,+c[2],Math.floor(m/60),m%60).getTime()};return[h(0,'20:00'),h(1,'08:00'),h(1,'20:00'),h(2,'08:00')].filter(function(t){return t>Date.now()&&t<=Date.now()+48*36e5})})()")
+        check('NR2 turning alerts on asks iOS, then schedules each set time in the next 48 hours', calls(pg, 'LocalNotifications.requestPermissions') and [x['at'] for x in ps] == exp and len(exp) >= 3, f'{[x["at"] for x in ps]} vs {exp}')
+        check('NR3 a notification says the task name and its time, and stays off screen while the app is open',
+              ps and ps[0]['title'] == 'Evening meds' and ps[0]['body'].startswith('Due at ') and all(x['fg'] is False for x in ps))
+        pg.evaluate("S.cdone['801@20:00']=true;save()")
+        ps2 = pend()
+        check("NR4 checking off today's 8 PM removes only that reminder", len(ps2) == len(ps) - 1 and ps[0]['at'] not in [x['at'] for x in ps2])
+        pg.evaluate("delete S.cdone['801@20:00'];var w=keyWd(calKey(addDays(S.dayKey,1),'18:00'));S.tasks.push({id:802,name:'Bath',periods:[],every:0,at:['18:00'],days:[w],needs:[]});S.tasks.push({id:803,name:'Call pharmacy',once:true,date:S.dayKey,time:'15:00',periods:[],needs:[]});save()")
+        ps3 = pend()
+        check('NR5 days of the week are respected (Bath only tomorrow), and a timed one-time task is included',
+              [x['title'] for x in ps3].count('Bath') == 1 and any(x['title'] == 'Call pharmacy' for x in ps3))
+        pg.evaluate("S.tasks.push({id:804,name:'Suction',cares:true,cw:[],periods:[],every:0,at:['14:00'],needs:[]},{id:805,name:'Diaper',cares:true,cw:[],periods:[],every:0,at:['14:00'],needs:[]});save()")
+        ps4 = pend(); cc = [x for x in ps4 if 'cares' in x['title']]
+        check('NR6 cares: one reminder per cares time, listing what is in it', len(cc) >= 1 and cc[0]['title'].endswith('cares') and 'Suction' in cc[0]['body'] and 'Diaper' in cc[0]['body']
+              and not any(x['title'] in ('Suction', 'Diaper') for x in ps4))
+        pg.evaluate("S.dueMode='off';save()")
+        check('NR7 due alerts Off removes every reminder', pend() == [])
+        pg.evaluate("S.dueMode='sound';save()")
+        check('NR8 ...and back on schedules them again', len(pend()) == len(ps4))
+        pg.evaluate("S.tasks.push({id:806,name:'Every half hour',periods:[],every:0,at:Array.from({length:48},function(_,i){return String(Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00')}),needs:[]});save()")
+        ps5 = pend()
+        check('NR9 never more than 60 at once (iOS keeps 64), soonest first', len(ps5) == 60 and ps5 == sorted(ps5, key=lambda x: x['at']))
+        n_sched = len(calls(pg, 'LocalNotifications.schedule')); pg.evaluate('save()'); pend()
+        check('NR10 nothing changed: iOS is not asked again', len(calls(pg, 'LocalNotifications.schedule')) == n_sched)
+        pg.evaluate("S.tasks=S.tasks.filter(function(t){return t.id!==806});var d=new Date(Date.now()-60000);S.tasks.push({id:807,name:'Feed',periods:[],every:0,at:[String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')],needs:[]});S.alerted={};save()")
+        pg.evaluate("window.__lnl&&window.__lnl.localNotificationActionPerformed({notification:{id:1}})"); pg.clock.run_for(500); pg.wait_for_timeout(200)
+        check('NR11 tapping a notification opens the app on the due pop-up', pg.is_visible('#due') and 'Feed' in pg.inner_text('#duel'))
+        clear(pg)
+        pg.evaluate("window.__perm='denied'"); pg.evaluate("Object.defineProperty(document,'hidden',{configurable:true,get:function(){return false}});document.dispatchEvent(new Event('visibilitychange'))")
+        check('NR12 if alerts are later switched off in iOS Settings, reminders are cleared on return to the app', pend() == [])
+        check('NR13 no script errors', not errs, '; '.join(errs[:3]))
+        pg.context.close()
+
+        pg, errs = page(); pg.add_init_script("window.__perm='denied'")
+        setup(pg, U + 's/index.html'); pg.evaluate("S.tasks.push({id:801,name:'Evening meds',periods:[],every:0,at:['20:00'],needs:[]});answerNA(true)")
+        pg.clock.run_for(2000); pg.wait_for_timeout(250)
+        check('NR14 if iOS says no, alerts are marked denied and nothing is scheduled', pg.evaluate("S.notif") == 'denied' and not calls(pg, 'LocalNotifications.schedule'))
+        pg.context.close()
+
         b.close()
     srv.shutdown()
     bad = [r for r in R.results if not r[1]]

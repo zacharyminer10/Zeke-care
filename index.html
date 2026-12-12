@@ -1758,6 +1758,41 @@ function shdBoot(loaded){if(!shdFS())return;var go=function(){SHD.ready=true;shd
     try{if(best&&okSnap(best)&&shdStale(loaded,best))shdRestore(best)}catch(e){}go()},go)}
 function shdWipe(){SHD.wipe=true}
 if(NAT){document.addEventListener('visibilitychange',function(){if(document.hidden)shdWrite()});window.addEventListener('pagehide',function(){shdWrite()})}
+/* ---- store, native app only (NAT): real reminders (iOS local notifications) ----
+   When alerts are on (S.notif, the "Want an alert?" answer), due alerts aren't Off and iOS allows them, the app schedules
+   a notification for what's coming in the next 48 hours, by the same rules as the in-app due pop-up (dueItems): set-time
+   tasks on their days, one per cares time, timed one-time tasks, and tasks pushed to a set time. At most 60 (iOS keeps
+   64). The list is refreshed after changes, at the daily reset and when the app comes back; checking a task off removes
+   its reminder. While the app is open the in-app chime and pop-up do the job, so iOS shows nothing on screen then. */
+var NF={t:0,sig:'',busy:false,again:false,perm:'',hooked:false};
+function nfLN(){return NAT&&NAT.LocalNotifications?NAT.LocalNotifications:null}
+function nfOn(){return S.notif==='on'&&S.dueMode!=='off'&&NF.perm==='granted'&&S.people.length>0}
+function nfId(key){var x=5381;for(var i=0;i<key.length;i++)x=((x<<5)+x+key.charCodeAt(i))|0;return(x>>>0)%2147483646+1}
+function nfPlan(now){now=now||Date.now();var end=now+48*36e5,out=[],k0=S.dayKey||bizDay(),cdone=S.cdone||{};
+  var at=function(key,x){var c=calKey(key,x).split('-'),m=mins(x);return new Date(+c[0],+c[1]-1,+c[2],Math.floor(m/60),m%60,0,0).getTime()},
+    add=function(key,ts,title,body){if(ts>now&&ts<=end)out.push({key:key,ts:ts,title:title,body:body})};
+  [0,1,2].forEach(function(i){var key=addDays(k0,i),today=!i,cmv=today?(S.cmv||{}):{},csh=today?(S.cshift||{}):{},cd={},co=[];
+    var cpush=function(x,t){if(!cd[x]){cd[x]=[];co.push(x)}cd[x].push(t.name)};
+    S.tasks.forEach(function(t){(t.at||[]).forEach(function(x){var q=t.id+'@'+x;if((today&&cdone[q])||!slotOn(t,x,key))return;
+      if(t.cares){if(!cmv[q])cpush(x,t)}else add('c:'+q+':'+key,at(key,x),t.name,'Due at '+fmtT(x))})});
+    Object.keys(cmv).forEach(function(k){var t=T(+k.split('@')[0]),y=cmv[k].to;if(!t||!t.cares||cdone[t.id+'@'+y]||cmv[t.id+'@'+y]||(t.at||[]).indexOf(y)>-1)return;cpush(y,t)});
+    co.forEach(function(x){var ex=csh[x]?csh[x].to:x;add('cc:'+x+':'+key,at(key,ex),fmtT(x)+' cares',cd[x].join(', '))})});
+  S.tasks.forEach(function(t){if(t.once&&!t.done&&t.time&&t.date)add('o:'+t.id+':'+t.date,onceTs(t),t.name,'Due at '+fmtT(t.time))});
+  (S.moves||[]).forEach(function(m){if(m.to!=='at'||S.done[m.tid+'|'+m.from]||!T(m.tid))return;add('m:'+m.tid+'|'+m.from+':'+m.ts,m.ts,tn(m.tid),'Due at '+fmt(new Date(m.ts)))});
+  out.sort(function(a,b){return a.ts-b.ts});return out.slice(0,60)}
+function nfQueue(){if(!nfLN()||NF.t)return;NF.t=setTimeout(nfSync,1500)}
+function nfSync(){var LN=nfLN();if(!LN)return;clearTimeout(NF.t);NF.t=0;if(NF.busy){NF.again=true;return}
+  var plan=[],ids={};try{if(nfOn())plan=nfPlan()}catch(e){return}
+  plan=plan.filter(function(n){n.id=nfId(n.key);if(ids[n.id])return false;ids[n.id]=1;return true});
+  var sig=JSON.stringify(plan.map(function(n){return[n.id,n.ts,n.title,n.body]}));if(sig===NF.sig)return;
+  NF.busy=true;var done=function(ok){NF.busy=false;if(ok)NF.sig=sig;if(NF.again){NF.again=false;nfSync()}};
+  try{LN.getPending().then(function(r){var old=((r&&r.notifications)||[]).filter(function(x){return !ids[x.id]}).map(function(x){return{id:x.id}});return old.length?LN.cancel({notifications:old}):null})
+    .then(function(){if(plan.length)return LN.schedule({notifications:plan.map(function(n){return{id:n.id,title:n.title,body:n.body,schedule:{at:new Date(n.ts),allowWhileIdle:true},foreground:false,extra:{key:n.key}}})})})
+    .then(function(){done(true)},function(){done(false)})}catch(e){done(false)}}
+function nfCheck(){var LN=nfLN();if(!LN)return;
+  if(!NF.hooked){NF.hooked=true;try{LN.addListener('localNotificationActionPerformed',function(){setTimeout(function(){try{checkDue()}catch(e){}},300)})}catch(e){}}
+  try{LN.checkPermissions().then(function(r){NF.perm=r&&r.display||'';nfSync()},function(){})}catch(e){}}
+if(NAT)document.addEventListener('visibilitychange',function(){if(!document.hidden)nfCheck()});
 function anyOpen(){return !!document.querySelector('.modal.show')}
 function storeHooks(){
   // ask for alerts the first time a task has a set time, once
@@ -1770,7 +1805,7 @@ function storeHooks(){
   el.textContent='Free trial · '+left+(left===1?' day':' days')+' left';el.hidden=false}
 function answerNA(yes){S.notifAsked=true;S.notif=yes?'on':'off';$('na').classList.remove('show');save();
   lg('Changed','Alerts '+(yes?'turned on':'left off')+(S.who?' by '+S.who:''));
-  if(yes&&NAT&&NAT.LocalNotifications){try{NAT.LocalNotifications.requestPermissions().then(function(r){if(r&&r.display!=='granted'){S.notif='denied';save()}})}catch(x){}}}
+  if(yes&&NAT&&NAT.LocalNotifications){try{NAT.LocalNotifications.requestPermissions().then(function(r){NF.perm=r&&r.display||'';if(NF.perm!=='granted'){S.notif='denied';save()}nfSync()})}catch(x){}}}
 /* ---- store: disclaimer, about, checklist groups, first-run order ---- */
 var DCNEXT=null;
 function openDC(next){DCNEXT=next||null;$('dcck').checked=false;$('dcok').disabled=true;$('dc').classList.add('show')}
@@ -2491,14 +2526,14 @@ function applySnap(d){if(!okSnap(d))return false;
   (S.log||[]).forEach(function(r){r.ts=new Date(r.ts)});
   if(d.theme)document.documentElement.dataset.theme=d.theme;
   S.who='';S.adminOk=false;S.viewP=null;S.pend=null;return true}
-function save(){ldbFlush();try{localStorage.setItem(KEY,JSON.stringify(snap()));lastSave=new Date();saved=true}catch(e){saved=false}if(NAT)shdQueue()}
+function save(){ldbFlush();try{localStorage.setItem(KEY,JSON.stringify(snap()));lastSave=new Date();saved=true}catch(e){saved=false}if(NAT){shdQueue();nfQueue()}}
 function load(){try{var r=localStorage.getItem(KEY);if(!r)return false;return applySnap(JSON.parse(r))}catch(e){return false}}
 var loaded=load();if(!S.since)S.since=Date.now();
 if(!loaded){blankState()}
 else{S.who='';S.last=Date.now();rsMig();maybeReset()}
 migrate15();if(!S.orders)S.orders=[];if(!S.ideas)S.ideas=ideaSeed();if(S.keepDays==null)S.keepDays=182;if(!S.dueMode)S.dueMode='sound';if(!S.idleV){S.idleV=2;if(S.idle)S.idle=60}S.alerted=S.alerted||{};logInit();mdbOpen();setTimeout(function(){try{icalSync()}catch(e){}},1500);
 if(ED.store&&S.people.length&&!S.disc)setTimeout(function(){openDC()},400);
-if(NAT)shdBoot(loaded);
+if(NAT){shdBoot(loaded);nfCheck()}
 ['click','change','pointerup','keyup'].forEach(function(n){document.addEventListener(n,function(){setTimeout(save,0)})});
 setInterval(save,5000);document.addEventListener('visibilitychange',function(){if(document.hidden)save()});window.addEventListener('pagehide',save);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}

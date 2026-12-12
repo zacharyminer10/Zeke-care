@@ -6,7 +6,7 @@ at ezaide.app/app never use anything in here.
 
 | Piece | What it is |
 | --- | --- |
-| `capacitor.config.json` | App ID `app.ezaide` (permanent once the app is in the App Store), name, web folder |
+| `capacitor.config.json` | App ID `app.ezaide` (permanent once the app is in the App Store), name, web folder; `presentationOptions: []` so iOS shows no notification banner while the app is open (the in-app chime and pop-up do that) |
 | `package.json` | Capacitor 9 and the two plugins the app uses: Filesystem (safe storage) and Local Notifications (reminders) |
 | `ios/` | The Xcode project made by `cap add ios` (Swift Package Manager, iOS 16+) |
 | `www/` | Copy of `dist/store/`, made by `tools/native.py`; not committed |
