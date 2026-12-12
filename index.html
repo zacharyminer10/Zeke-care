@@ -893,7 +893,11 @@ function careGen(c){var f=mins(c.first),out=[],m,last=0;
   else{var a=(mins(c.after)-f+1440)%1440;for(m=0;m<=a;m+=c.day*60){out.push(f+m);last=m}for(m=last+c.night*60;m<1440;m+=c.night*60)out.push(f+m)}
   return out.map(hmM)}
 /* keep each cares' id when its time is unchanged; changed times reuse freed ids in order, so tasks keep their cares */
-function careApply(times){S.cares=careMap(times);careSync()}
+function careApply(times){var old=careList(),nc=careMap(times),mv={};old.forEach(function(c){var n=nc.filter(function(x){return x.id===c.id})[0];if(n&&n.t!==c.t)mv[c.t]=n.t});S.cares=nc;careSync();careRekey(mv)}
+/* a cares time moved today: today's check-offs move with it, so a dose already given doesn't show as due again */
+function careRekey(mv){if(!Object.keys(mv).length)return;['cdone','cmv','cshift'].forEach(function(m){var o=S[m];if(!o)return;var add={};
+  Object.keys(o).forEach(function(k){var a=k.split('@'),t=T(+a[0]),to=mv[a[1]];if(!to||!t||!t.cares)return;add[a[0]+'@'+to]=o[k];delete o[k]});
+  Object.keys(add).forEach(function(k){if(!o[k])o[k]=add[k]})})}
 function careMap(times){var old=careList(),ts=times.slice().sort(function(a,b){return offMin(mins(a))-offMin(mins(b))});
   var nc=ts.map(function(t){var k=old.filter(function(c){return c.t===t})[0];return{id:k?k.id:null,t:t}}),used=nc.map(function(c){return c.id}),spare=old.filter(function(c){return used.indexOf(c.id)<0}).map(function(c){return c.id});
   nc.forEach(function(c){if(!c.id)c.id=spare.shift()||'c'+(S.nid++)});return nc}
