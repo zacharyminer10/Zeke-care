@@ -15,6 +15,12 @@ const ICS = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART:
 const seen = [];
 globalThis.fetch = async (url, opt) => {
   seen.push(url);
+  if (opt && opt.redirect !== 'manual') return new Response('relay must follow redirects itself', { status: 500 });
+  const go = (to) => new Response('', { status: 302, headers: { Location: to } });
+  if (url.includes('redir-bad')) return go('https://evil.example/x.ics');
+  if (url.includes('redir-http')) return go('http://calendar.google.com/plain.ics');
+  if (url.includes('redir-loop')) return go(url);
+  if (url.includes('redir-ok')) return go('/calendar/ok.ics');
   if (url.includes('missing')) return new Response('nope', { status: 404 });
   if (url.includes('notcal')) return new Response('<html>hi</html>', { status: 200 });
   if (url.includes('huge')) return new Response('BEGIN:VCALENDAR\n' + 'x'.repeat(3 * 1024 * 1024 + 10), { status: 200 });
@@ -47,6 +53,14 @@ r = await call('https://calendar.google.com/huge.ics');
 check('R9 calendars over 3 MB are refused', r.status === 413);
 r = await relay.fetch(new Request('https://cal.ezaide.app/', { method: 'OPTIONS', headers: { Origin: APP } }));
 check('R10 the browser pre-check (OPTIONS) is answered for the app', r.status === 204 && r.headers.get('Access-Control-Allow-Origin') === APP);
+r = await call('https://calendar.google.com/redir-bad');
+check('R12 a redirect to another website is refused (each hop is checked, not just the last)', r.status === 502 && !seen.some(x => x.includes('evil.example')));
+r = await call('https://calendar.google.com/redir-http');
+check('R13 a redirect to plain http is refused', r.status === 502 && !seen.some(x => x.startsWith('http:')));
+r = await call('https://calendar.google.com/redir-loop');
+check('R14 a redirect loop stops after 3 hops', r.status === 502);
+r = await call('https://calendar.google.com/redir-ok');
+check('R15 a redirect within the same calendar service is followed', r.status === 200 && seen[seen.length - 1] === 'https://calendar.google.com/calendar/ok.ics');
 const src = readFileSync(join(here, '..', 'relay', 'ical-relay.js'), 'utf8');
 check('R11 the relay never logs or stores anything (no console, no KV/cache writes)', !/console\.|\.put\(|caches\.|KV/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')));
 console.log(`\n${n - fails}/${n} passed`);
