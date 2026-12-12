@@ -1,0 +1,13 @@
+{
+  "appId": "app.ezaide",
+  "appName": "EZAide",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "presentationOptions": []
+    }
+  }
+}
