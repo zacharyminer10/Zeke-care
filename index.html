@@ -1727,11 +1727,11 @@ var NAT=ED.store&&(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNat
 if(ED.store)window.EZStore=window.EZStore||{trialStart:0,unlocked:false};
 /* ---- store, native app only (NAT): a shadow copy of all the data in the app's own files ----
    iOS can clear a web view's storage when the device runs low on space. Browser storage stays the working copy (loading
-   is unchanged); the native app also writes everything (board, Log, photos: the same as a backup) to Library/ezaide/,
+   is unchanged); the native app also writes everything (board, Log, photos: the same as a backup) to Library/<ED.app>/,
    2 s after a change and when the app goes to the background. On opening, if browser storage is empty or clearly older
    than the newest copy, that copy is restored. data.json = newest, data.prev.json = the one before, data.tmp = being
-   written (renamed into place only once complete, so a crash mid-write never spoils both copies). */
-var SHD={ready:false,t:0,sig:'',busy:false,again:false,wipe:false,dir:'LIBRARY',files:['ezaide/data.json','ezaide/data.prev.json','ezaide/data.tmp']};
+   written (renamed into place only once complete, so a crash mid-write never spoils both copies). The folder is ED.app. */
+var SHD={ready:false,t:0,sig:'',busy:false,again:false,wipe:false,dir:'LIBRARY',files:[ED.app+'/data.json',ED.app+'/data.prev.json',ED.app+'/data.tmp']};
 function shdFS(){return NAT&&NAT.Filesystem?NAT.Filesystem:null}
 function shdQueue(){if(!shdFS()||!SHD.ready||SHD.t)return;SHD.t=setTimeout(shdWrite,2000)}
 function shdSig(){var l=S.log||[],o=snap();delete o.at;delete o.state.last;return JSON.stringify(o)+'|'+l.length+'|'+(l[0]?new Date(l[0].ts).getTime():0)+'|'+Object.keys(MEDIA).join(',')}
@@ -1760,14 +1760,14 @@ function shdBoot(loaded){if(!shdFS())return;var go=function(){SHD.ready=true;shd
 function shdWipe(){SHD.wipe=true}
 if(NAT){document.addEventListener('visibilitychange',function(){if(document.hidden)shdWrite()});window.addEventListener('pagehide',function(){shdWrite()})}
 /* ---- store, native app only (NAT): real reminders (iOS local notifications) ----
-   When alerts are on (S.notif, the "Want an alert?" answer), due alerts aren't Off and iOS allows them, the app schedules
+   When notifications are on (S.notif: the "Want an alert?" answer, or the switch in Settings > Alerts; the in-app chime/banner setting is separate) and iOS allows them, the app schedules
    a notification for what's coming in the next 48 hours, by the same rules as the in-app due pop-up (dueItems): set-time
    tasks on their days, one per cares time, timed one-time tasks, and tasks pushed to a set time. At most 60 (iOS keeps
    64). The list is refreshed after changes, at the daily reset and when the app comes back; checking a task off removes
    its reminder. While the app is open the in-app chime and pop-up do the job, so iOS shows nothing on screen then. */
 var NF={t:0,sig:'',busy:false,again:false,perm:'',hooked:false,asked:false};
 function nfLN(){return NAT&&NAT.LocalNotifications?NAT.LocalNotifications:null}
-function nfOn(){return S.notif==='on'&&S.dueMode!=='off'&&NF.perm==='granted'&&S.people.length>0}
+function nfOn(){return S.notif==='on'&&NF.perm==='granted'&&S.people.length>0}
 function nfId(key){var x=5381;for(var i=0;i<key.length;i++)x=((x<<5)+x+key.charCodeAt(i))|0;return(x>>>0)%2147483646+1}
 function nfPlan(now){now=now||Date.now();var end=now+48*36e5,out=[],k0=S.dayKey||bizDay(),cdone=S.cdone||{};
   var at=function(key,x){var c=calKey(key,x).split('-'),m=mins(x);return new Date(+c[0],+c[1]-1,+c[2],Math.floor(m/60),m%60,0,0).getTime()},
@@ -1800,6 +1800,18 @@ function nfCheck(){var LN=nfLN();if(!LN)return;
     nfSync()};
   try{LN.checkPermissions().then(got,function(){})}catch(e){}}
 if(NAT)document.addEventListener('visibilitychange',function(){if(!document.hidden)nfCheck()});
+/* Settings > Alerts, native app only: a switch for reminders when the app is closed (S.notif), so "Not now" can be undone */
+function nfSettings(){var g=$('stdm');if(!g)return;var row=$('stnfrow'),grp=g.closest('.grp'),foot=grp&&grp.nextElementSibling;
+  if(!row){g.closest('.grow').insertAdjacentHTML('afterend','<div class="grow" id="stnfrow"><span>Notifications when the app is closed</span><div class="seg" id="stnf" role="group" aria-label="Notifications when the app is closed"></div></div>');
+    if(foot&&foot.classList.contains('stfoot'))foot.id='stnff'}
+  var on=S.notif==='on';$('stnf').innerHTML=[['on','On'],['off','Off']].map(function(o){return'<button data-nfm="'+o[0]+'" class="'+((on?'on':'off')===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('');
+  var f=$('stnff');if(f)f.textContent=on&&NF.perm==='denied'?'iOS is blocking notifications for EZAide. To get them, open iOS Settings › Notifications › EZAide and allow notifications.':
+    'Notifications come at the set time even when EZAide is closed. They can be late or missed if the iPad is off or in a Focus mode. The in-app chime won’t play if the iPad is muted. “Still here?” never signs anyone out.'}
+function setNF(on){var LN=nfLN();S.notifAsked=true;S.notif=on?'on':'off';lg('Changed','Notifications when the app is closed turned '+(on?'on':'off')+(S.who?' by '+S.who:''));save();
+  if(on&&LN&&NF.perm!=='granted'){try{LN.requestPermissions().then(function(r){NF.perm=r&&r.display||'';nfSync();fillSt()},function(){})}catch(e){}}
+  nfSync();fillSt()}
+if(NAT){document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-nfm]');if(b)setNF(b.dataset.nfm==='on')});
+  var fillStWeb=fillSt;fillSt=function(){fillStWeb();nfSettings()}}
 function anyOpen(){return !!document.querySelector('.modal.show')}
 function storeHooks(){
   // ask for alerts the first time a task has a set time, once

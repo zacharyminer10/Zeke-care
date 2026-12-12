@@ -25,6 +25,8 @@ def main(a):
             B.build()
         except B.BuildError as e:
             print('BUILD REFUSED: ' + str(e)); return 1
+    if not os.path.exists(os.path.join(SRC, 'index.html')):
+        print('No App Store build yet: run tools/build.py first (or drop --no-build).'); return 1
     html = open(os.path.join(SRC, 'index.html'), encoding='utf-8').read()
     ed = re.search(r'/\* ==== EDITION ====.*?/\* ==== END EDITION ==== \*/', html, re.S)
     if not ed or "store:true" not in ed[0] or "key:'ezaide.v1'" not in ed[0]:
