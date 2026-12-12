@@ -1091,7 +1091,8 @@ function openPush(tid,from){
   h+='<p class="sec">Later today</p><div class="pmg">';
   [[60,'In 1 hour'],[120,'In 2 hours'],[240,'In 4 hours']].forEach(function(o){h+='<button data-md="'+tid+'|'+from+'|'+o[0]+'"><b>'+o[1]+'</b><small>'+fmt(new Date(now+o[0]*60000))+'</small></button>'});
   h+='<button data-mt="'+tid+'|'+from+'"><b>Pick a time</b><small>Later today</small></button></div>';
-  var oth=S.periods.filter(function(q){return q.id!==from});if(oth.length)h+='<p class="sec">Another shift</p>'+oth.map(function(q){return'<button data-mv="'+tid+'|'+from+'|'+q.id+'">Move to '+esc(q.name)+'<small>Any time during that shift</small></button>'}).join('');
+  /* a shift the task already runs in isn't offered: moving there would merge the two doses into one */
+  var oth=S.periods.filter(function(q){return q.id!==from&&(t.periods||[]).indexOf(q.id)<0});if(oth.length)h+='<p class="sec">Another shift</p>'+oth.map(function(q){return'<button data-mv="'+tid+'|'+from+'|'+q.id+'">Move to '+esc(q.name)+'<small>Any time during that shift</small></button>'}).join('');
   h+='<p class="sec">Another day</p><button data-mv="'+tid+'|'+from+'|tomorrow">Push to tomorrow<small>Skip it today</small></button>';
   pmHead(t,'Move this task',pn(from)+' shift · just for today. Its regular schedule doesn’t change.');
   S.pend={tid:tid,from:from};$('pmerr').textContent='';$('pmrw').style.display='';$('pmr').innerHTML=RS.map(function(r){return'<button data-rs="'+esc(r)+'" class="'+(S.reason===r?'on':'')+'">'+esc(r)+'</button>'}).join('');$('pmb').innerHTML=h;$('pm').classList.add('show');
