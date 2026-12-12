@@ -1644,7 +1644,7 @@ document.addEventListener('click',function(e){
   if(b.id==='updgo'){applyUpdate();return}
   if(b.id==='rst'){if(!isOwner())return;$('rsf').value='';$('rsf').click();return}
   if(b.id==='fresh'){if(!can('owner'))return;if(!fresh){fresh=true;b.textContent='Tap again to erase everything';return}
-    blankState();save();render();openFR();return}
+    if(NAT)shdWipe();blankState();save();render();openFR();return}
 });
 document.addEventListener('input',function(e){if(DRAFT&&e.target.dataset&&e.target.dataset.n==DRAFT.id){DRAFT.name=e.target.value;if(e.target.value.trim())$('tem').textContent=''}if(e.target.id==='tfind')applyFind();if(e.target.id==='logq'){var lv=e.target.value;clearTimeout(window._lqt);window._lqt=setTimeout(function(){S.logq=lv;S.logCap=300;S._lqf=true;render()},250)}});
 document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var id=e.target.id;if(id==='qcv'){e.preventDefault();saveQC()}else if(id==='exn'){e.preventDefault();addExtra(S.teId,e.target.value);setTimeout(function(){try{$('exn').focus()}catch(x){}},30)}else if(id==='rck'){e.preventDefault();checkRC()}else if(id==='rcn2'){e.preventDefault();saveRC()}});
@@ -1725,6 +1725,39 @@ document.addEventListener('input',function(e){var t=e.target;if(!t.classList||!t
    EZStore.trialStart is set by the purchase layer (Phase 4) from Apple's record of the trial item. */
 var NAT=ED.store&&(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?Capacitor.Plugins:null;
 if(ED.store)window.EZStore=window.EZStore||{trialStart:0,unlocked:false};
+/* ---- store, native app only (NAT): a shadow copy of all the data in the app's own files ----
+   iOS can clear a web view's storage when the device runs low on space. Browser storage stays the working copy (loading
+   is unchanged); the native app also writes everything (board, Log, photos: the same as a backup) to Library/ezaide/,
+   2 s after a change and when the app goes to the background. On opening, if browser storage is empty or clearly older
+   than the newest copy, that copy is restored. data.json = newest, data.prev.json = the one before, data.tmp = being
+   written (renamed into place only once complete, so a crash mid-write never spoils both copies). */
+var SHD={ready:false,t:0,sig:'',busy:false,again:false,wipe:false,dir:'LIBRARY',files:['ezaide/data.json','ezaide/data.prev.json','ezaide/data.tmp']};
+function shdFS(){return NAT&&NAT.Filesystem?NAT.Filesystem:null}
+function shdQueue(){if(!shdFS()||!SHD.ready||SHD.t)return;SHD.t=setTimeout(shdWrite,2000)}
+function shdSig(){var l=S.log||[];return JSON.stringify(snap()).replace(/"at":"[^"]*"/,'')+'|'+l.length+'|'+(l[0]?new Date(l[0].ts).getTime():0)+'|'+Object.keys(MEDIA).join(',')}
+function shdWrite(){var FS=shdFS();if(!FS||!SHD.ready)return;clearTimeout(SHD.t);SHD.t=0;if(SHD.busy){SHD.again=true;return}
+  // never write an empty board over a saved one, except right after Start fresh
+  if(!S.people.length&&!SHD.wipe)return;
+  var sig,txt;try{sig=shdSig();if(sig===SHD.sig)return;txt=JSON.stringify(snap(true))}catch(e){return}
+  SHD.busy=true;var d=SHD.dir,f=SHD.files,ign=function(){},
+    done=function(ok){SHD.busy=false;if(ok){SHD.sig=sig;SHD.wipe=false}if(SHD.again){SHD.again=false;shdWrite()}};
+  try{FS.writeFile({path:f[2],data:txt,directory:d,encoding:'utf8',recursive:true})
+    .then(function(){return FS.deleteFile({path:f[1],directory:d}).catch(ign)})
+    .then(function(){return FS.rename({from:f[0],to:f[1],directory:d}).catch(ign)})
+    .then(function(){return FS.rename({from:f[2],to:f[0],directory:d})})
+    .then(function(){done(true)},function(){done(false)})}catch(e){done(false)}}
+function shdRead(path){try{return shdFS().readFile({path:path,directory:SHD.dir,encoding:'utf8'}).then(function(r){var c=JSON.parse(r.data);return c&&ED.apps.indexOf(c.app)>-1&&!isNaN(Date.parse(c.at))?c:null}).catch(function(){return null})}catch(e){return Promise.resolve(null)}}
+function shdStale(loaded,c){if(!loaded)return true;var l=null;try{l=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  return !l||isNaN(Date.parse(l.at))||Date.parse(c.at)-Date.parse(l.at)>60000}
+function shdRestore(c){if(!applySnap(c))return false;LREPL=true;S.last=Date.now();maybeReset();lg('Changed','Board restored from the copy saved in the app');save();
+  // after the welcome screen's own start-up timer, so it can't open over the restored board
+  setTimeout(function(){$('fr').classList.remove('show');render();if(S.people.length)needWho();showHint('Your board was restored from the copy saved in the app.');if(!S.disc)openDC()},0);return true}
+function shdBoot(loaded){if(!shdFS())return;var go=function(){SHD.ready=true;shdQueue()};
+  // the newest readable copy wins; it is restored only if it is a real board (an erased one, after Start fresh, is not)
+  Promise.all(SHD.files.map(shdRead)).then(function(cs){var best=null;cs.forEach(function(c){if(c&&(!best||Date.parse(c.at)>Date.parse(best.at)))best=c});
+    try{if(best&&okSnap(best)&&shdStale(loaded,best))shdRestore(best)}catch(e){}go()},go)}
+function shdWipe(){SHD.wipe=true}
+if(NAT){document.addEventListener('visibilitychange',function(){if(document.hidden)shdWrite()});window.addEventListener('pagehide',function(){shdWrite()})}
 function anyOpen(){return !!document.querySelector('.modal.show')}
 function storeHooks(){
   // ask for alerts the first time a task has a set time, once
@@ -2458,13 +2491,14 @@ function applySnap(d){if(!okSnap(d))return false;
   (S.log||[]).forEach(function(r){r.ts=new Date(r.ts)});
   if(d.theme)document.documentElement.dataset.theme=d.theme;
   S.who='';S.adminOk=false;S.viewP=null;S.pend=null;return true}
-function save(){ldbFlush();try{localStorage.setItem(KEY,JSON.stringify(snap()));lastSave=new Date();saved=true}catch(e){saved=false}}
+function save(){ldbFlush();try{localStorage.setItem(KEY,JSON.stringify(snap()));lastSave=new Date();saved=true}catch(e){saved=false}if(NAT)shdQueue()}
 function load(){try{var r=localStorage.getItem(KEY);if(!r)return false;return applySnap(JSON.parse(r))}catch(e){return false}}
 var loaded=load();if(!S.since)S.since=Date.now();
 if(!loaded){blankState()}
 else{S.who='';S.last=Date.now();rsMig();maybeReset()}
 migrate15();if(!S.orders)S.orders=[];if(!S.ideas)S.ideas=ideaSeed();if(S.keepDays==null)S.keepDays=182;if(!S.dueMode)S.dueMode='sound';if(!S.idleV){S.idleV=2;if(S.idle)S.idle=60}S.alerted=S.alerted||{};logInit();mdbOpen();setTimeout(function(){try{icalSync()}catch(e){}},1500);
 if(ED.store&&S.people.length&&!S.disc)setTimeout(function(){openDC()},400);
+if(NAT)shdBoot(loaded);
 ['click','change','pointerup','keyup'].forEach(function(n){document.addEventListener(n,function(){setTimeout(save,0)})});
 setInterval(save,5000);document.addEventListener('visibilitychange',function(){if(document.hidden)save()});window.addEventListener('pagehide',save);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
