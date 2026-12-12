@@ -142,13 +142,13 @@ def main():
         check('D2 carried push not logged as missed', not r['missed'], str(r))
 
         # E. wrong-code limits
-        pg.evaluate("S.pinFail={n:0,until:0,last:0};S.who='';render()")
+        pg.evaluate("S.pinFails={};S.who='';render()")
         pg.click('#whob'); pg.click('#wpl [data-wp="Owner"]')
         for _ in range(5): code(pg, '9999')
         check('E1 five wrong codes pause entry', pg.evaluate('pinLocked()') and pg.locator('#pad button:disabled').count() > 0)
-        pg.evaluate('S.pinFail.until=Date.now()-1'); pg.wait_for_timeout(1200)
+        pg.evaluate("S.pinFails['Owner'].until=Date.now()-1"); pg.wait_for_timeout(1200)
         code(pg, '1111'); clear(pg)
-        check('E2 correct code works after the pause', pg.evaluate("S.who==='Owner'&&S.pinFail.n===0"))
+        check('E2 correct code works after the pause', pg.evaluate("S.who==='Owner'&&!S.pinFails['Owner']"))
 
         # N. owners/managers go straight into the Menu after signing in
         pg.evaluate("S.who='';S.adminOk=false;render()")
