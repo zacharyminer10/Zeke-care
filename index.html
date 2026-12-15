@@ -26,12 +26,12 @@
   --due:#f0b35a;
   --dubg:#3a2f1a;
   --bad:#ef7b6e;
-  --acc:#7fa8e6;
+  --acc:#5fc3a5;
   --badbg:#4a1f1b;
   --badfg:#ffd9d4;
   --dim:.45;
   /* text on coloured buttons, the Emergency red, and the pop-up backdrop */
-  --onacc:#0c1420;
+  --onacc:#06231c;
   --onok:#06231c;
   --ondue:#1a1205;
   --onbad:#1a0705;
@@ -63,7 +63,7 @@
   --due:#8f5700;
   --dubg:#fbefd8;
   --bad:#b93427;
-  --acc:#2b62b8;
+  --acc:#167a5e;
   /* light mode: white text on blue/green buttons, and a light Emergency red (readable contrast) */
   --onacc:#fff;
   --onok:#fff;
@@ -404,7 +404,7 @@ input[type=date]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .trow .task .nm .ord>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .trow .task .nm .ord .opill,.trow .task .nm .ord .oamt{flex:none;overflow:visible}
 .trow .task .tag.stk{display:flex;flex-direction:column;align-items:center;line-height:1.15;padding:3px 7px;font-variant-numeric:tabular-nums}
-.tag.stk small{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;opacity:.9}
+.tag.stk small{font-size:12px;font-weight:600;opacity:.9}
 .infob .ibl{font-size:12px;line-height:1.1}
 .infob.out{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line));background:color-mix(in srgb,var(--bad) 12%,var(--panel2))}
 .infob.low{color:var(--due);border-color:color-mix(in srgb,var(--due) 50%,var(--line))}
@@ -514,7 +514,7 @@ input[type=date]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .mgtx small{color:var(--mut);font-size:13.5px;font-weight:400}
 .mgrow .chev{color:var(--mut);font-size:22px}
 @media (prefers-reduced-motion:no-preference){
-  .task.pop .box{animation:boxpop .38s cubic-bezier(.3,1.6,.5,1)}
+  .task.pop .box{animation:boxpop .2s ease-out}
   .task.pop{animation:popglow .7s ease-out}
 /* ---- Cares: one card per cares time (stripe in the cares colour), setup and Manage editor ---- */
 :root{--cr:#f2d06b}
@@ -553,7 +553,7 @@ input[type=date]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .apptb{display:flex;gap:14px;align-items:center;width:100%;text-align:left;margin:0 0 12px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--acc) 14%,var(--panel));border:1px solid var(--acc);color:var(--tx)}
 .apptb .apic{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--acc);color:var(--onacc)}
 .apptb .apm{display:flex;flex-direction:column;gap:2px;min-width:0}
-.apptb small{color:var(--acc);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.apptb small{color:var(--acc);font-size:12px;font-weight:600}
 .apptb b{font-size:19px;font-weight:600}
 .apptb .apm>span{color:var(--mut);font-size:15px}
 .apptb.past{background:var(--panel2);border-color:var(--line)}
@@ -594,7 +594,7 @@ input[type=date]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .trow.leaving{opacity:0;transform:scale(.97);transition:opacity .25s ease,transform .25s ease;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.trow.leaving{transition:none}}
 }
-@keyframes boxpop{0%{transform:scale(.55)}100%{transform:scale(1)}}
+@keyframes boxpop{0%{transform:scale(.8)}100%{transform:scale(1)}}
 @keyframes popglow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}100%{box-shadow:0 0 0 12px color-mix(in srgb,var(--ok) 0%,transparent)}}
 .whob .chev,.temore .chev{display:grid;place-items:center;line-height:0;color:var(--mut)}
 .whob .chev svg{margin-left:-2px}
@@ -650,6 +650,37 @@ button.tyb{cursor:pointer}
 
 /* ---- Pop-ups fit above the on-screen keyboard (iPad) ---- */
 .shsw button.dim{opacity:.4}
+
+/* ==== DESIGN PASS (Dec 2026): the rules are in DESIGN.md ==== */
+/* Touch: everything tappable is at least 44px tall */
+header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.seg button,.dwq button,.dwk button,.ndue button,.tychips button,.sthead .tpok,.sthead button{min-height:44px}
+/* Primary buttons: one size, on the type scale */
+.tpok{font-size:16px;font-weight:600;min-height:48px}
+.lowchip,.addbtn,.ch .addbtn,.ordh button,#st .seg button,.gsm,#st select,.srow button,.srow .sname{min-height:44px}
+#st .seg button{min-width:48px}
+#tfind{min-height:44px}
+.tpair .tx,#emed .row>button{min-width:44px}
+.rs label.chk{box-sizing:border-box;padding:10px 16px}
+.sthead .tpok,.sthead button{padding:6px 18px;font-size:16px;flex:none}
+#modal .sthead{margin-bottom:10px}
+/* One "selected" look for segmented controls and choice chips: green tint and a green ring */
+.seg button.on,.ndue button.on,.dwk button.on,.dwq button.on,.shsw button.on,.tychips button.on,.tcl button.on,.rs button.on,.who button.on{background:color-mix(in srgb,var(--acc) 20%,var(--panel));color:var(--tx);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:600}
+.seg button.on+button{border-left-color:var(--acc)}
+/* Shift choices are chips, not native checkboxes (the box stays for VoiceOver and keyboards) */
+.rs label.chk{position:relative;min-height:44px;padding:8px 16px;cursor:pointer}
+.rs label.chk input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.rs label.chk:has(input:checked){background:color-mix(in srgb,var(--acc) 20%,var(--panel));border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:600}
+.rs label.chk:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+/* No cards inside cards: Today's board sits on the page, tasks are the cards */
+.col.panel:has(>.tiles){background:transparent;border:0;box-shadow:none;padding:0}
+.col.panel:has(>.tiles) .trow .task:not(.done){background:var(--panel);border:1px solid var(--line)}
+.rs label.chk{color:var(--tx)}
+/* Status in sentence case ("In 2 hr", not "IN 2 HR") */
+.tag.stk small::first-letter{text-transform:uppercase}
+/* Nothing under 12px */
+.wki small,.wkh small,.wkm{font-size:12px}
+/* Header: date beside the title when there is room */
+@media (min-width:1000px){.ttl{flex-direction:row;align-items:baseline;gap:14px}.ttl .clock{margin:0}}
 </style>
 </head>
 <body>
@@ -686,10 +717,9 @@ button.tyb{cursor:pointer}
 <div class="modal" id="pin"><div class="card"><h2 id="pint"></h2><p class="dots" id="pind"></p><p class="note" id="pinm" aria-live="polite"></p><div class="pad" id="pad"></div><button id="pinx">Cancel</button><button id="pinforgot" hidden style="width:100%;margin-top:8px;background:transparent;border-color:transparent;color:var(--acc)">Forgot your code?</button></div></div>
 <div class="modal" id="pm"><div class="card"><p class="pmk" id="pmk">Move this task</p><h2 id="pmt" style="margin:0 0 2px"></h2><p class="note" id="pmsub" style="margin:0 0 6px"></p><div id="pmrw"><p class="sec">Why? (optional)</p><div class="rs" id="pmr"></div></div><div class="pmb" id="pmb"></div><p class="note" id="pmerr" style="color:var(--bad)" aria-live="polite"></p><div id="pmed"></div><button id="pmx">Cancel</button></div></div>
 <div class="modal" id="modal"><div class="card" style="max-width:580px">
-  <h2>Emergency</h2>
+  <div class="sthead"><h2>Emergency</h2><button id="close">Close</button></div>
   <div id="emv"></div>
   <p class="note">An owner can change this screen in Manage → Emergency info.</p>
-  <button id="close">Close</button>
 </div></div>
 <div class="modal" id="emed"><div class="card" style="max-width:580px"><h2>Edit emergency info</h2><div id="emf"></div><p class="note" id="eme" style="color:var(--bad)" aria-live="polite"></p><div style="display:flex;gap:8px"><button id="emx">Cancel</button><button id="emok" class="tpok" style="font-size:18px">Save</button></div></div></div>
 <div class="modal" id="te"><div class="card" style="max-width:560px"><p class="note" id="tek" style="margin:0 0 4px" hidden>Last step</p><h2 id="tet"></h2><div id="teb"></div><p class="note" id="tem" style="color:var(--bad);margin:12px 0 0" aria-live="polite"></p><div style="display:flex;gap:8px;margin-top:18px;align-items:center"><button id="tedel" data-del="" style="color:var(--bad)">Remove task</button><button id="tecan" hidden>Cancel</button><span style="flex:1"></span><button id="tedone" data-cl="te" class="tpok" style="flex:none;font-size:16px;padding:8px 26px">Done</button><button id="teadd" class="tpok" style="flex:none;font-size:16px;padding:8px 26px" hidden>Add task</button></div></div></div>
@@ -798,7 +828,7 @@ function openWho(){if(!S.people.length){openFR();return}$('wpm').textContent='';
 function cntTile(t){var c=S.cnt[t.id]||{n:0},ok=c.n>=t.times;
   return'<div class="trow"><button class="task '+(ok?'done':'')+'" data-c="'+t.id+'" data-lpc="'+t.id+'"><span class="box" style="width:auto;min-width:30px;padding:0 6px">'+c.n+'/'+t.times+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(c.last?'Last: '+esc(c.who)+' at '+c.last:t.times+' times a day')+'</span></span></button></div>'}
 function ivTile(t){var left=t.every-t.last,d=t.done;
-  var tag=d?'<span class="tag ok dn">'+esc(d.who)+' · '+d.time+'</span>':left<0?'<span class="tag bad">Overdue</span>':left===0?'<span class="tag">Due today</span>':'<span class="tag up">In '+left+' day'+(left>1?'s':'')+'</span>';
+  var tag=d?'<span class="tag ok dn">'+esc(d.who)+' · '+d.time+'</span>':left<0?'<span class="tag bad">Overdue</span>':left===0?'<span class="tag up">Due today</span>':'<span class="tag up">In '+left+' day'+(left>1?'s':'')+'</span>';
   return'<div class="trow"><button class="task '+(d?'done':'')+'" data-i="'+t.id+'"'+(!d&&left<=0?' data-lpi="'+t.id+'"':'')+'><span class="box">'+(d?'✓':'')+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(d?'Next due '+dlabel(ivDue(t)):fl(t)+(left>0&&left<=7?' · tap if done early':''))+'</span></span>'+tag+'</button></div>'}
 function slotDiff(x,nm){return offMin(nm)-offMin(mins(x))}
 function perLen(p){var a=mins(p.start),b=mins(p.end);return a<b?b-a:1440-a+b}
@@ -824,7 +854,7 @@ function monthDue(t){return t&&t.unit==='months'&&t.n>0?addMonths(bizDay(),t.n):
 function dlabel(k){return new Date(Date.parse(k)).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})}
 function onceTs(t){var q=t.date.split('-'),m=mins(t.time),d=new Date(+q[0],+q[1]-1,+q[2],Math.floor(m/60),m%60,0,0);if(m<mins(S.resetAt))d=new Date(d.getTime()+864e5);return d.getTime()}
 function onceTile(t){var td=bizDay(),d=t.done,od=t.date<td,now=new Date().getTime(),ts=t.time&&!od?onceTs(t):0,diff=ts?Math.round((now-ts)/60000):0;
-  var tg=d?'<span class="tag ok dn">'+esc(d.who)+' · '+d.time+'</span>':od?'<span class="tag bad">Overdue</span>':ts?(diff>=(t.grace||60)?'<span class="tag bad">Overdue</span>':diff>=0?'<span class="tag" style="font-weight:700">Due now</span>':'<span class="tag up">'+fmtT(t.time)+'</span>'):'<span class="tag">Due today</span>';
+  var tg=d?'<span class="tag ok dn">'+esc(d.who)+' · '+d.time+'</span>':od?'<span class="tag bad">Overdue</span>':ts?(diff>=(t.grace||60)?'<span class="tag bad">Overdue</span>':diff>=0?'<span class="tag" style="font-weight:700">Due now</span>':'<span class="tag up">'+fmtT(t.time)+'</span>'):'<span class="tag up">Due today</span>';
   var meta='One-time'+(!d&&t.time?' at '+fmtT(t.time):'')+(!d&&od?', was due '+dlabel(t.date):'');
   return'<div class="trow"><button class="task '+(d?'done':'')+'" data-o="'+t.id+'"'+(d?'':' data-lpo="'+t.id+'"')+(!d&&(od||diff>=(t.grace||60)&&ts)?' data-st8="over"':!d&&diff>=0&&ts?' data-st8="due"':'')+'><span class="box">'+(d?'✓':'')+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+meta+'</span></span>'+tg+'</button></div>'}
 function soonTxt(n){return n<60?'in '+n+' min':'in '+Math.floor(n/60)+' hr'+(n%60?' '+(n%60)+' min':'')}
@@ -997,7 +1027,7 @@ function today(){
   var sw='<div class="shsw" role="group" aria-label="Shift"><button data-shv="prev" class="'+(onPv?'on':!pv&&!yp?'dim':'')+'" aria-pressed="'+!!onPv+'"'+(!pv&&!yp?' aria-disabled="true"':'')+'>'+chl+pvL+'</button><button data-shv="cur" class="'+(onCur?'on':'')+'" aria-pressed="'+onCur+'">'+esc(cur.name)+(inP(cur,mn)?'<span class="nowdot" title="Now" aria-label="now"></span>':'')+'</button><button data-shv="next" class="'+(onNx?'on':'')+'" aria-pressed="'+!!onNx+'">'+nxL+chr+'</button></div>';
   var info='';
   if(S.viewPrev){var pm=prevModel(),pst=pm.missed.length;info='<span>'+dlabel(S.prevDay.key)+' · '+fmtT(yp.start)+' to '+fmtT(yp.end)+'</span>'+(pst?'<span class="tag bad">'+pst+' missed</span>':'<span class="tag ok">All done</span>')}
-  else{var st=stats(view);info='<span>'+(view.p.start===view.p.end?'All day':fmtT(view.p.start)+' to '+fmtT(view.p.end))+(caresOn()&&view.isNow&&careNext()?' · next cares '+fmtT(careNext()):'')+(view.p.early?' · started by '+esc(view.p.early.who):'')+'</span>'+(st.open===0?'<span class="tag ok">All done</span>':'<span class="tag">'+st.open+' left</span>'+(st.over?'<span class="tag bad">'+st.over+' overdue</span>':''))+(view.isNow&&!inP(cur,mn)?'<span class="tag up">'+(offMin(mn)<offMin(mins(cur.start))?'Starts at '+fmtT(cur.start):'After hours · new day at '+fmtT(S.resetAt))+'</span>':'')}
+  else{var st=stats(view);info='<span>'+(view.p.start===view.p.end?'All day':fmtT(view.p.start)+' to '+fmtT(view.p.end))+(caresOn()&&view.isNow&&careNext()?' · next cares '+fmtT(careNext()):'')+(view.p.early?' · started by '+esc(view.p.early.who):'')+'</span>'+(st.open===0?'<span class="tag ok">All done</span>':'<span class="tag up">'+st.open+' left</span>'+(st.over?'<span class="tag bad">'+st.over+' overdue</span>':''))+(view.isNow&&!inP(cur,mn)?'<span class="tag up">'+(offMin(mn)<offMin(mins(cur.start))?'Starts at '+fmtT(cur.start):'After hours · new day at '+fmtT(S.resetAt))+'</span>':'')}
   h+='<div class="shbar"><div class="shl">'+sw+'<span class="shinfo">'+info+'</span></div><div class="shr">'+lowb+'<button id="otadd" class="addbtn">+ Add task</button></div></div>';
   if(!S.viewPrev&&view.isNow)h+=typLine();
   var back=function(){return'<button data-shv="cur">Back to '+esc(cur.name)+'</button>'};
@@ -1323,15 +1353,15 @@ function weekTasks(){var h='<div class="wkgrid">';
     var key=addDays(bizDay(),k),nm=k===0?'Today':k===1?'Tomorrow':WDN[keyWd(key)];
     h+='<button class="wkc'+(k===0?' now':'')+'" data-wday="'+k+'"><span class="wkh"><b>'+nm+'</b><small>'+new Date(Date.parse(key)).toLocaleDateString([],{month:'short',day:'numeric',timeZone:'UTC'})+'</small></span>';
     ms.forEach(function(m){var n=mCount(m),tag;
-      if(k===0){var st=stats(m);tag=!n?'<span class="tag ok">Nothing</span>':st.open===0?'<span class="tag ok">All done</span>':'<span class="tag">'+(n-st.open)+' of '+n+' done</span>'+(st.over?'<span class="tag bad">'+st.over+' overdue</span>':'')}
-      else{var nc=mCares(m).cards.length,nr=n-nc;tag='<span class="tag ok">'+(!n?'Nothing':nc?nc+' cares'+(nr?' · '+nr+' task'+(nr===1?'':'s'):''):n+' task'+(n===1?'':'s'))+'</span>'}
+      if(k===0){var st=stats(m);tag=!n?'<span class="tag ok">Nothing</span>':st.open===0?'<span class="tag ok">All done</span>':'<span class="tag up">'+(n-st.open)+' of '+n+' done</span>'+(st.over?'<span class="tag bad">'+st.over+' overdue</span>':'')}
+      else{var nc=mCares(m).cards.length,nr=n-nc;tag='<span class="tag up">'+(!n?'Nothing':nc?nc+' cares'+(nr?' · '+nr+' task'+(nr===1?'':'s'):''):n+' task'+(n===1?'':'s'))+'</span>'}
       h+='<span class="wkr"><span>'+esc(m.p.name)+'</span><span class="wkt">'+tag+'</span></span>'});
     if(feeds||meds)h+='<span class="wkhl">'+(feeds?'<span class="opill">Feed</span> '+feeds+' feed'+(feeds===1?'':'s'):'')+(feeds&&meds?' · ':'')+(meds?'<span class="opill">Med</span> '+meds+' med'+(meds===1?'':'s'):'')+'</span>';
     if(spec.length)h+='<span class="wkx">'+spec.slice(0,4).map(function(x){return'<span class="wki'+(x[2]?' wkap':'')+'"><span>'+(x[2]?ICO.week:'')+esc(x[0])+'</span><small>'+esc(x[1])+'</small></span>'}).join('')+(spec.length>4?'<small class="wkm">+'+(spec.length-4)+' more</small>':'')+'</span>';
     h+='<span class="wkgo">See the day ›</span></button>'}
   return h+'</div><p class="note">Counts match the board: the same tasks, shifts, and days. Tap a day to see everything on it.</p>'}
 function wdRow(time,name,t,tag,done){return'<div class="wdi'+(done?' done':'')+'"><span class="wdt">'+time+'</span><span class="wdn">'+esc(name)+(t&&ordTxt(t)?'<span class="wdo">'+esc(ordTxt(t))+'</span>':'')+'</span>'+(tag||'')+'</div>'}
-function wdCare(c,td){var nm=c.items.filter(function(i){return !td||!(S.cmv||{})[i.t.id+'@'+c.x]}).map(function(i){return td?i.t.name:i.name}),dn=td&&c.done&&c.n>0,tag=!td?'':!c.n?'<span class="tag">All moved</span>':c.done?'<span class="tag ok">Done</span>':c.over?'<span class="tag bad">Overdue</span>':c.d?'<span class="tag">'+c.d+' of '+c.n+' done</span>':'';
+function wdCare(c,td){var nm=c.items.filter(function(i){return !td||!(S.cmv||{})[i.t.id+'@'+c.x]}).map(function(i){return td?i.t.name:i.name}),dn=td&&c.done&&c.n>0,tag=!td?'':!c.n?'<span class="tag">All moved</span>':c.done?'<span class="tag ok">Done</span>':c.over?'<span class="tag bad">Overdue</span>':c.d?'<span class="tag up">'+c.d+' of '+c.n+' done</span>':'';
   return'<div class="wdi wdc'+(dn?' done':'')+'"><span class="wdt">'+fmtT(c.x)+'</span><span class="wdn">Cares'+(td&&c.sh?' · moved to '+fmtT(c.ex):'')+'<span class="wdcl">'+esc(nm.join(', '))+(td&&c.mvd?' · '+c.mvd+' moved to a later cares':'')+'</span></span>'+tag+'</div>'}
 function openDay(k){var ms=dayModels(k),td=k===0,h='',ok='<span class="tag ok">Done</span>',ov='<span class="tag bad">Overdue</span>';
   ms.forEach(function(m){var n=mCount(m),st=td?stats(m):null;
@@ -1339,9 +1369,9 @@ function openDay(k){var ms=dayModels(k),td=k===0,h='',ok='<span class="tag ok">D
     if(!n){h+='<p class="note" style="margin:0 0 6px">Nothing scheduled.</p>';return}
     var cg=mCares(m),ps=mins(m.p.start),rows=cg.plain.map(function(x){return{x:x.x,s:x}}).concat(cg.cards.map(function(c){return{x:c.x,c:c}}));rows.sort(function(a,b){return(mins(a.x)-ps+1440)%1440-(mins(b.x)-ps+1440)%1440});
     rows.forEach(function(r){if(r.c){h+=wdCare(r.c,td);return}var x=r.s,dn=td&&slotDone(x);h+=wdRow(fmtT(x.x),x.t.name+(x.o?' (one-time)':x.m?' (moved here)':''),x.t,dn?ok:td&&slotOver(x,m.p)?ov:'',dn)});
-    m.dueIv.forEach(function(t){var dn=td&&!!t.done;h+=wdRow('Any time',t.name,t,dn?ok:'<span class="tag">'+(td&&t.every-t.last<0?'Overdue':fl(t))+'</span>',dn)});
+    m.dueIv.forEach(function(t){var dn=td&&!!t.done;h+=wdRow('Any time',t.name,t,dn?ok:(td&&t.every-t.last<0?'<span class="tag bad">Overdue</span>':'<span class="tag up">'+fl(t)+'</span>'),dn)});
     m.onceU.forEach(function(t){var dn=td&&!!t.done;h+=wdRow('Any time',t.name+' (one-time)',t,dn?ok:td&&t.date<bizDay()?ov:'',dn)});
-    m.cnts.forEach(function(t){var c=td?(S.cnt[t.id]||{n:0}).n:0;h+=wdRow('Any time',t.name,t,'<span class="tag'+(td&&c>=t.times?' ok':'')+'">'+(td?c+' of '+t.times:t.times+' times')+'</span>',td&&c>=t.times)});
+    m.cnts.forEach(function(t){var c=td?(S.cnt[t.id]||{n:0}).n:0;h+=wdRow('Any time',t.name,t,'<span class="tag'+(td&&c>=t.times?' ok':' up')+'">'+(td?c+' of '+t.times:t.times+' times')+'</span>',td&&c>=t.times)});
     m.list.forEach(function(t){var dn=td&&!!S.done[t.id+'|'+m.p.id];h+=wdRow('This shift',t.name,t,dn?ok:'',dn)})});
   var ap=appts(addDays(bizDay(),k));if(ap.length)h='<p class="sec">Appointments</p>'+ap.map(function(t){return wdRow(fmtT(t.time),t.name+(t.where?' · '+t.where:'')+(t.goer?' · '+t.goer+' going':''),null,k===0&&t.done?ok:'',k===0&&!!t.done)}).join('')+h;
   var dk=addDays(bizDay(),k),dl=(supOn()?openOrders():[]).filter(function(o){return k===0?o.expected<=dk:o.expected===dk});if(dl.length)h='<p class="sec">Deliveries</p>'+dl.map(function(o){return wdRow(k===0&&o.expected<dk?'Late':'Expected','Delivery · '+oLabel(o)+' — '+oItems(o),null,'')}).join('')+h;
@@ -1984,7 +2014,7 @@ function openOrders(){return(S.orders||[]).filter(function(o){return o.status===
 function onOrder(sid){var n=0;openOrders().forEach(function(o){o.items.forEach(function(x){if(x.sid===sid)n+=x.qty})});return n}
 function nextOrd(sid){return openOrders().filter(function(o){return o.items.some(function(x){return x.sid===sid})})[0]}
 function whenLbl(k){var d=dayDiff(bizDay(),k);return d<0?'late (was due '+dlabel(k)+')':d===0?'arriving today':d===1?'arriving tomorrow':'arriving '+(d<7?WDN[keyWd(k)]:dlabel(k))}
-function whenTag(k){var d=dayDiff(bizDay(),k);return d<0?'<span class="tag bad">Late</span>':d===0?'<span class="tag">Arriving today</span>':'<span class="tag fin">'+(d===1?'Tomorrow':dlabel(k))+'</span>'}
+function whenTag(k){var d=dayDiff(bizDay(),k);return d<0?'<span class="tag bad">Late</span>':d===0?'<span class="tag up">Arriving today</span>':'<span class="tag fin">'+(d===1?'Tomorrow':dlabel(k))+'</span>'}
 function openOrd(id){if(!can('stock')){unlock('stock');return}var o=id?(S.orders||[]).filter(function(x){return x.id===id})[0]:null;ORD={id:o?o.id:null};
   var q={};if(o)o.items.forEach(function(x){q[x.sid]=x.qty});var td=bizDay();
   var list=S.stock.slice().sort(function(a,b){var la=isLow(a),lb=isLow(b);if(la!==lb)return la?-1:1;return a.name.localeCompare(b.name)});
@@ -2170,11 +2200,11 @@ function saveFR(){var n=$('frn').value.trim(),pc=$('frp').value.trim(),hv=$('frh
 var TOUR=null;
 function tourCards(n){var tile=function(name,meta,tag,done,extra){return'<div class="trow" style="margin:0"><div class="task'+(done?' done':'')+'" style="cursor:default"><span class="box">'+(done?'✓':'')+'</span><span class="nm">'+name+'<span class="meta">'+meta+'</span></span>'+(tag||'')+'</div>'+(extra||'')+'</div>'};
   var c=[
-  {t:'Welcome, '+esc(n),b:'This board keeps everyone on the same page '+ED.care+'. Here’s a one-minute look at how it works.',v:'<div class="shifts" style="position:static;padding:0;margin:0"><div class="sh on" style="min-height:0"><span class="shn">Day<span class="pill">Now</span></span><span class="shh">7 AM to 9 PM</span><span class="shb"><span class="tag">6 left</span></span></div><div class="sh" style="min-height:0"><span class="shn">Night</span><span class="shh">9 PM to 7 AM</span><span class="shb"><span class="tag">4 left</span></span></div></div><p class="note" style="margin:8px 0 0">The shift happening now is highlighted. Tap the other one to look ahead.</p>'},
+  {t:'Welcome, '+esc(n),b:'This board keeps everyone on the same page '+ED.care+'. Here’s a one-minute look at how it works.',v:'<div class="shifts" style="position:static;padding:0;margin:0"><div class="sh on" style="min-height:0"><span class="shn">Day<span class="pill">Now</span></span><span class="shh">7 AM to 9 PM</span><span class="shb"><span class="tag up">6 left</span></span></div><div class="sh" style="min-height:0"><span class="shn">Night</span><span class="shh">9 PM to 7 AM</span><span class="shb"><span class="tag up">4 left</span></span></div></div><p class="note" style="margin:8px 0 0">The shift happening now is highlighted. Tap the other one to look ahead.</p>'},
   {t:'Tap to check things off',b:'Tap a task when it’s done. Your name and the time are saved with it. Tapped the wrong one? Tap <b>Undo</b> at the bottom of the screen right away. Later, tap the task and choose <b>Undo this check-off</b>. Tapping a finished task never undoes it by accident.',v:tile(ED.ex.done,'You at 9:12 AM','<span class="tag ok">Done</span>',true)},
   {t:'Hold a task to move or edit it',b:'Press and hold a task to move it later today, to the other shift, or to tomorrow. Owners and managers can also edit the task from there. You can add a reason, like “'+ED.sleep+'.”',v:tile(ED.ex.hold,'Tap when done, hold for options','')},
   {t:'Watch the tags',b:'Feeds and meds show their time until it comes up, then <b>Due now</b>, then <b>Overdue</b> if they’re missed.',v:'<div class="rs" style="margin:0"><span class="tag ok">2 PM</span><span class="tag" style="font-weight:600">Due now</span><span class="tag bad">Overdue</span></div>'},
-  {t:'How-to and supplies',b:'A <b>How-to</b> or <b>Supplies</b> button next to a task shows the steps and what you’ll need. Count supplies in the <b>Inventory</b> tab with − and +, or tap the number to type a count.',v:tile(ED.ex.howto,'Every 3 days','<span class="tag">Due today</span>',false,'<span class="push infob" style="display:grid;place-items:center">How-to</span>')},
+  {t:'How-to and supplies',b:'A <b>How-to</b> or <b>Supplies</b> button next to a task shows the steps and what you’ll need. Count supplies in the <b>Inventory</b> tab with − and +, or tap the number to type a count.',v:tile(ED.ex.howto,'Every 3 days','<span class="tag up">Due today</span>',false,'<span class="push infob" style="display:grid;place-items:center">How-to</span>')},
   {t:'In an emergency',b:'The red <b>Emergency</b> button at the top is always there, with phone numbers, what to tell 911, and the plan. You can replay this tour any time from ⚙ Settings.',v:'<div style="display:flex;justify-content:center"><span class="sos" style="display:inline-block;padding:8px 16px;border-radius:10px;border:1px solid var(--sosln)">Emergency</span></div>'}];
   if(ED.store)c.splice(c.length-1,0,{t:'A quick note',b:'EZAide helps the team keep track of care tasks, but it’s not medical advice. Always follow the care plan and medication labels. If something here doesn’t match them, follow the care plan and let the family know.',v:'<p class="note" style="margin:0;text-align:center">A tracking aid, not a medical device.</p>'});
   return c}
@@ -2451,7 +2481,7 @@ function dayStart(){var q=S.dayKey.split('-'),m=mins(S.resetAt);return new Date(
 function ago(ms){var m=Math.max(0,Math.round(ms/60000));return m<1?'just now':m<60?m+' min ago':Math.floor(m/60)+'h '+(m%60?m%60+'m ':'')+'ago'}
 function dur(ms){var m=Math.ceil(ms/60000);return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')}
 function prnTile(t){var hs=t.hist||[],last=hs[hs.length-1],ds=dayStart(),n=hs.filter(function(x){return x.ts>=ds}).length,now=Date.now(),wait=last&&t.gap?last.ts+t.gap*36e5-now:0;
-  var tg=wait>0?'<span class="tag">Wait '+dur(wait)+'</span>':'<span class="tag ok">'+(n?n+' today':'Ready')+'</span>';
+  var tg=wait>0?'<span class="tag up">Wait '+dur(wait)+'</span>':'<span class="tag ok">'+(n?n+' today':'Ready')+'</span>';
   var meta=last?'Last: '+esc(last.who)+' at '+fmt(new Date(last.ts))+' ('+ago(now-last.ts)+')':'Tap each time it’s done'+(t.gap?' · at least '+t.gap+'h apart':'');
   return'<div class="trow"><button class="task" data-pr="'+t.id+'"'+(last?' data-lpr="'+t.id+'"':'')+'><span class="box"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="nm">'+esc(t.name)+'<span class="meta">'+meta+'</span></span>'+tg+'</button></div>'}
 function logPrn(id,force){var t=T(id);if(!t)return;var hs=t.hist||(t.hist=[]),last=hs[hs.length-1],wait=last&&t.gap?last.ts+t.gap*36e5-Date.now():0;

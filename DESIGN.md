@@ -37,8 +37,7 @@ Rules:
 
 1. **One accent color: the green of the logo's check mark** (Zach's decision, Dec 2026). Buttons, links, the
    selected tab and focus rings use it. Blue is not used. Done items stay distinct from buttons: they keep the
-   check mark and strikethrough and use the softer `--okbg` fill, while buttons are solid green. Until the design
-   pass, `--acc` is still blue in the code; the pass points it at the green.
+   check mark and strikethrough and use the softer `--okbg` fill, while buttons are solid green.
 2. **Color is never the only signal.** Every colored state also has an icon or a word (overdue has the red stripe
    *and* the word "Overdue").
 3. **Neutral things are gray.** Counts, schedules ("Every 3 days"), "One-time" and "Due today" on an anytime task
@@ -93,13 +92,16 @@ Each kind of control has exactly one look. Reuse the existing class; don't inven
 
 - **Buttons.** *Primary*: solid accent, **at most one per screen or pop-up**. *Secondary*: gray fill (`--panel2`).
   *Destructive*: red text on gray, never solid red (except the Emergency button). *Text link*: accent text, no box.
-- **Segmented control** (Dark/Light, A–Z/Count, Chime/Banner/Off). One style everywhere. The selected segment is
-  the same in both themes and in every place it appears.
-- **Choice chips** (days of the week, shifts). Selected = accent tint with a check mark; unselected = outline.
-  Never a native checkbox inside a chip.
+- **"Selected" has one look**, for segmented controls (Dark/Light, A–Z/Count, Chime/Banner/Off) and choice chips
+  (days of the week, shifts) alike: a light green fill, a green ring and bold text. Unselected is plain. The fill,
+  ring and weight all change, so it isn't color alone. Never a bare native checkbox inside a chip.
+- **Top tabs** are navigation, not a choice: the current tab is a raised gray box with a green icon.
 - **Tags.** Small rounded label, 12px. Gray unless the state is due (amber) or bad (red).
-- **Pop-ups (sheets).** Title top-left. Actions in a bottom row on every sheet: Cancel/Close on the left, the one
-  primary action on the right. Remove/Delete sits on the left in red text. Newest pop-up on top; follow the
+- **Pop-ups (sheets).** Title top-left. Two kinds, and each kind always looks the same:
+  - *Sheets where you fill something in and confirm* (Add task, Edit emergency info): a bottom row with
+    Cancel on the left and the one primary action on the right. Remove/Delete sits on the left in red text.
+  - *Sheets that show things or save as you go* (Settings, Emergency): one Done/Close button at the top right,
+    next to the title, as on Apple's own sheets. Newest pop-up on top; follow the
   `KEEP` and focus rules in CLAUDE.md.
 - **Icons.** The existing line-icon set only, one stroke weight. No emoji as icons.
 
@@ -118,8 +120,10 @@ Every screen and control must handle its states. This matters more in a care app
 
 ## 7. Layout
 
-- **The board comes first.** On an iPad in landscape, everything above the first task (title, buttons, tabs,
-  banners, shift picker) should take **no more than about 140px**, a sixth of the screen.
+- **The board comes first.** On an iPad in landscape, the first task should start in the **top third of the
+  screen (about 270px)** once the setup banner is hidden, and never lower than now. Six labeled tabs plus the
+  header buttons don't fit on one row at iPad width, so going lower means a layout decision (e.g. icon-only
+  tabs), not just tightening.
 - Landscape: two columns of tasks. Portrait: one or two, whichever keeps names unwrapped. Phone: one.
 - Page width stays capped (`max-width:1180px`), centered.
 - Helper text belongs in empty states and first-run, not as a permanent paragraph under every list.
@@ -155,29 +159,33 @@ signal • ALL CAPS buttons or status • React or other UI kits • animation l
 3. If the change is meant to leave the look alone, run `tests/stylecheck/snap.py` (see its README).
 4. Run the regression tests on both builds (CLAUDE.md).
 
-## Known gaps (measured on version 1.27 plus the "where things live" changes, Dec 2026)
+## Known gaps
 
-Fix these during the design pass. Listed most noticeable first.
+Measured on version 1.27 plus the "where things live" changes (Dec 2026). The first design pass fixed most of
+them.
 
-1. **Two accent colors.** Blue buttons on the board ("+ Add task", "Open checklist") and green buttons in pop-ups
-   ("Add task", "Done").
-2. **The header eats the board.** On Today in landscape, the first task starts about 300px down, over a third of
-   the screen: title row, a second row of tabs, the setup banner and the shift picker. Target: about 140px (e.g.
-   tabs in the title row, shift picker and low-supply chip on one line, setup banner dismissed).
-3. **Color used for non-alarms.** This week shows every day's "6 tasks" in green and today's "1 of 8 done" in
-   amber. "Due today" on anytime tasks is amber. These should be gray, so the real overdue item stands out.
-4. **Inconsistent selected states.** In light mode, segmented controls and day chips select to near-black; tabs
-   select to a gray box; the Day/Night shift chips use native checkboxes. Three looks for "chosen".
-5. **Pop-up buttons move around.** Settings has Done top-right; task pop-ups have it bottom-right; Emergency has
-   Close bottom-left.
-6. **Tap targets under 44px.** Top tabs (40px), Who's here (42px), shift picker (36px), low-supplies chip (36px),
-   "+ New supply" and A–Z/Count (34px), Settings Done (38px).
-7. **Too many type sizes.** 15 font sizes in the styles (12, 13, 13.5, 14, 15, 16, 17, 18, 19, 20, 22, 24, 26,
-   30, 34px), and about a dozen corner radii.
-8. **Text under 12px.** The "Every 3 days" / "One-time" labels on This week render at 11.7px.
-9. **Cards inside cards.** Task cards sit inside a board card; pop-up sections are boxes inside the pop-up box.
-10. **Uppercase status** ("OVERDUE 8 AM", "IN 2 HR").
-11. **Bounce on check-off.** The check circle springs past full size (`boxpop`, overshoot curve). Swap for a short
-    ease-out.
-12. **Permanent helper paragraphs** under Supplies and This week.
-13. **The finished setup checklist** in Manage keeps six struck-through rows on screen; collapse the done ones.
+**Fixed in the first design pass**
+- Two accent colors: now green only (blue removed).
+- Color on non-alarms: "6 tasks", "1 of 8 done", "7 left", "Due today", "Wait 3h", "Arriving today" are gray.
+  "Overdue" on This week's anytime tasks is now red, as everywhere else.
+- Three "selected" looks: now one.
+- Native checkboxes in the shift choices: now chips.
+- Tap targets under 44px: tabs, Who's here, shift picker, low-supplies chip, Settings controls, "+ New supply",
+  search box, the small × buttons.
+- Text under 12px on This week.
+- Uppercase status ("OVERDUE", "IN 2 HR").
+- The bounce on check-off: now a short ease-out.
+- Cards inside cards on Today: the board sits on the page and the tasks are the cards.
+- Oversized primary buttons (24px, extra bold): now 16px, semibold, 48px tall.
+- Emergency's Close moved to the top right, like Settings' Done.
+- Date beside the title on wide screens (a little more room for the board).
+
+**Still open**
+1. **Header height.** The first task starts about 300px down with the setup banner showing and about 220px with
+   it hidden. Going further needs a layout decision (see section 7).
+2. **Too many type sizes and corner radii** in the styles (15 font sizes, about a dozen radii). Folding them
+   onto the scale touches nearly every rule; do it as its own change, checked with `tests/stylecheck`.
+3. **Pop-up sections are boxes inside the pop-up box** (Add task, Edit task).
+4. **Permanent helper paragraphs** under Supplies and This week.
+5. **The finished setup checklist** in Manage keeps six struck-through rows on screen; collapse the done ones.
+6. **The × on an Order chip** is 36px tall.
