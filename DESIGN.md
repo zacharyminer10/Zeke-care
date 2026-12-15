@@ -27,7 +27,7 @@ a color anywhere else. Every token has a dark and a light value.
 | --- | --- | --- | --- |
 | Background, panels, lines | `--bg`, `--panel`, `--panel2`, `--line` | Surfaces | |
 | Text | `--tx`, `--mut` (secondary) | All text | |
-| **Accent (the one brand color)** | `--acc` | The main button on a screen, links, the selected tab, focus rings | Decoration, counts, status |
+| **Accent (the one brand color: green)** | `--acc` | The main button on a screen, links, the selected tab, focus rings | Decoration, counts, status |
 | Done / OK | `--ok`, `--okbg` | Checked-off items, "all good" | Neutral counts ("6 tasks") |
 | Needs attention soon | `--due`, `--dubg` | Due within this shift, running low soon | Things that are simply "today" with no time pressure |
 | Act now | `--bad`, `--badbg`, `--badfg` | Overdue, out of stock, errors, Emergency | Anything that can wait |
@@ -35,9 +35,10 @@ a color anywhere else. Every token has a dark and a light value.
 
 Rules:
 
-1. **One accent color.** Decision (pending, see below): the accent becomes the **green of the logo's check mark**.
-   Today the app uses blue for buttons and green for "done", and the same "Add task" button is blue on the board
-   and green in the pop-up.
+1. **One accent color: the green of the logo's check mark** (Zach's decision, Dec 2026). Buttons, links, the
+   selected tab and focus rings use it. Blue is not used. Done items stay distinct from buttons: they keep the
+   check mark and strikethrough and use the softer `--okbg` fill, while buttons are solid green. Until the design
+   pass, `--acc` is still blue in the code; the pass points it at the green.
 2. **Color is never the only signal.** Every colored state also has an icon or a word (overdue has the red stripe
    *and* the word "Overdue").
 3. **Neutral things are gray.** Counts, schedules ("Every 3 days"), "One-time" and "Due today" on an anytime task
@@ -47,12 +48,6 @@ Rules:
    them off the page.
 6. Contrast: body text at least 4.5:1 against its background in both themes. Never gray text on a colored
    background.
-
-> **Decision for Zach: green or blue as the one accent?** Recommended: **green**. It matches the logo, and "tap to
-> do it" and "done" become the same color story. The risk is that a green button and a green done item look
-> alike, so done items keep their check mark and strikethrough and use the softer `--okbg` fill, while buttons are
-> solid. The alternative is Apple's default blue for buttons, with green kept for done only. Either is fine. What
-> isn't fine is both colors on buttons, which is how it is now.
 
 ## 2. Type
 
