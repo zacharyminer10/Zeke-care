@@ -269,7 +269,9 @@ nav button,nav button.on,.pill,.tag,.sec,.who button.on,.rs button.on,.tchip,.up
 .tdot{width:7px;height:7px;border-radius:50%;background:var(--line)}
 .tdot.on{background:var(--acc)}
 /* 1.28: coach-mark tour: the page stays visible, a spotlight frames the real button, the tip sits beside it */
-#tour.cm{background:transparent;padding:0}
+#tour.cm{background:transparent;padding:0;pointer-events:none}
+#tour .cmc{pointer-events:auto}
+[data-tour] .toast{z-index:200}
 #tour.cm.show{display:block}
 .cmh{position:fixed;left:0;top:0;width:0;height:0;border-radius:12px;box-shadow:0 0 0 200vmax var(--scrim);outline:2px solid var(--acc);outline-offset:2px;pointer-events:none;opacity:0;transition:transform .25s ease-out,width .25s ease-out,height .25s ease-out,opacity .2s ease-out}
 .cmh.on{opacity:1}
@@ -835,7 +837,7 @@ function notesFor(who){return(S.notes||[]).filter(function(n){return !n.read&&wh
 function noteWhen(ts){var d=new Date(ts),t=new Date(),y=new Date(t.getTime()-864e5);return(d.toDateString()===t.toDateString()?'today':d.toDateString()===y.toDateString()?'yesterday':d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}))+' at '+fmt(d)}
 function noteHtml(n,list){return'<div class="ntm"><p class="ntw"><b>'+esc(n.from)+'</b> → '+(n.to?esc(n.to):'next person')+' · '+noteWhen(n.ts)+'</p><p class="ntx">'+esc(n.text).replace(/\n/g,'<br>')+'</p>'+
   (list?'<p class="ntw" style="margin:6px 0 0">'+(n.read?'Read by '+esc(n.read.who)+' '+noteWhen(n.read.ts):'Not read yet')+(can('owner')?' · <button class="crlink" data-ntd="'+n.id+'" style="color:var(--bad);min-height:0;padding:0">Delete</button>':'')+'</p>':'')+'</div>'}
-function notesShow(cb){var a=notesFor(S.who);if(!a.length||$('nt').classList.contains('show')){if(cb)cb();return}NCB=cb||null;NSHOW=a.map(function(n){return n.id});
+function notesShow(cb){if(TOUR){TOUR.notes=1;return}var a=notesFor(S.who);if(!a.length||$('nt').classList.contains('show')){if(cb)cb();return}NCB=cb||null;NSHOW=a.map(function(n){return n.id});
   $('ntt').textContent=a.length===1?'Note from '+a[0].from:a.length+' notes for you';$('ntb').innerHTML=a.map(function(n){return noteHtml(n)}).join('');
   $('ntf').innerHTML='<button id="ntok" class="tpok">Got it</button>'+(a.length===1?'<button data-ntr="'+esc(a[0].from)+'">Reply</button>':'');$('nt').classList.add('show')}
 function notesRead(){var by={};(S.notes||[]).forEach(function(n){if(NSHOW.indexOf(n.id)>-1&&!n.read){n.read={who:S.who,ts:Date.now()};by[n.from]=1}});Object.keys(by).forEach(function(f){lg('Read note','from '+f)});NSHOW=[];save()}
@@ -1038,7 +1040,7 @@ function settleCard(x,q){var el=document.querySelector('main .panel [data-cc="'+
   var pg=el.querySelector('.cpg');if(pg){var n=el.querySelectorAll('.cci .task').length;if(n)pg.textContent=n+'/'+n}
   SETTLE.t=setTimeout(function(){el.classList.add('leaving');SETTLE.t=setTimeout(function(){SETTLE.until=0;render();popEl('[data-cc="'+x+'"]')},280)},900)}
 function today(){
-  var cur=nowP(),h=safariNote('board')+(S.setup&&can('owner')?setupCard(false):'')+bkBanner()+apptBanner();var lowi=S.stock.filter(function(i){return isLow(i)});if(!supOn())lowi=[];var lown=lowi.filter(function(i){return !onOrder(i.id)});
+  var cur=nowP(),h=PRAC?'<div class="vb" style="background:var(--panel2);color:var(--tx);border:1px solid var(--acc)"><span><b>Practice board</b> · made-up tasks for the tour. Nothing here is saved.</span></div>':safariNote('board')+(S.setup&&can('owner')?setupCard(false):'')+bkBanner()+apptBanner();var lowi=S.stock.filter(function(i){return isLow(i)});if(!supOn())lowi=[];var lown=lowi.filter(function(i){return !onOrder(i.id)});
   var lowb=lowi.length?'<button class="lowchip'+(lown.length?'':' calm')+'" data-t="stock" title="'+esc(lowi.map(function(i){return i.name}).join(', '))+'">'+ICO.warn+'<span>'+(lown.length?lown.length+' suppl'+(lown.length===1?'y':'ies')+' low: '+lown.map(function(i){return esc(i.name)}).join(', '):lowi.length+' low, all on order')+'</span></button>':'';
   var ps=curPeriods(),ci=0;ps.forEach(function(q,i){if(q.id===cur.id)ci=i});
   if(S.viewP&&(S.viewFrom!==cur.id||!ps.some(function(q){return q.id===S.viewP})))S.viewP=null;
@@ -1605,8 +1607,8 @@ document.addEventListener('click',function(e){
     if(b.id==='nano'){answerNA(false);return}
     if(b.id==='abt'){$('st').classList.remove('show');openAbout();return}}
   if(b.id==='frrs'){$('rsf').value='';$('rsf').click();return}
-  if(b.id==='tournext'){if(TOUR.i<TOUR.c.length-1){TOUR.i++;drawTour()}else endTour();return}
-  if(b.id==='tourback'){if(TOUR.i>0){TOUR.i--;drawTour()}return}
+  if(b.id==='tournext'){tourStep(1);return}
+  if(b.id==='tourback'){tourStep(-1);return}
   if(b.id==='tourskip'){endTour();return}
   if(b.id==='tourre'){$('st').classList.remove('show');openTour();return}
   if(b.id==='tipok'){tipHide();return}
@@ -1819,7 +1821,7 @@ if(ED.store)window.EZStore=window.EZStore||{trialStart:0,unlocked:false};
 function anyOpen(){return !!document.querySelector('.modal.show')}
 function storeHooks(){
   // ask for alerts the first time a task has a set time, once
-  if(!S.notifAsked&&S.people.length&&S.tasks.some(function(t){return t.at&&t.at.length})&&!anyOpen())setTimeout(function(){if(!S.notifAsked&&!anyOpen())$('na').classList.add('show')},700);
+  if(!PRAC&&!S.notifAsked&&S.people.length&&S.tasks.some(function(t){return t.at&&t.at.length})&&!anyOpen())setTimeout(function(){if(!S.notifAsked&&!anyOpen())$('na').classList.add('show')},700);
   // quiet trial status during the 7-day trial
   var el=$('trl'),st=window.EZStore;if(!el)return;
   if(!st.trialStart||st.unlocked){el.hidden=true;return}
@@ -2226,11 +2228,12 @@ function saveFR(){var n=$('frn').value.trim(),pc=$('frp').value.trim(),hv=$('frh
   S.people=[{name:n,pin:pc,role:'owner',hint:hv}];S.who=n;S.adminOk=true;S.last=Date.now();S.tab='menu';S.firstRun=true;$('fr').classList.remove('show');save();render();openShifts(function(){if(ED.store)openDC(function(){showKey(firstRunNext)});else showKey(maybeTour)})}
 /* ---- 1.7: welcome tour + setup checklist ---- */
 /* ---- 1.28: role-based coach-mark tour (a spotlight on the real buttons) + one-time tips per tab ---- */
-var TOUR=null;
+var TOUR=null,PRAC=null;
 function tourCards(n,role){role=role||'caregiver';
-  var now={tab:'today',el:'#main .shl',t:'Welcome, '+esc(n),b:'This is the shift happening now. The tags show how many tasks are left and whether anything is overdue. Timed tasks like feeds and meds are first, under <b>Up next</b>.'},
-  tap={tab:'today',el:'#main .task:not(.done)',t:'Tap a task when it’s done',b:'Your name and the time are saved with it. Tapped the wrong one? Tap <b>Undo</b> at the bottom of the screen. Press and hold a task to move it or give a reason, like “'+ED.sleep+'.”'},
-  how={tab:'today',el:'#main .infob',opt:1,t:'Steps and supplies',b:'When a task has a guide or uses supplies, this button shows the steps and what you’ll need.'},
+  var now={tab:'today',el:'#main .shl',t:'Welcome, '+esc(n),b:'This is a practice board, so you can try things safely. Nothing you do here is saved. At the top is the shift happening now, with how many tasks are left and whether anything is overdue.'},
+  tap={tab:'today',el:'#main .task:not(.done)',act:'tap',t:'Try it: tap a task',b:'Tap <b>Feed 120 mL</b> as if you just did it.'},
+  undo={tab:'today',el:'#toastu',act:'undo',sub:1,t:'Done, with your name and the time',b:'Tapped the wrong one? Tap <b>Undo</b> right away. Try it now. (Later, tap the task and choose <b>Undo this check-off</b>.)'},
+  how={tab:'today',el:'#main .infob',opt:1,t:'Steps and supplies',b:'When a task has a guide or uses supplies, this button shows the steps and what you’ll need. Press and hold any task to move it or give a reason, like “'+ED.sleep+'.”'},
   notes={tab:'today',el:'header .notesb',t:'Notes for the next shift',b:'Read what the last person left for you here. Before you go, leave a note with anything the next person should know.'},
   sos={el:'#sos',t:'In an emergency',b:'The red <b>Emergency</b> button is always here, with phone numbers, what to tell 911, and the plan. You can take this tour again from ⚙ Settings.'},
   c;
@@ -2240,33 +2243,58 @@ function tourCards(n,role){role=role||'caregiver';
     {tab:'today',el:'#otadd',t:'Add feeds, meds and chores',b:'<b>+ Add task</b> puts something on the board. Give it a time and it shows <b>Due now</b>, then <b>Overdue</b> if it’s missed.'},
     {tab:'today',el:'#whob',t:'Everyone signs in',b:'Each person has their own 4-digit code, so every check-off shows who did it. Tap the name here to switch people.'},
     {el:'#sos',t:'In an emergency',b:'The red <b>Emergency</b> button is always here. Fill in the numbers and the plan in Manage → Emergency info. You can take this tour again from ⚙ Settings.'}];
-  else if(role==='manager')c=[now,tap,{tab:'today',el:'#nav [data-t="menu"]',t:'You can also manage',b:'Open <b>Manage</b> to change what the owner allowed you to, like tasks, supplies or people. It stays unlocked while you’re signed in.'},notes,sos];
-  else c=[now,tap,how,notes,sos];
-  if(ED.store&&role!=='owner')c.splice(c.length-1,0,{t:'A quick note',b:'EZAide helps the team keep track of care tasks, but it’s not medical advice. Always follow the care plan and medication labels. If something here doesn’t match them, follow the care plan and let the family know.'});
+  else if(role==='manager')c=[now,tap,undo,{tab:'today',el:'#nav [data-t="menu"]',t:'You can also manage',b:'Open <b>Manage</b> to change what the owner allowed you to, like tasks, supplies or people. It stays unlocked while you’re signed in.'},notes,sos];
+  else c=[now,tap,undo,how,notes,sos];
+  /* App Store: the not-medical-advice note is the last step for helpers (the owner just accepted the disclaimer) */
+  if(ED.store&&role!=='owner')c.push({t:'A quick note',b:'EZAide helps the team keep track of care tasks, but it’s not medical advice. Always follow the care plan and medication labels. If something here doesn’t match them, follow the care plan and let the family know.'});
   return c}
 function tourRole(){var p=me();return p&&p.role||'caregiver'}
 function maybeTour(){var p=me();if(p&&!p.toured)openTour()}
-function openTour(){tipHide();var c=tourCards(S.who||'there',tourRole());if(c[0].tab&&S.tab!==c[0].tab){S.tab=c[0].tab;render()}
+/* the practice board: helpers' tours run on made-up tasks, so a tap during the tour never checks off a real feed and an
+   empty board still has something to point at. The real board is put aside untouched and nothing is saved meanwhile. */
+function pracBoard(){var pid=S.periods.map(function(p){return p.id}),d=new Date(),m=Math.ceil((d.getHours()*60+d.getMinutes()+20)/5)*5%1440,hm=('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2);
+  return{tasks:[{id:9901,name:'Feed 120 mL',periods:[],every:0,at:[hm],needs:[]},{id:9902,name:ED.ex.howto,periods:pid,every:0,guide:'gpr',needs:[{sid:9952,use:2}]},{id:9903,name:ED.ex.done,periods:pid,every:0,needs:[]},{id:9904,name:ED.ex.hold,periods:pid,every:0,needs:[]}],
+    stock:[{id:9951,name:'Wipes',qty:2,low:5},{id:9952,name:'Gauze pads',qty:20,low:5}],
+    guides:[{id:'gpr',title:ED.ex.guide,steps:'Wash your hands\nGather the supplies\nFollow the steps in the care plan',pics:[]}],
+    notes:[{id:'npr',from:'Practice',to:'',text:'Notes for the next shift show up here.',ts:Date.now()-6e5,read:null}],
+    done:{},cdone:{},cnt:{},cmv:{},cshift:{},moves:[],orders:[],cares:[],dayMode:'shifts',log:[],alerted:{},dueMode:'off',setup:false,viewP:null,viewPrev:false}}
+function pracOn(){if(PRAC)return;var b=pracBoard();PRAC={};Object.keys(S).forEach(function(k){PRAC[k]=S[k]});Object.keys(b).forEach(function(k){S[k]=b[k]})}
+function pracOff(){if(!PRAC)return;unsettle();hideUndo();var o=PRAC,w=S.who,a=S.adminOk;PRAC=null;Object.keys(S).forEach(function(k){if(!(k in o))delete S[k]});Object.keys(o).forEach(function(k){S[k]=o[k]});S.who=w;S.adminOk=a;return true}
+function tourDone(){return Object.keys(S.done||{}).length+Object.keys(S.cdone||{}).length}
+function openTour(){tipHide();var role=tourRole(),c=tourCards(S.who||'there',role);if(role!=='owner')pracOn();if(c[0].tab&&S.tab!==c[0].tab)S.tab=c[0].tab;render();
   /* leave out a step whose button isn't on this board (e.g. no task has a How-to), so "1 of 4" is right from the start */
-  c=c.filter(function(x){return!(x.opt&&x.tab===S.tab&&!cmEl(x))});TOUR={i:0,c:c};var k=$('cmc');k.classList.remove('on');$('cmh').classList.remove('on');$('tour').classList.add('show');drawTour()}
+  c=c.filter(function(x){return!(x.opt&&x.tab===S.tab&&!cmEl(x))});TOUR={i:0,c:c,dir:1};var k=$('cmc');k.classList.remove('on');$('cmh').classList.remove('on');document.documentElement.setAttribute('data-tour','');$('tour').classList.add('show');drawTour()}
 /* the element a step points at; a step whose element isn't on screen is skipped if optional, otherwise its tip sits in the middle */
 function cmEl(c){var f=function(s){var e=s&&document.querySelector(s);return e&&e.getClientRects().length?e:null};return f(c.el)||f(c.alt)}
 function drawTour(){if(!TOUR)return;var c=TOUR.c[TOUR.i];
   if(c.tab&&S.tab!==c.tab){S.tab=c.tab;render()}
+  /* the Undo step only makes sense while the Undo button is showing */
+  if(c.act==='undo'&&$('toast').hidden){var j=TOUR.i+(TOUR.dir<0?-1:1);if(j>=0&&j<TOUR.c.length){TOUR.i=j;drawTour();return}}
   if(c.opt&&!cmEl(c)){TOUR.c.splice(TOUR.i,1);if(TOUR.i>=TOUR.c.length)TOUR.i=TOUR.c.length-1;drawTour();return}
-  var n=TOUR.c.length,last=TOUR.i===n-1;
-  $('tourb').innerHTML='<p class="note" style="margin:0 0 4px">'+(TOUR.i+1)+' of '+n+'</p><h2>'+c.t+'</h2><p style="margin:0 0 12px;line-height:1.45">'+c.b+'</p>';
-  $('tourd').innerHTML=TOUR.c.map(function(_,j){return'<span class="tdot'+(j===TOUR.i?' on':'')+'"></span>'}).join('');
+  var main=TOUR.c.filter(function(x){return!x.sub}),n=main.length,at=TOUR.c.slice(0,TOUR.i+1).filter(function(x){return!x.sub}).length,last=TOUR.i===TOUR.c.length-1;
+  $('tourb').innerHTML='<p class="note" style="margin:0 0 4px">'+at+' of '+n+'</p><h2>'+c.t+'</h2><p style="margin:0 0 12px;line-height:1.45">'+c.b+'</p>';
+  $('tourd').innerHTML=main.map(function(_,j){return'<span class="tdot'+(j===at-1?' on':'')+'"></span>'}).join('');
   $('tourback').hidden=TOUR.i===0;$('tourskip').hidden=last;$('tournext').textContent=last?'Got it':'Next';
   var e=cmEl(c);if(e){var r=e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)e.scrollIntoView({block:'center'})}
+  /* a "try it" step lets taps through to the spotlighted element only */
+  if(c.act){$('main').removeAttribute('inert');TOUR.n0=tourDone();if(c.act==='undo')clearTimeout(UNDO.t);clearTimeout(TOUR.pt);TOUR.pt=setTimeout(tourPoll,250)}else $('main').setAttribute('inert','');
   var k=$('cmc');k.classList.remove('on');cmPlace();void k.offsetWidth;k.classList.add('on');$('cmh').classList.add('on')}
+function tourStep(d){if(!TOUR)return;TOUR.dir=d;var j=TOUR.i+d;if(j<0)return;if(j>=TOUR.c.length){endTour();return}TOUR.i=j;drawTour()}
+/* watches a "try it" step: a check-off moves on to Undo, an undo moves on to the next step */
+function tourPoll(){if(!TOUR)return;var c=TOUR.c[TOUR.i];if(!c.act)return;var n=tourDone();
+  if(c.act==='tap'&&n>TOUR.n0){setTimeout(function(){if(TOUR&&TOUR.c[TOUR.i]===c)tourStep(1)},350);return}
+  if(c.act==='undo'){clearTimeout(UNDO.t);if(n<TOUR.n0||$('toast').hidden){setTimeout(function(){if(TOUR&&TOUR.c[TOUR.i]===c){unsettle();render();tourStep(1)}},300);return}}
+  cmPlace();TOUR.pt=setTimeout(tourPoll,250)}
+['click','pointerdown','contextmenu'].forEach(function(ev){document.addEventListener(ev,function(e){if(!TOUR)return;var t=e.target;if(!t||!t.closest||t.closest('#cmc'))return;
+  var c=TOUR.c[TOUR.i],el=c.act&&cmEl(c);if(el&&(el.contains(t)||(c.act==='undo'&&t.closest('#toast'))))return;e.preventDefault();e.stopPropagation()},true)});
 /* moves the spotlight over the element and puts the tip below it (or above, if there's no room) */
 function cmPlace(){if(!TOUR)return;var e=cmEl(TOUR.c[TOUR.i]),h=$('cmh'),k=$('cmc'),W=innerWidth,H=innerHeight,kw=k.offsetWidth,kh=k.offsetHeight,x,y,g=12;
   if(e){var r=e.getBoundingClientRect(),p=6;h.classList.remove('none');h.style.width=Math.round(r.width+2*p)+'px';h.style.height=Math.round(r.height+2*p)+'px';h.style.transform='translate('+Math.round(r.left-p)+'px,'+Math.round(r.top-p)+'px)';
     y=r.bottom+p+g;if(y+kh>H-g)y=r.top-p-g-kh;if(y<g)y=Math.max(g,H-kh-g);x=Math.max(g,Math.min(W-kw-g,r.left+r.width/2-kw/2))}
   else{h.classList.add('none');h.style.width=h.style.height='0px';h.style.transform='translate('+Math.round(W/2)+'px,'+Math.round(H/2)+'px)';x=Math.max(g,(W-kw)/2);y=Math.max(g,(H-kh)/2)}
   k.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)'}
-function endTour(){if(!TOUR)return;setTimeout(shiftAsk,250);var p=me();if(p){p.toured=true;if(!p.tips||typeof p.tips!=='object')p.tips={}}$('tour').classList.remove('show');TOUR=null;save();if(S.firstRun&&S.adminOk&&!S.tasks.length)openFT();else render()}
+function endTour(){if(!TOUR)return;clearTimeout(TOUR.pt);var pr=pracOff(),nl=TOUR.notes;setTimeout(function(){if(nl)notesShow(shiftAsk);else shiftAsk()},250);var p=me();if(p){p.toured=true;if(!p.tips||typeof p.tips!=='object')p.tips={}}
+  document.documentElement.removeAttribute('data-tour');$('tour').classList.remove('show');TOUR=null;save();if(S.firstRun&&S.adminOk&&!S.tasks.length)openFT();else{if(pr)S.tab='today';render();if(pr)showHint('That was practice. This is your real board.')}}
 window.addEventListener('resize',function(){cmPlace();if(TIPK)tipPlace()});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&TOUR&&topModal()===$('tour'))endTour()});
 /* one-time tips: the first time each person who took the tour opens a tab, a small note points at it (p.tips remembers which) */
@@ -2646,7 +2674,7 @@ function wipeAll(){WIPED=true;var left=2,fin=function(){if(--left===0)location.r
   try{localStorage.removeItem(KEY)}catch(e){}
   try{if(LDB)LDB.close()}catch(e){}try{if(MDB)MDB.close()}catch(e){}
   [KEY+'-log',KEY+'-media'].forEach(function(n){var once=false,f=function(){if(!once){once=true;fin()}};try{var rq=indexedDB.deleteDatabase(n);rq.onsuccess=f;rq.onerror=f;rq.onblocked=f;setTimeout(f,3000)}catch(e){f()}})}
-function save(){if(WIPED)return;ldbFlush();try{localStorage.setItem(KEY,JSON.stringify(snap()));lastSave=new Date();saved=true}catch(e){saved=false}}
+function save(){if(WIPED||PRAC)return;ldbFlush();try{localStorage.setItem(KEY,JSON.stringify(snap()));lastSave=new Date();saved=true}catch(e){saved=false}}
 function load(){try{var r=localStorage.getItem(KEY);if(!r)return false;return applySnap(JSON.parse(r))}catch(e){return false}}
 var loaded=load();if(!S.since)S.since=Date.now();
 if(!loaded){blankState()}
