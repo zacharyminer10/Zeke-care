@@ -44,6 +44,7 @@ There is **one** `index.html` / `sw.js`. Built from it:
 
 ## Files
 
+- `DESIGN.md`: the design rules (color, type, spacing, touch, states, motion) and the known gaps. **Read it before any change to how a screen looks or behaves.**
 - `index.html`: the whole app (HTML + CSS + ES5 JavaScript) in one large file with long lines. It is the family version as-is.
 - `sw.js`: service worker. Bumping `VERSION` is what makes installed iPads see an update.
 - `manifest.webmanifest`, `icon-180.png`, `icon-192.png`, `icon-512.png` (shared by both versions).
