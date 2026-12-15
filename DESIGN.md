@@ -90,7 +90,7 @@ System font only (`-apple-system`, i.e. San Francisco on the iPad). No web fonts
 
 Each kind of control has exactly one look. Reuse the existing class; don't invent a variant.
 
-- **Buttons.** *Primary*: solid accent, **at most one per screen or pop-up**. *Secondary*: gray fill (`--panel2`).
+- **Buttons.** *Primary*: solid accent, **at most one per screen, pop-up or section**. The "add something" buttons (+ Add task, + New supply, + New guide, + New idea) are primary. *Secondary*: gray fill (`--panel2`).
   *Destructive*: red text on gray, never solid red (except the Emergency button). *Text link*: accent text, no box.
 - **"Selected" has one look**, for segmented controls (Dark/Light, A–Z/Count, Chime/Banner/Off) and choice chips
   (days of the week, shifts) alike: a light green fill, a green ring and bold text. Unselected is plain. The fill,

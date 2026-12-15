@@ -2299,7 +2299,7 @@ function library(){var gs=S.guides.slice().sort(function(a,b){return a.title.loc
   var h='<div class="col"><div class="ch"><b>How-to library</b><small>Instructions anyone on shift can open</small></div>';
   if(!gs.length)h+='<p class="note">No guides yet. '+(can('guides')?'Tap New guide to write the first one.':'An owner or manager can add guides.')+'</p>';
   else h+='<div class="tiles">'+gs.map(function(g){var ts=S.tasks.filter(function(t){return t.guide===g.id}),n=stepsOf(g).length;return'<div class="trow"><button class="task" data-gv="'+g.id+'"><span class="nm">'+esc(g.title)+'<span class="meta">'+n+' step'+(n===1?'':'s')+(ts.length?' · For: '+ts.map(function(t){return esc(t.name)}).join(', '):' · Not linked to a task')+(medMeta(g)?' · '+medMeta(g):'')+'</span></span></button></div>'}).join('')+'</div>';
-  h+=can('guides')?'<div class="row" style="border:0;padding-bottom:0"><button id="gnew">+ New guide</button></div>':'<div class="row" style="border:0;padding-bottom:0"><span class="note" style="margin:0;flex:1;min-width:200px">Anyone can read guides. Adding or changing them needs the “Write guides” permission.</span><button data-unlock="library">Unlock to edit</button></div>';
+  h+=can('guides')?'<div class="row" style="border:0;padding-bottom:0"><button id="gnew" class="addbtn">+ New guide</button></div>':'<div class="row" style="border:0;padding-bottom:0"><span class="note" style="margin:0;flex:1;min-width:200px">Anyone can read guides. Adding or changing them needs the “Write guides” permission.</span><button data-unlock="library">Unlock to edit</button></div>';
   return h+'</div>'+ideasCol()}
 /* ---- activity ideas (How-to tab): PT / OT / speech / play things to do when there's time. "Did this" logs it; never missed ---- */
 var IK=[['pt','PT · movement'],['ot','OT · hands and senses'],['speech','Speech and language'],['play','Play']],IKN={pt:'PT',ot:'OT',speech:'Speech',play:'Play'};
@@ -2310,7 +2310,7 @@ function ideaTile(i){var mn=Math.max(0,parseInt(i.m,10)||0);return'<div class="t
 function ideasCol(){var ed=can('guides'),a=S.ideas||[],h='<div class="col" id="ideas" style="margin-top:14px"><div class="ch"><b>Activity ideas</b><small>'+esc(ED.ideaNote)+'</small></div>';
   if(!a.length)h+='<p class="note">No ideas yet. '+(ed?'Tap New idea to add one, for example something from the PT’s or speech therapist’s home program.':'An owner or manager can add them.')+'</p>';
   IK.forEach(function(k){var b=a.filter(function(i){return i.k===k[0]});if(b.length)h+='<p class="sec">'+k[1]+'<span class="sc">'+b.length+'</span></p><div class="tiles">'+b.map(ideaTile).join('')+'</div>'});
-  if(ed)h+='<div class="row" style="border:0;padding-bottom:0"><button id="inew">+ New idea</button></div>';return h+'</div>'}
+  if(ed)h+='<div class="row" style="border:0;padding-bottom:0"><button id="inew" class="addbtn">+ New idea</button></div>';return h+'</div>'}
 function ideaSheet(i){var st=(i.s||'').split('\n').map(function(x){return x.trim()}).filter(Boolean);
   showSheet(i.t,'<p class="note" style="margin-top:0">'+(IKN[i.k]||'')+((parseInt(i.m,10)||0)>0?' · about '+(parseInt(i.m,10)||0)+' min':'')+'</p>'+(st.length?'<ol style="margin:0 0 8px;padding-left:22px;font-size:17px;line-height:1.5">'+st.map(function(x){return'<li>'+esc(x)+'</li>'}).join('')+'</ol>':'')+medView(i)+(i.last?'<p class="note">Last done '+ideaWhen(i.last)+' by '+esc(i.last.who)+'.</p>':''),
     '<button data-idid="'+i.id+'" class="tpok">Did this</button>'+(can('guides')?'<button data-ied="'+i.id+'">Edit</button>':''))}
