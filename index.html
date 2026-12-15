@@ -2238,7 +2238,9 @@ function tourCards(n,role){role=role||'caregiver';
   sos={el:'#sos',t:'In an emergency',b:'The red <b>Emergency</b> button is always here, with phone numbers, what to tell 911, and the plan. You can take this tour again from ⚙ Settings.'},
   c;
   if(role==='owner')c=[
-    {tab:'menu',el:'#setupc .ch',alt:'#nav [data-t="menu"]',t:'Welcome, '+esc(n),b:'You’re the owner, so you set up the board. This checklist walks you through it: people, tasks, emergency info and a backup. Go at your own pace.'},
+    {tab:'today',el:'#main .task:not(.done)',act:'tap',prac:1,t:'Welcome, '+esc(n),b:'Let’s start with what you’ll do most. This is a practice board, so nothing here is saved. Tap <b>Feed 120 mL</b> as if you just did it.'},
+    {tab:'today',el:'#toastu',act:'undo',sub:1,prac:1,t:'Done, with your name and the time',b:'Tapped the wrong one? Tap <b>Undo</b> right away. Try it now. (Later, tap the task and choose <b>Undo this check-off</b>.)'},
+    {tab:'menu',el:'#setupc .ch',alt:'#nav [data-t="menu"]',t:'Now your real board',b:'You’re the owner, so you set up the board. This checklist walks you through it: people, tasks, emergency info and a backup. Go at your own pace.'},
     {tab:'menu',el:'#nav [data-t="menu"]',t:'Manage is where you run the board',b:'Tasks, shifts, people and their roles, emergency info and backups all live here. Caregivers see it locked.'},
     {tab:'today',el:'#otadd',t:'Add feeds, meds and chores',b:'<b>+ Add task</b> puts something on the board. Give it a time and it shows <b>Due now</b>, then <b>Overdue</b> if it’s missed.'},
     {tab:'today',el:'#whob',t:'Everyone signs in',b:'Each person has their own 4-digit code, so every check-off shows who did it. Tap the name here to switch people.'},
@@ -2247,6 +2249,8 @@ function tourCards(n,role){role=role||'caregiver';
   else c=[now,tap,undo,how,notes,sos];
   /* App Store: the not-medical-advice note is the last step for helpers (the owner just accepted the disclaimer) */
   if(ED.store&&role!=='owner')c.push({t:'A quick note',b:'EZAide helps the team keep track of care tasks, but it’s not medical advice. Always follow the care plan and medication labels. If something here doesn’t match them, follow the care plan and let the family know.'});
+  /* helpers' whole tour is on the practice board; the owner practices a check-off, then the tour moves to the real board */
+  if(role!=='owner')c.forEach(function(x){x.prac=1});
   return c}
 function tourRole(){var p=me();return p&&p.role||'caregiver'}
 function maybeTour(){var p=me();if(p&&!p.toured)openTour()}
@@ -2261,13 +2265,14 @@ function pracBoard(){var pid=S.periods.map(function(p){return p.id}),d=new Date(
 function pracOn(){if(PRAC)return;var b=pracBoard();PRAC={};Object.keys(S).forEach(function(k){PRAC[k]=S[k]});Object.keys(b).forEach(function(k){S[k]=b[k]})}
 function pracOff(){if(!PRAC)return;unsettle();hideUndo();var o=PRAC,w=S.who,a=S.adminOk;PRAC=null;Object.keys(S).forEach(function(k){if(!(k in o))delete S[k]});Object.keys(o).forEach(function(k){S[k]=o[k]});S.who=w;S.adminOk=a;return true}
 function tourDone(){return Object.keys(S.done||{}).length+Object.keys(S.cdone||{}).length}
-function openTour(){tipHide();var role=tourRole(),c=tourCards(S.who||'there',role);if(role!=='owner')pracOn();if(c[0].tab&&S.tab!==c[0].tab)S.tab=c[0].tab;render();
+function openTour(){tipHide();var role=tourRole(),c=tourCards(S.who||'there',role);if(c[0].prac)pracOn();if(c[0].tab&&S.tab!==c[0].tab)S.tab=c[0].tab;render();
   /* leave out a step whose button isn't on this board (e.g. no task has a How-to), so "1 of 4" is right from the start */
   c=c.filter(function(x){return!(x.opt&&x.tab===S.tab&&!cmEl(x))});TOUR={i:0,c:c,dir:1};var k=$('cmc');k.classList.remove('on');$('cmh').classList.remove('on');document.documentElement.setAttribute('data-tour','');$('tour').classList.add('show');drawTour()}
 /* the element a step points at; a step whose element isn't on screen is skipped if optional, otherwise its tip sits in the middle */
 function cmEl(c){var f=function(s){var e=s&&document.querySelector(s);return e&&e.getClientRects().length?e:null};return f(c.el)||f(c.alt)}
-function drawTour(){if(!TOUR)return;var c=TOUR.c[TOUR.i];
-  if(c.tab&&S.tab!==c.tab){S.tab=c.tab;render()}
+function drawTour(){if(!TOUR)return;var c=TOUR.c[TOUR.i],sw=false;
+  if(c.prac&&!PRAC){pracOn();sw=true}else if(!c.prac&&PRAC){pracOff();sw=true}
+  if(c.tab&&S.tab!==c.tab){S.tab=c.tab;sw=true}if(sw)render();
   /* the Undo step only makes sense while the Undo button is showing */
   if(c.act==='undo'&&$('toast').hidden){var j=TOUR.i+(TOUR.dir<0?-1:1);if(j>=0&&j<TOUR.c.length){TOUR.i=j;drawTour();return}}
   if(c.opt&&!cmEl(c)){TOUR.c.splice(TOUR.i,1);if(TOUR.i>=TOUR.c.length)TOUR.i=TOUR.c.length-1;drawTour();return}
@@ -2277,11 +2282,11 @@ function drawTour(){if(!TOUR)return;var c=TOUR.c[TOUR.i];
   $('tourback').hidden=TOUR.i===0;$('tourskip').hidden=last;$('tournext').textContent=last?'Got it':'Next';
   var e=cmEl(c);if(e){var r=e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)e.scrollIntoView({block:'center'})}
   /* a "try it" step lets taps through to the spotlighted element only */
-  if(c.act){$('main').removeAttribute('inert');TOUR.n0=tourDone();if(c.act==='undo')clearTimeout(UNDO.t);clearTimeout(TOUR.pt);TOUR.pt=setTimeout(tourPoll,250)}else $('main').setAttribute('inert','');
+  if(c.act){$('main').removeAttribute('inert');TOUR.n0=tourDone();if(c.act==='undo')clearTimeout(UNDO.t);clearTimeout(TOUR.pt);TOUR.pt=setTimeout(tourPoll,250);setTimeout(function(){if(TOUR&&TOUR.c[TOUR.i]===c)$('main').removeAttribute('inert')},0)}else $('main').setAttribute('inert','');
   var k=$('cmc');k.classList.remove('on');cmPlace();void k.offsetWidth;k.classList.add('on');$('cmh').classList.add('on')}
 function tourStep(d){if(!TOUR)return;TOUR.dir=d;var j=TOUR.i+d;if(j<0)return;if(j>=TOUR.c.length){endTour();return}TOUR.i=j;drawTour()}
 /* watches a "try it" step: a check-off moves on to Undo, an undo moves on to the next step */
-function tourPoll(){if(!TOUR)return;var c=TOUR.c[TOUR.i];if(!c.act)return;var n=tourDone();
+function tourPoll(){if(!TOUR)return;var c=TOUR.c[TOUR.i];if(!c.act)return;$('main').removeAttribute('inert');var n=tourDone();
   if(c.act==='tap'&&n>TOUR.n0){setTimeout(function(){if(TOUR&&TOUR.c[TOUR.i]===c)tourStep(1)},350);return}
   if(c.act==='undo'){clearTimeout(UNDO.t);if(n<TOUR.n0||$('toast').hidden){setTimeout(function(){if(TOUR&&TOUR.c[TOUR.i]===c){unsettle();render();tourStep(1)}},300);return}}
   cmPlace();TOUR.pt=setTimeout(tourPoll,250)}
