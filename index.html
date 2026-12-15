@@ -665,7 +665,11 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 #modal .sthead{margin-bottom:10px}
 /* One "selected" look for segmented controls and choice chips: green tint and a green ring */
 .seg button.on,.ndue button.on,.dwk button.on,.dwq button.on,.shsw button.on,.tychips button.on,.tcl button.on,.rs button.on,.who button.on{background:color-mix(in srgb,var(--acc) 20%,var(--panel));color:var(--tx);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:600}
-.seg button.on+button{border-left-color:var(--acc)}
+/* Segmented controls: a track with rounded segments, so the selected one's ring is never cut off at the corners */
+.seg{padding:3px;gap:3px;background:var(--panel2);border-radius:12px;overflow:visible}
+.seg button{border-radius:9px;background:transparent}
+.seg button+button{border-left:0}
+#st .seg{padding:2px}
 /* Shift choices are chips, not native checkboxes (the box stays for VoiceOver and keyboards) */
 .rs label.chk{position:relative;min-height:44px;padding:8px 16px;cursor:pointer}
 .rs label.chk input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
