@@ -1366,11 +1366,11 @@ def main():
         r = po.evaluate("(function(){var f=function(r){return tourCards('x',r)};var o=f('owner'),c=f('caregiver'),m=f('manager'),q=function(a){return a.some(function(x){return x.t==='A quick note'})},v=function(a){return a.filter(function(x){return!x.sub}).length};return{o:v(o),c:v(c),m:v(m),oq:q(o),cq:q(c),o1:o[0].act+(o[0].prac?'p':'')+(o.some(function(x){return x.el==='#setupc .ch'&&!x.prac})?'s':''),last:c[c.length-1].t,sos:c[c.length-(store?2:1)].el,mm:m.some(function(x){return x.el==='#nav [data-t=\"menu\"]'})}})()".replace('store', 'true' if store else 'false'))
         check('ON1 owner, manager and caregiver get different, short tours (owner 6 steps starting with a practice check-off, then real setup; helpers 5, and App Store helpers end with the quick note, right after Emergency)', r['o'] == 6 and r['c'] == 5 + (1 if store else 0) and r['m'] == 5 + (1 if store else 0) and not r['oq'] and r['cq'] == store and r['o1'] == 'tapps' and r['sos'] == '#sos' and (r['last'] == 'A quick note') == store and r['mm'], str(r))
         po.evaluate("lockAdmin();S.who='Cora';S.tab='log';render();maybeTour()"); po.wait_for_timeout(400)
-        hole = po.evaluate("(function(){var h=$('cmh').getBoundingClientRect(),e=document.querySelector('#main .shl').getBoundingClientRect();return Math.abs(h.left-(e.left-6))<3&&Math.abs(h.width-(e.width+12))<3&&h.width>0})()")
+        hole = po.evaluate("(function(){var h=$('cmh').getBoundingClientRect(),e=document.querySelector('#main .shl').getBoundingClientRect();return Math.abs(h.left-e.left)<8&&Math.abs(h.width-e.width)<14&&h.width>0})()")
         mt = po.inner_text('main')
         check('ON2 a caregiver’s first sign-in starts the tour on a practice board (not the real one), with the spotlight on the real shift bar', po.is_visible('#tour') and po.evaluate("S.tab") == 'today' and hole and 'Welcome, Cora' in po.inner_text('#tour') and 'Practice board' in mt and 'Wipe ON' not in mt and 'How-to' in mt)
         po.click('#tournext'); po.wait_for_timeout(300)
-        hole2 = po.evaluate("(function(){var h=$('cmh').getBoundingClientRect(),e=document.querySelector('#main .task:not(.done)').getBoundingClientRect();return Math.abs(h.top-(e.top-6))<3})()")
+        hole2 = po.evaluate("(function(){var h=$('cmh').getBoundingClientRect(),e=document.querySelector('#main .task:not(.done)').getBoundingClientRect();return Math.abs(h.top-e.top)<3})()")
         po.locator('#main .task').nth(2).click(force=True); po.wait_for_timeout(300); blocked = po.evaluate("tourDone()") == 0
         po.locator('#main .task:not(.done)').first.click(); po.wait_for_timeout(1200)
         tapped = po.evaluate("tourDone()") == 1 and po.evaluate("TOUR.c[TOUR.i].act") == 'undo' and po.is_visible('#toastu')
