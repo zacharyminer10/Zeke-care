@@ -677,6 +677,10 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 .rs label.chk{color:var(--tx)}
 /* Status in sentence case ("In 2 hr", not "IN 2 HR") */
 .tag.stk small::first-letter{text-transform:uppercase}
+/* Leave a note: a plain (secondary) button beside the green Add task */
+.notebtn{display:flex;align-items:center;gap:6px;min-height:44px}
+.notebtn svg{color:var(--mut);flex:none}
+@media (min-width:1000px){.shbar{flex-wrap:nowrap}.shbar .shl{flex:none}.shbar .shr{flex:1 1 auto;flex-wrap:nowrap;justify-content:flex-end}.shr .notebtn,.shr .addbtn{flex:none}.shr .lowchip{flex:0 1 auto;min-width:120px;max-width:340px}}
 /* Nothing under 12px */
 .wki small,.wkh small,.wkm{font-size:12px}
 /* Header: date beside the title when there is room */
@@ -1028,7 +1032,7 @@ function today(){
   var info='';
   if(S.viewPrev){var pm=prevModel(),pst=pm.missed.length;info='<span>'+dlabel(S.prevDay.key)+' · '+fmtT(yp.start)+' to '+fmtT(yp.end)+'</span>'+(pst?'<span class="tag bad">'+pst+' missed</span>':'<span class="tag ok">All done</span>')}
   else{var st=stats(view);info='<span>'+(view.p.start===view.p.end?'All day':fmtT(view.p.start)+' to '+fmtT(view.p.end))+(caresOn()&&view.isNow&&careNext()?' · next cares '+fmtT(careNext()):'')+(view.p.early?' · started by '+esc(view.p.early.who):'')+'</span>'+(st.open===0?'<span class="tag ok">All done</span>':'<span class="tag up">'+st.open+' left</span>'+(st.over?'<span class="tag bad">'+st.over+' overdue</span>':''))+(view.isNow&&!inP(cur,mn)?'<span class="tag up">'+(offMin(mn)<offMin(mins(cur.start))?'Starts at '+fmtT(cur.start):'After hours · new day at '+fmtT(S.resetAt))+'</span>':'')}
-  h+='<div class="shbar"><div class="shl">'+sw+'<span class="shinfo">'+info+'</span></div><div class="shr">'+lowb+'<button id="otadd" class="addbtn">+ Add task</button></div></div>';
+  h+='<div class="shbar"><div class="shl">'+sw+'<span class="shinfo">'+info+'</span></div><div class="shr">'+lowb+(S.who?'<button data-wnote="1" class="notebtn">'+ICO.note+'<span>Leave a note</span></button>':'')+'<button id="otadd" class="addbtn">+ Add task</button></div></div>';
   if(!S.viewPrev&&view.isNow)h+=typLine();
   var back=function(){return'<button data-shv="cur">Back to '+esc(cur.name)+'</button>'};
   if(S.viewPrev){h+='<div class="vb"><span>Looking back at '+(night(yp)?'last night':esc(yp.name)+' on '+dlabel(S.prevDay.key))+'. Missed tasks can still be checked off; they’re logged as done late.</span>'+back()+'</div>';return addInfo(h+prevPanel())}
@@ -1055,7 +1059,7 @@ function today(){
   h+='</div>';
   var tm=S.moves.filter(function(m){return m.to==='tomorrow'});
   if(tm.length){h+='<div class="col" style="margin-top:14px"><div class="ch"><b>Pushed to tomorrow</b><small>Shows up first thing tomorrow</small></div>'+tm.map(function(m){var t=T(m.tid),fp=S.periods.filter(function(x){return x.id===m.from})[0];return t?'<div class="trow"><div class="task" style="cursor:default"><span class="nm">'+esc(t.name)+'<span class="meta">'+(fp?esc(fp.name)+' task, p':'P')+'ushed by '+esc(m.who)+' at '+m.time+(m.reason?', '+esc(m.reason.toLowerCase()):'')+'</span></span></div><button class="push" data-undo="'+m.tid+'|'+m.from+'">Bring back</button></div>':''}).join('')+'</div>'}
-  if(S.who)h+='<div class="notebar"><button data-wnote="1">✎ Leave a note for the next shift</button></div>';
+  
   var td0=bizDay(),fut=[];
   S.tasks.forEach(function(t){if(t.every>0){var lf=t.every-t.last;if((t.done&&lf>0)||(!t.done&&lf>0&&lf<=7))fut.push({t:t,k:ivDue(t),iv:true})}else if(t.once&&!t.done&&t.date>td0&&t.date<=addDays(td0,7))fut.push({t:t,k:t.date})});
   if(supOn())openOrders().forEach(function(o){if(o.expected>td0&&o.expected<=addDays(td0,7))fut.push({o:o,k:o.expected})});
