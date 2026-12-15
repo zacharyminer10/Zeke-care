@@ -268,6 +268,22 @@ nav button,nav button.on,.pill,.tag,.sec,.who button.on,.rs button.on,.tchip,.up
 .tdots{display:flex;gap:6px;justify-content:center;margin:4px 0 12px}
 .tdot{width:7px;height:7px;border-radius:50%;background:var(--line)}
 .tdot.on{background:var(--acc)}
+/* 1.28: coach-mark tour: the page stays visible, a spotlight frames the real button, the tip sits beside it */
+#tour.cm{background:transparent;padding:0}
+#tour.cm.show{display:block}
+.cmh{position:fixed;left:0;top:0;width:0;height:0;border-radius:12px;box-shadow:0 0 0 200vmax var(--scrim);outline:2px solid var(--acc);outline-offset:2px;pointer-events:none;opacity:0;transition:transform .25s ease-out,width .25s ease-out,height .25s ease-out,opacity .2s ease-out}
+.cmh.on{opacity:1}
+.cmh.none{outline-color:transparent}
+#tour .cmc{position:fixed;left:0;top:0;width:calc(100% - 24px);max-width:400px;margin:0;opacity:0;transition:transform .25s ease-out,opacity .2s ease-out}
+#tour .cmc.on{opacity:1}
+.tip{position:absolute;z-index:15;max-width:340px;width:calc(100% - 24px);background:var(--panel);border:1px solid var(--acc);border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;opacity:0;transform:translateY(-4px);transition:opacity .2s ease-out,transform .2s ease-out}
+.tip.on{opacity:1;transform:none}
+.tip[hidden]{display:none}
+.tip::before{content:'';position:absolute;top:-7px;left:calc(var(--ax,50%) - 6px);width:12px;height:12px;background:var(--panel);border-left:1px solid var(--acc);border-top:1px solid var(--acc);transform:rotate(45deg)}
+.tip{pointer-events:none}
+.tip p{margin:0;font-size:14px;line-height:1.4;flex:1}
+.tip button{flex:none;min-height:44px;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){.cmh,#tour .cmc,.tip{transition:none}}
 #tourback[hidden],#tourskip[hidden]{display:none}
 
 /* ---- Supplies ---- */
@@ -702,6 +718,7 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 <div class="upd" id="upd" hidden><span id="updt">A new version is ready.</span><button id="updgo">Update now</button></div>
 <nav id="nav"></nav>
 <main id="main"></main>
+<div class="tip" id="tip" hidden role="status"><p id="tipt"></p><button id="tipok" class="gsm">Got it</button></div>
 <div class="modal" id="st"><div class="card stc"><div class="sthead"><h2>Settings</h2><button id="stx" class="tpok">Done</button></div>
 <p class="stsec">Display</p><div class="grp">
  <div class="grow"><span>Appearance</span><div class="seg" id="stth" role="group" aria-label="Appearance"></div></div>
@@ -717,7 +734,8 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 <input type="file" id="rsf" accept=".json,application/json" style="display:none">
 <p class="note" id="stmsg" aria-live="polite"></p>
 <p class="stsec">Help</p><div class="grp">
- <button id="tourre" class="gact">Show the welcome tour</button>
+ <button id="tourre" class="gact">Show me around again</button>
+ <button id="tipre" class="gact">Show tips again</button>
  <div class="grow"><span id="stver"></span><button id="chkup" class="gsm">Check for updates</button></div>
 </div></div></div>
 <div class="modal" id="wp"><div class="card"><h2>Who’s here?</h2><p class="note">Pick your name, then enter your code.</p><p class="note" id="wpm" style="color:var(--ok)" aria-live="polite"></p><div class="pmb" id="wpl"></div><button id="wpx">Cancel</button></div></div>
@@ -732,7 +750,7 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 <div class="modal" id="emed"><div class="card" style="max-width:580px"><h2>Edit emergency info</h2><div id="emf"></div><p class="note" id="eme" style="color:var(--bad)" aria-live="polite"></p><div style="display:flex;gap:8px"><button id="emx">Cancel</button><button id="emok" class="tpok" style="font-size:18px">Save</button></div></div></div>
 <div class="modal" id="te"><div class="card" style="max-width:560px"><p class="note" id="tek" style="margin:0 0 4px" hidden>Last step</p><h2 id="tet"></h2><div id="teb"></div><p class="note" id="tem" style="color:var(--bad);margin:12px 0 0" aria-live="polite"></p><div style="display:flex;gap:8px;margin-top:18px;align-items:center"><button id="tedel" data-del="" style="color:var(--bad)">Remove task</button><button id="tecan" hidden>Cancel</button><span style="flex:1"></span><button id="tedone" data-cl="te" class="tpok" style="flex:none;font-size:16px;padding:8px 26px">Done</button><button id="teadd" class="tpok" style="flex:none;font-size:16px;padding:8px 26px" hidden>Add task</button></div></div></div>
 <div class="modal" id="qc"><div class="card" style="max-width:360px"><h2 id="qct"></h2><p class="note" style="margin-top:0">How many are on hand right now?</p><input type="number" id="qcv" inputmode="numeric" min="0" aria-label="Count on hand" style="width:100%;font-size:28px;text-align:center"><p class="note" id="qce" style="color:var(--bad)" aria-live="polite"></p><div style="display:flex;gap:8px"><button data-cl="qc">Cancel</button><button id="qcok" class="tpok" style="font-size:18px">Save count</button></div></div></div>
-<div class="modal" id="tour"><div class="card" style="max-width:460px"><div id="tourb"></div><div id="tourd" class="tdots"></div><div style="display:flex;gap:8px;align-items:center"><button id="tourskip" style="background:transparent;border-color:transparent;color:var(--mut)">Skip</button><span style="flex:1"></span><button id="tourback">Back</button><button id="tournext" class="tpok" style="flex:none;font-size:16px;padding:8px 22px">Next</button></div></div></div>
+<div class="modal cm" id="tour"><div class="cmh" id="cmh"></div><div class="card cmc" id="cmc"><div id="tourb"></div><div id="tourd" class="tdots"></div><div style="display:flex;gap:8px;align-items:center"><button id="tourskip" style="background:transparent;border-color:transparent;color:var(--mut)">Skip tour</button><span style="flex:1"></span><button id="tourback">Back</button><button id="tournext" class="tpok" style="flex:none;font-size:16px;padding:8px 22px">Next</button></div></div></div>
 <div class="modal" id="fr"><div class="card" style="max-width:460px"><h2>Welcome to EZAide</h2><div id="frsf"></div><p style="margin:0 0 14px;line-height:1.45">Let’s set up this device. You’ll be the first person on the board and its owner. You can add everyone else after.</p>
 <p class="note">Your name</p><input type="text" id="frn" maxlength="24" placeholder="Your first name" autocomplete="off" aria-label="Your name" style="width:100%">
 <p class="note">Your 4-digit sign-in code</p><input type="text" id="frp" class="pinin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Your sign-in code" style="width:100%">
@@ -1463,7 +1481,7 @@ function dataPage(){
   h+='<div class="row"><span style="flex:1;min-width:200px"><b>Backup reminder</b><span class="meta">A note on Today when the last backup is more than a month old</span></span><span class="seg" role="group" aria-label="Backup reminder">'+[['on','Monthly'],['off','Off']].map(function(o){return'<button data-bkr="'+o[0]+'" class="'+((S.bkOff?'off':'on')===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</span></div>';
   h+='<div class="row"><span style="flex:1;min-width:200px"><b>Keep the log for</b><span class="meta">Older entries are hidden, and the Log tab offers to save them to a file before removing them.</span></span><span class="seg" role="group" aria-label="Keep the log for">'+KEEPOPT.map(function(k){return'<button data-keep="'+k[0]+'" class="'+((S.keepDays||0)===k[0]?'on':'')+'">'+k[1]+'</button>'}).join('')+'</span></div>';
   return h+'<p class="note" id="dtmsg" aria-live="polite"></p></div>'}
-function render(keep){if(S.tab!=='cares'&&CR&&CR.ctx==='manage')CR=null;head();if(ED.store)storeHooks();if(keep)return;setTimeout(function(){if($('te').classList.contains('show'))drawTE();if(S.tab==='edit')applyFind();if(S.tab==='log')applyLogQ();if(S.tab==='data')storageLine()},0);var back=['edit','periods','cares','people','admin','typ','data','show'].indexOf(S.tab)>-1?'<button data-t="menu" style="margin-bottom:12px">← Manage</button>':'';$('main').innerHTML=back+(S.tab==='today'?today():S.tab==='week'?week():S.tab==='menu'?menu():S.tab==='edit'?edit2():S.tab==='stock'?stock():S.tab==='log'?logv():S.tab==='library'?library():S.tab==='periods'?periods():S.tab==='cares'?caresScreen():S.tab==='admin'?admin():S.tab==='typ'?typEdit():S.tab==='data'?dataPage():S.tab==='show'?showPage():people())}
+function render(keep){if(S.tab!=='cares'&&CR&&CR.ctx==='manage')CR=null;head();if(ED.store)storeHooks();if(keep)return;setTimeout(function(){if($('te').classList.contains('show'))drawTE();if(S.tab==='edit')applyFind();if(S.tab==='log')applyLogQ();if(S.tab==='data')storageLine();tipCheck()},0);var back=['edit','periods','cares','people','admin','typ','data','show'].indexOf(S.tab)>-1?'<button data-t="menu" style="margin-bottom:12px">← Manage</button>':'';$('main').innerHTML=back+(S.tab==='today'?today():S.tab==='week'?week():S.tab==='menu'?menu():S.tab==='edit'?edit2():S.tab==='stock'?stock():S.tab==='log'?logv():S.tab==='library'?library():S.tab==='periods'?periods():S.tab==='cares'?caresScreen():S.tab==='admin'?admin():S.tab==='typ'?typEdit():S.tab==='data'?dataPage():S.tab==='show'?showPage():people())}
 document.addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
   if(!S.who&&(b.dataset.pr||b.dataset.pv||b.dataset.k||b.dataset.i||b.dataset.o||b.dataset.po||b.dataset.ct||b.dataset.c||b.dataset.mv||b.dataset.pi||b.dataset.undo||b.dataset.undomv)){needWho();return}
@@ -1591,6 +1609,8 @@ document.addEventListener('click',function(e){
   if(b.id==='tourback'){if(TOUR.i>0){TOUR.i--;drawTour()}return}
   if(b.id==='tourskip'){endTour();return}
   if(b.id==='tourre'){$('st').classList.remove('show');openTour();return}
+  if(b.id==='tipok'){tipHide();return}
+  if(b.id==='tipre'){var tp=me();if(!tp){showHint('Sign in first, then tips will show for you.');return}tp.tips={};save();$('st').classList.remove('show');showHint('Tips will show again the first time you open each tab.');return}
   if(b.dataset.sgo){var g=b.dataset.sgo;if(g==='emer'){openEmEd();return}if(g==='bkp'){saveBackup();return}if(g==='rkey'){showKey();return}S.tab=g;render();return}
   if(b.dataset.sok){S.setupHours=true;render();return}
   if(b.dataset.shide){S.setup=false;render();if(S.tab==='today')showHint('Setup checklist hidden. Bring it back any time in Manage → What shows on Today.');return}
@@ -1816,7 +1836,7 @@ function acceptDC(){if(!$('dcck').checked)return;S.disc={by:S.who||'',at:Date.no
 if(ED.store)document.addEventListener('change',function(e){if(e.target&&e.target.id==='dcck')$('dcok').disabled=!e.target.checked});
 document.addEventListener('change',function(e){var f=e.target;if(!f||f.id!=='mefile'||!ME||!f.files||!f.files[0])return;var file=f.files[0];f.value='';
   picShrink(file,function(d){if(!ME)return;if(!d){showHint('That photo couldn’t be opened. Try another one.');return}if(ME.pics.length>=4)return;var id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);ME.nw[id]=d;ME.pics.push(id);medRedraw()})});
-function firstRunNext(){var p=S.people.filter(function(x){return x.name===S.who})[0];if(p)p.toured=true;save();if(!S.tasks.length)openFT();else render()}
+function firstRunNext(){maybeTour();if(!TOUR){save();if(!S.tasks.length)openFT();else render()}}
 function openAbout(){var P=['EZAide is a general-purpose organizational tool for families and caregivers to record and track routine care tasks. It is not a medical device and is not intended to diagnose, treat, cure, monitor, or prevent any disease or condition.',
   'Task names, times, doses, and instructions are entered by the people using the app. EZAide does not check them for accuracy. You are responsible for confirming that all information matches the instructions from your care team and the labels on medications and supplies.',
   'Reminders and “due” indicators depend on the device being on, charged, and allowed to send notifications. They may be delayed or missed. Don’t use EZAide as the only way to make sure a medication, feed, or treatment happens on time.',
@@ -1827,7 +1847,7 @@ function openAbout(){var P=['EZAide is a general-purpose organizational tool for
 /* ---- store: markup only the App Store version has (trial label, About button, sign-up note, alert + disclaimer pop-ups) ---- */
 function storeDom(){var q=function(id){return document.getElementById(id)};document.documentElement.setAttribute('data-ed','store');
   q('clock').insertAdjacentHTML('afterend','<span class="trl" id="trl" hidden></span>');
-  q('tourre').insertAdjacentHTML('afterend','<button id="abt" class="gact">About &amp; disclaimer</button>');
+  q('tipre').insertAdjacentHTML('afterend','<button id="abt" class="gact">About &amp; disclaimer</button>');
   q('frp').insertAdjacentHTML('afterend','<p class="note" style="margin-top:6px">You’ll use this to sign in each time. Everyone who uses the board gets their own.</p>');q('frh').setAttribute('aria-label','Your code hint');
   q('rc').insertAdjacentHTML('afterend','<div class="modal" id="na"><div class="card" style="max-width:440px"><h2>Want an alert when it’s due?</h2><p style="line-height:1.45;margin:0 0 14px">EZAide can send a notification at the set time, even if the app is closed. You can change which alerts you get any time in Admin settings.</p><div style="display:flex;gap:8px;align-items:center"><button id="nano" style="background:transparent;border-color:transparent;color:var(--mut)">Not now</button><span style="flex:1"></span><button id="nayes" class="tpok" style="flex:none;font-size:16px;padding:8px 20px">Turn on alerts</button></div></div></div>'+
     '<div class="modal" id="dc"><div class="card" style="max-width:520px"><h2>Before you start</h2><p style="line-height:1.45;margin:0 0 10px">EZAide is a checklist and tracking aid for caregivers. It is not a medical device and does not give medical advice, diagnose, or treat any condition.</p><ul style="margin:0 0 12px;padding-left:20px;line-height:1.45"><li>Always follow the instructions from your care team and the labels on prescriptions and supplies. If EZAide ever differs from them, they are right.</li><li>Reminders can be missed if the device is off, muted, out of battery, or notifications are turned off. Don’t rely on the app as your only reminder for medications or feeds.</li><li>Your information is stored only on this device. Back it up regularly from Manage → Backups and data.</li><li><b>In an emergency, call 911.</b></li></ul><label style="display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;cursor:pointer;line-height:1.4"><input type="checkbox" id="dcck" style="width:22px;height:22px;flex:none;margin-top:1px"><span>I understand EZAide is a tracking aid, not a substitute for medical care or professional judgment.</span></label><button id="dcok" class="tpok" style="width:100%;font-size:17px" disabled>Continue</button></div></div>')}
@@ -2205,24 +2225,62 @@ function saveFR(){var n=$('frn').value.trim(),pc=$('frp').value.trim(),hv=$('frh
   if(er){$('fre').textContent=er;return}
   S.people=[{name:n,pin:pc,role:'owner',hint:hv}];S.who=n;S.adminOk=true;S.last=Date.now();S.tab='menu';S.firstRun=true;$('fr').classList.remove('show');save();render();openShifts(function(){if(ED.store)openDC(function(){showKey(firstRunNext)});else showKey(maybeTour)})}
 /* ---- 1.7: welcome tour + setup checklist ---- */
+/* ---- 1.28: role-based coach-mark tour (a spotlight on the real buttons) + one-time tips per tab ---- */
 var TOUR=null;
-function tourCards(n){var tile=function(name,meta,tag,done,extra){return'<div class="trow" style="margin:0"><div class="task'+(done?' done':'')+'" style="cursor:default"><span class="box">'+(done?'✓':'')+'</span><span class="nm">'+name+'<span class="meta">'+meta+'</span></span>'+(tag||'')+'</div>'+(extra||'')+'</div>'};
-  var c=[
-  {t:'Welcome, '+esc(n),b:'This board keeps everyone on the same page '+ED.care+'. Here’s a one-minute look at how it works.',v:'<div class="shifts" style="position:static;padding:0;margin:0"><div class="sh on" style="min-height:0"><span class="shn">Day<span class="pill">Now</span></span><span class="shh">7 AM to 9 PM</span><span class="shb"><span class="tag up">6 left</span></span></div><div class="sh" style="min-height:0"><span class="shn">Night</span><span class="shh">9 PM to 7 AM</span><span class="shb"><span class="tag up">4 left</span></span></div></div><p class="note" style="margin:8px 0 0">The shift happening now is highlighted. Tap the other one to look ahead.</p>'},
-  {t:'Tap to check things off',b:'Tap a task when it’s done. Your name and the time are saved with it. Tapped the wrong one? Tap <b>Undo</b> at the bottom of the screen right away. Later, tap the task and choose <b>Undo this check-off</b>. Tapping a finished task never undoes it by accident.',v:tile(ED.ex.done,'You at 9:12 AM','<span class="tag ok">Done</span>',true)},
-  {t:'Hold a task to move or edit it',b:'Press and hold a task to move it later today, to the other shift, or to tomorrow. Owners and managers can also edit the task from there. You can add a reason, like “'+ED.sleep+'.”',v:tile(ED.ex.hold,'Tap when done, hold for options','')},
-  {t:'Watch the tags',b:'Feeds and meds show their time until it comes up, then <b>Due now</b>, then <b>Overdue</b> if they’re missed.',v:'<div class="rs" style="margin:0"><span class="tag ok">2 PM</span><span class="tag" style="font-weight:600">Due now</span><span class="tag bad">Overdue</span></div>'},
-  {t:'How-to and supplies',b:'A <b>How-to</b> or <b>Supplies</b> button next to a task shows the steps and what you’ll need. Count supplies in the <b>Inventory</b> tab with − and +, or tap the number to type a count.',v:tile(ED.ex.howto,'Every 3 days','<span class="tag up">Due today</span>',false,'<span class="push infob" style="display:grid;place-items:center">How-to</span>')},
-  {t:'In an emergency',b:'The red <b>Emergency</b> button at the top is always there, with phone numbers, what to tell 911, and the plan. You can replay this tour any time from ⚙ Settings.',v:'<div style="display:flex;justify-content:center"><span class="sos" style="display:inline-block;padding:8px 16px;border-radius:10px;border:1px solid var(--sosln)">Emergency</span></div>'}];
-  if(ED.store)c.splice(c.length-1,0,{t:'A quick note',b:'EZAide helps the team keep track of care tasks, but it’s not medical advice. Always follow the care plan and medication labels. If something here doesn’t match them, follow the care plan and let the family know.',v:'<p class="note" style="margin:0;text-align:center">A tracking aid, not a medical device.</p>'});
+function tourCards(n,role){role=role||'caregiver';
+  var now={tab:'today',el:'#main .shl',t:'Welcome, '+esc(n),b:'This is the shift happening now. The tags show how many tasks are left and whether anything is overdue. Timed tasks like feeds and meds are first, under <b>Up next</b>.'},
+  tap={tab:'today',el:'#main .task:not(.done)',t:'Tap a task when it’s done',b:'Your name and the time are saved with it. Tapped the wrong one? Tap <b>Undo</b> at the bottom of the screen. Press and hold a task to move it or give a reason, like “'+ED.sleep+'.”'},
+  how={tab:'today',el:'#main .infob',opt:1,t:'Steps and supplies',b:'When a task has a guide or uses supplies, this button shows the steps and what you’ll need.'},
+  notes={tab:'today',el:'header .notesb',t:'Notes for the next shift',b:'Read what the last person left for you here. Before you go, leave a note with anything the next person should know.'},
+  sos={el:'#sos',t:'In an emergency',b:'The red <b>Emergency</b> button is always here, with phone numbers, what to tell 911, and the plan. You can take this tour again from ⚙ Settings.'},
+  c;
+  if(role==='owner')c=[
+    {tab:'menu',el:'#setupc .ch',alt:'#nav [data-t="menu"]',t:'Welcome, '+esc(n),b:'You’re the owner, so you set up the board. This checklist walks you through it: people, tasks, emergency info and a backup. Go at your own pace.'},
+    {tab:'menu',el:'#nav [data-t="menu"]',t:'Manage is where you run the board',b:'Tasks, shifts, people and their roles, emergency info and backups all live here. Caregivers see it locked.'},
+    {tab:'today',el:'#otadd',t:'Add feeds, meds and chores',b:'<b>+ Add task</b> puts something on the board. Give it a time and it shows <b>Due now</b>, then <b>Overdue</b> if it’s missed.'},
+    {tab:'today',el:'#whob',t:'Everyone signs in',b:'Each person has their own 4-digit code, so every check-off shows who did it. Tap the name here to switch people.'},
+    {el:'#sos',t:'In an emergency',b:'The red <b>Emergency</b> button is always here. Fill in the numbers and the plan in Manage → Emergency info. You can take this tour again from ⚙ Settings.'}];
+  else if(role==='manager')c=[now,tap,{tab:'today',el:'#nav [data-t="menu"]',t:'You can also manage',b:'Open <b>Manage</b> to change what the owner allowed you to, like tasks, supplies or people. It stays unlocked while you’re signed in.'},notes,sos];
+  else c=[now,tap,how,notes,sos];
+  if(ED.store&&role!=='owner')c.splice(c.length-1,0,{t:'A quick note',b:'EZAide helps the team keep track of care tasks, but it’s not medical advice. Always follow the care plan and medication labels. If something here doesn’t match them, follow the care plan and let the family know.'});
   return c}
-function maybeTour(){var p=S.people.filter(function(x){return x.name===S.who})[0];if(p&&!p.toured)openTour()}
-function openTour(){TOUR={i:0,c:tourCards(S.who||'there')};drawTour();$('tour').classList.add('show')}
-function drawTour(){var c=TOUR.c[TOUR.i],n=TOUR.c.length,last=TOUR.i===n-1;
-  $('tourb').innerHTML='<p class="note" style="margin:0 0 4px">'+(TOUR.i+1)+' of '+n+'</p><h2>'+c.t+'</h2><p style="margin:0 0 14px;line-height:1.45">'+c.b+'</p><div class="tourv">'+c.v+'</div>';
+function tourRole(){var p=me();return p&&p.role||'caregiver'}
+function maybeTour(){var p=me();if(p&&!p.toured)openTour()}
+function openTour(){tipHide();var c=tourCards(S.who||'there',tourRole());if(c[0].tab&&S.tab!==c[0].tab){S.tab=c[0].tab;render()}
+  /* leave out a step whose button isn't on this board (e.g. no task has a How-to), so "1 of 4" is right from the start */
+  c=c.filter(function(x){return!(x.opt&&x.tab===S.tab&&!cmEl(x))});TOUR={i:0,c:c};var k=$('cmc');k.classList.remove('on');$('cmh').classList.remove('on');$('tour').classList.add('show');drawTour()}
+/* the element a step points at; a step whose element isn't on screen is skipped if optional, otherwise its tip sits in the middle */
+function cmEl(c){var f=function(s){var e=s&&document.querySelector(s);return e&&e.getClientRects().length?e:null};return f(c.el)||f(c.alt)}
+function drawTour(){if(!TOUR)return;var c=TOUR.c[TOUR.i];
+  if(c.tab&&S.tab!==c.tab){S.tab=c.tab;render()}
+  if(c.opt&&!cmEl(c)){TOUR.c.splice(TOUR.i,1);if(TOUR.i>=TOUR.c.length)TOUR.i=TOUR.c.length-1;drawTour();return}
+  var n=TOUR.c.length,last=TOUR.i===n-1;
+  $('tourb').innerHTML='<p class="note" style="margin:0 0 4px">'+(TOUR.i+1)+' of '+n+'</p><h2>'+c.t+'</h2><p style="margin:0 0 12px;line-height:1.45">'+c.b+'</p>';
   $('tourd').innerHTML=TOUR.c.map(function(_,j){return'<span class="tdot'+(j===TOUR.i?' on':'')+'"></span>'}).join('');
-  $('tourback').hidden=TOUR.i===0;$('tourskip').hidden=last;$('tournext').textContent=last?'Got it':'Next'}
-function endTour(){setTimeout(shiftAsk,250);var p=S.people.filter(function(x){return x.name===S.who})[0];if(p)p.toured=true;$('tour').classList.remove('show');TOUR=null;if(S.firstRun&&S.adminOk&&!S.tasks.length)openFT()}
+  $('tourback').hidden=TOUR.i===0;$('tourskip').hidden=last;$('tournext').textContent=last?'Got it':'Next';
+  var e=cmEl(c);if(e){var r=e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)e.scrollIntoView({block:'center'})}
+  var k=$('cmc');k.classList.remove('on');cmPlace();void k.offsetWidth;k.classList.add('on');$('cmh').classList.add('on')}
+/* moves the spotlight over the element and puts the tip below it (or above, if there's no room) */
+function cmPlace(){if(!TOUR)return;var e=cmEl(TOUR.c[TOUR.i]),h=$('cmh'),k=$('cmc'),W=innerWidth,H=innerHeight,kw=k.offsetWidth,kh=k.offsetHeight,x,y,g=12;
+  if(e){var r=e.getBoundingClientRect(),p=6;h.classList.remove('none');h.style.width=Math.round(r.width+2*p)+'px';h.style.height=Math.round(r.height+2*p)+'px';h.style.transform='translate('+Math.round(r.left-p)+'px,'+Math.round(r.top-p)+'px)';
+    y=r.bottom+p+g;if(y+kh>H-g)y=r.top-p-g-kh;if(y<g)y=Math.max(g,H-kh-g);x=Math.max(g,Math.min(W-kw-g,r.left+r.width/2-kw/2))}
+  else{h.classList.add('none');h.style.width=h.style.height='0px';h.style.transform='translate('+Math.round(W/2)+'px,'+Math.round(H/2)+'px)';x=Math.max(g,(W-kw)/2);y=Math.max(g,(H-kh)/2)}
+  k.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)'}
+function endTour(){if(!TOUR)return;setTimeout(shiftAsk,250);var p=me();if(p){p.toured=true;if(!p.tips||typeof p.tips!=='object')p.tips={}}$('tour').classList.remove('show');TOUR=null;save();if(S.firstRun&&S.adminOk&&!S.tasks.length)openFT();else render()}
+window.addEventListener('resize',function(){cmPlace();if(TIPK)tipPlace()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&TOUR&&topModal()===$('tour'))endTour()});
+/* one-time tips: the first time each person who took the tour opens a tab, a small note points at it (p.tips remembers which) */
+var TIPS={week:'<b>This week</b> shows what’s coming up. Tap a day to see everything on it.',library:'<b>How-to</b> has step-by-step guides, with photos. A task with a guide shows a How-to button on Today.',stock:'Count supplies with <b>−</b> and <b>+</b>, or tap the number to type it. Low supplies show on Today too.',log:'The <b>Log</b> keeps every check-off and undo, with who did it and when.',menu:'<b>Manage</b> is where tasks, shifts, people and emergency info are changed. It stays unlocked while you’re signed in. Tap <b>Lock</b> when you’re done.'},TIPK=null;
+function tipCheck(){var t=$('tip'),p=me(),k=S.tab;if(!t)return;
+  if(TIPK&&(TIPK!==k||document.querySelector('.modal.show')))tipHide();
+  if(TIPK){tipPlace();return}
+  if(TOUR||document.querySelector('.modal.show')||!p||!p.tips||typeof p.tips!=='object'||p.tips[k]||!TIPS[k]||(k==='menu'&&!S.adminOk))return;
+  p.tips[k]=1;save();TIPK=k;$('tipt').innerHTML=TIPS[k];t.classList.remove('on');t.hidden=false;tipPlace();void t.offsetWidth;t.classList.add('on')}
+function tipAnchor(){return document.querySelector('#nav [data-t="'+TIPK+'"]')}
+function tipPlace(){var t=$('tip'),a=tipAnchor();if(!a||!a.getClientRects().length){tipHide();return}var r=a.getBoundingClientRect(),w=t.offsetWidth,x=Math.max(12,Math.min(innerWidth-w-12,r.left+r.width/2-w/2));
+  t.style.left=Math.round(x+scrollX)+'px';t.style.top=Math.round(r.bottom+scrollY+10)+'px';t.style.setProperty('--ax',Math.round(r.left+r.width/2-x)+'px')}
+document.addEventListener('pointerdown',function(e){if(TIPK&&!(e.target.closest&&e.target.closest('#tip')))tipHide()},true);
+function tipHide(){var t=$('tip');if(t){t.hidden=true;t.classList.remove('on')}TIPK=null}
 function sgroup(it,f){var E=['code','people','tasks','emer'],a=it.filter(function(x){return E.indexOf(x[0])>-1}),b=it.filter(function(x){return E.indexOf(x[0])<0});
   return'<p class="note" style="margin:4px 0 2px">Essentials</p>'+a.map(f).join('')+(b.length?'<p class="note" style="margin:14px 0 2px">When you have a minute</p>'+b.map(f).join(''):'')}
 function setupItems(){var e=S.emer||{contacts:[]};return[
@@ -2235,7 +2293,7 @@ function setupItems(){var e=S.emer||{contacts:[]};return[
   ['bkp','Save your first backup','The iPad holds the only copy of your data',!!S.lastBackup,'bkp']]}
 function setupCard(full){var it=setupItems(),done=it.filter(function(x){return x[3]}).length;if(done===it.length){S.setup=false;return''}
   if(!full)return'<div class="vb" style="background:var(--panel2);color:var(--tx);border:1px solid var(--acc)"><span>Finish setting up the board · <b>'+done+' of '+it.length+'</b> done</span><span style="display:flex;gap:8px;flex:none"><button data-shide="1" style="background:transparent;border-color:transparent;color:var(--mut)">Hide</button><button data-t="menu" style="background:var(--acc);color:var(--onacc)">Open checklist</button></span></div>';
-  return'<div class="col" style="margin-bottom:12px;border-color:var(--acc)"><div class="ch"><b>Set up the board</b><small>'+done+' of '+it.length+' done</small></div><div class="elist">'+sgroup(it,function(x){return'<div class="srow"><span class="box" style="width:26px;height:26px;border-radius:8px;'+(x[3]?'background:var(--ok);border-color:var(--ok);color:var(--onok)':'')+'">'+(x[3]?'✓':'')+'</span><span class="sname"'+(x[3]?' style="color:var(--mut);text-decoration:line-through"':'')+'>'+x[1]+'<span class="meta" style="text-decoration:none">'+x[2]+'</span></span>'+(x[3]?'':(x[0]==='hours'?'<button data-sgo="'+x[4]+'">Check '+(x[4]==='cares'?'times':'hours')+'</button><button data-sok="hours">They’re right</button>':'<button data-sgo="'+x[4]+'">'+(x[0]==='bkp'?'Save backup':'Go')+'</button>'))+'</div>'})+'</div><button data-shide="1" style="margin-top:10px;background:transparent;border-color:transparent;color:var(--mut);padding-left:0">Hide this checklist</button></div>'}
+  return'<div class="col" id="setupc" style="margin-bottom:12px;border-color:var(--acc)"><div class="ch"><b>Set up the board</b><small>'+done+' of '+it.length+' done</small></div><div class="elist">'+sgroup(it,function(x){return'<div class="srow"><span class="box" style="width:26px;height:26px;border-radius:8px;'+(x[3]?'background:var(--ok);border-color:var(--ok);color:var(--onok)':'')+'">'+(x[3]?'✓':'')+'</span><span class="sname"'+(x[3]?' style="color:var(--mut);text-decoration:line-through"':'')+'>'+x[1]+'<span class="meta" style="text-decoration:none">'+x[2]+'</span></span>'+(x[3]?'':(x[0]==='hours'?'<button data-sgo="'+x[4]+'">Check '+(x[4]==='cares'?'times':'hours')+'</button><button data-sok="hours">They’re right</button>':'<button data-sgo="'+x[4]+'">'+(x[0]==='bkp'?'Save backup':'Go')+'</button>'))+'</div>'})+'</div><button data-shide="1" style="margin-top:10px;background:transparent;border-color:transparent;color:var(--mut);padding-left:0">Hide this checklist</button></div>'}
 /* ---- screen readers and keyboards: a pop-up is a dialog; focus goes into it and back to the button that opened it,
    and the board behind can't be reached (VoiceOver could otherwise tap tasks behind the code pad) ---- */
 function dlgOpen(el){try{el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');var h=el.querySelector('h2');if(h){if(!h.id)h.id=el.id+'-h';if(!el.getAttribute('aria-labelledby'))el.setAttribute('aria-labelledby',h.id)}
@@ -2244,7 +2302,7 @@ function dlgOpen(el){try{el.setAttribute('role','dialog');el.setAttribute('aria-
 function dlgClose(el){try{var f=el._from;el._from=null;if(f&&document.contains(f)&&!document.querySelector('.modal.show')&&(!document.activeElement||document.activeElement===document.body||el.contains(document.activeElement)))f.focus({preventScroll:true})}catch(e){}}
 function dlgInert(on){['header','nav','main','upd'].forEach(function(id){var e=id==='header'?document.querySelector('header'):$(id);if(e){if(on)e.setAttribute('inert','');else e.removeAttribute('inert')}})}
 /* ---- 1.14: the pop-up opened last is always on top ---- */
-var MZ=20;try{var MO=new MutationObserver(function(ms){ms.forEach(function(m){var el=m.target,on=el.classList.contains('show');if(on&&!el._up){el._up=1;el.style.zIndex=++MZ;dlgOpen(el)}else if(!on&&el._up){el._up=0;el.style.zIndex='';if(!document.querySelector('.modal.show'))MZ=20;dlgClose(el)}var any=!!document.querySelector('.modal.show');document.documentElement.toggleAttribute('data-mopen',any);dlgInert(any)})});[].forEach.call(document.querySelectorAll('.modal'),function(el){MO.observe(el,{attributes:true,attributeFilter:['class']})})}catch(e){}
+var MZ=20;try{var MO=new MutationObserver(function(ms){ms.forEach(function(m){var el=m.target,on=el.classList.contains('show');if(on&&!el._up){el._up=1;el.style.zIndex=++MZ;dlgOpen(el)}else if(!on&&el._up){el._up=0;el.style.zIndex='';if(!document.querySelector('.modal.show'))MZ=20;dlgClose(el)}var any=!!document.querySelector('.modal.show');if(any&&TIPK)tipHide();document.documentElement.toggleAttribute('data-mopen',any);dlgInert(any)})});[].forEach.call(document.querySelectorAll('.modal'),function(el){MO.observe(el,{attributes:true,attributeFilter:['class']})})}catch(e){}
 /* ---- 1.6: tap outside a pop-up to close it ---- */
 var MDOWN=null,KEEP=['emed','ge','tour','fr','rk','ft','ah','sh','tb','tc','nt'];if(ED.store)KEEP.push('dc','na');
 document.addEventListener('pointerdown',function(e){MDOWN=e.target},true);
@@ -2570,6 +2628,7 @@ function stateSafe(o){var ok=function(a){return(Array.isArray(a)?a:[]).filter(fu
   ['done','cdone','cnt','cmv','cshift','alerted'].forEach(function(k){if(o[k]!=null&&(typeof o[k]!=='object'||Array.isArray(o[k])))o[k]={}});
   Object.keys(o.cnt||{}).forEach(function(k){var c=o.cnt[k];if(!c||typeof c!=='object')delete o.cnt[k];else c.n=numOk(c.n,0)});
   if(!Array.isArray(o.people))return false;o.people=o.people.filter(function(p){return p&&typeof p.name==='string'&&p.name});if(!o.people.length)return false;
+  o.people.forEach(function(p){if(p.tips!=null&&(typeof p.tips!=='object'||Array.isArray(p.tips)))p.tips={}});
   if(o.log!=null&&!Array.isArray(o.log))o.log=[];if(o.emer!=null&&typeof o.emer!=='object')delete o.emer;if(o.emer&&!Array.isArray(o.emer.contacts))o.emer.contacts=[];
   if(o.dayKey!=null&&!ymdOk(o.dayKey))o.dayKey='';
   deepSafe(o,0);if(o.keepDays!=null&&typeof o.keepDays!=='number')o.keepDays=numOk(o.keepDays,182);return true}

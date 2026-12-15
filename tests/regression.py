@@ -49,6 +49,8 @@ def setup(pg, url, name='Owner', pin='1111'):
     pg.fill('#frn', name); pg.fill('#frp', pin); pg.click('#frok'); clear(pg)
     # App Store version: answer its one-time "Want an alert?" question now so it can't pop up mid-test (ED10 tests it)
     pg.evaluate("if(typeof answerNA==='function'&&!S.notifAsked){S.notifAsked=true;save()}")
+    # one-time tab tips (1.28) start after the owner's tour; tests turn them off unless they test them (ON tests)
+    pg.evaluate("S.people.forEach(function(p){delete p.tips});save()")
 
 def main():
     prev = None
@@ -676,10 +678,11 @@ def main():
             if pe.locator('#sh [data-shn="2"]').count(): pe.click('#sh [data-shn="2"]')
             pe.click('#shok'); pe.wait_for_timeout(200)
         if store:
-            check('ED4 App Store first run: disclaimer, then recovery key, then first task (no tour)', pe.is_visible('#dc') and not pe.is_visible('#rk'))
+            check('ED4 App Store first run: disclaimer, then recovery key, then the owner tour', pe.is_visible('#dc') and not pe.is_visible('#rk'))
             pe.check('#dcck'); pe.click('#dcok'); pe.wait_for_timeout(150); ok = pe.is_visible('#rk')
-            pe.click('#rkok'); pe.wait_for_timeout(200); ok = ok and not pe.is_visible('#tour') and pe.is_visible('#te')
-            check('ED5 ...recovery key, then straight to the first task', ok)
+            pe.click('#rkok'); pe.wait_for_timeout(200); ok = ok and pe.is_visible('#tour') and 'quick note' not in pe.inner_text('#tour').lower()
+            pe.click('#tourskip'); pe.wait_for_timeout(400)
+            check('ED5 ...recovery key, the owner tour (no repeat of the disclaimer), then the first task', ok and pe.is_visible('#te'))
         else:
             check('ED4 family first run: recovery key, then the welcome tour', pe.is_visible('#rk') and pe.locator('#dc').count() == 0)
             pe.click('#rkok'); pe.wait_for_timeout(200); ok = pe.is_visible('#tour')
@@ -1355,6 +1358,37 @@ def main():
         pi.evaluate("S.people.push({name:'Max',role:'manager',perms:{stock:true},pin:'1357',toured:true});S.who='Max';S.adminOk=true;S.tab='menu';render()")
         check('IA10 a manager who can only manage supplies is told where to do it', 'Supplies are added and changed right on the Supplies tab' in pi.inner_text('main'))
         check('IA11 no script errors (where things live)', not ei, '; '.join(ei[:3]))
+
+        # ON. role-based coach-mark tour and one-time tips
+        po, eo = page(viewport={'width': 1080, 'height': 810})
+        setup(po, U + 'index.html', 'Oona', '1515')
+        po.evaluate("S.dueMode='off';S.notifAsked=true;S.setup=false;S.tasks.push({id:8801,name:'Wipe ON',periods:S.periods.map(function(p){return p.id}),every:0,needs:[]});S.people.push({name:'Cora',role:'caregiver',pin:'2626'},{name:'Mel',role:'manager',perms:{stock:true},pin:'3737'});S.tab='today';render()")
+        r = po.evaluate("(function(){var f=function(r){return tourCards('x',r)};var o=f('owner'),c=f('caregiver'),m=f('manager'),q=function(a){return a.some(function(x){return x.t==='A quick note'})};return{o:o.length,c:c.length,m:m.length,oq:q(o),cq:q(c),o1:o[0].tab,last:c[c.length-1].el,mm:m.some(function(x){return x.el==='#nav [data-t=\"menu\"]'})}})()")
+        check('ON1 owner, manager and caregiver get different, short tours (5 steps, plus the App Store note for helpers)', r['o'] == 5 and r['c'] == 5 + (1 if store else 0) and r['m'] == 5 + (1 if store else 0) and not r['oq'] and r['cq'] == store and r['o1'] == 'menu' and r['last'] == '#sos' and r['mm'], str(r))
+        po.evaluate("lockAdmin();S.who='Cora';S.tab='log';render();maybeTour()"); po.wait_for_timeout(400)
+        hole = po.evaluate("(function(){var h=$('cmh').getBoundingClientRect(),e=document.querySelector('#main .shl').getBoundingClientRect();return Math.abs(h.left-(e.left-6))<3&&Math.abs(h.width-(e.width+12))<3&&h.width>0})()")
+        check('ON2 a caregiver’s first sign-in starts the tour on Today with the spotlight on the real shift bar', po.is_visible('#tour') and po.evaluate("S.tab") == 'today' and hole and 'Welcome, Cora' in po.inner_text('#tour'))
+        po.click('#tournext'); po.wait_for_timeout(300)
+        hole2 = po.evaluate("(function(){var h=$('cmh').getBoundingClientRect(),e=document.querySelector('#main .task:not(.done)').getBoundingClientRect();return Math.abs(h.top-(e.top-6))<3})()")
+        steps = po.evaluate("TOUR.c.length")
+        check('ON3 Next moves the spotlight to a task; a step with nothing to point at (no How-to or Supplies button) is left out', hole2 and steps == (4 + (1 if store else 0)), str(steps))
+        po.keyboard.press('Escape'); po.wait_for_timeout(300)
+        check('ON4 Escape ends the tour and remembers it; tips are on for this person', not po.is_visible('#tour') and po.evaluate("me().toured===true&&JSON.stringify(me().tips)==='{}'"))
+        po.click('#nav [data-t="stock"]'); po.wait_for_timeout(300); t1 = po.is_visible('#tip') and 'Count supplies' in po.inner_text('#tip')
+        po.click('#tipok'); po.click('#nav [data-t="today"]'); po.click('#nav [data-t="stock"]'); po.wait_for_timeout(300); t2 = not po.is_visible('#tip')
+        po.click('#nav [data-t="week"]'); po.wait_for_timeout(300); t3 = po.is_visible('#tip'); po.click('#nav [data-t="today"]'); po.wait_for_timeout(200); t4 = not po.is_visible('#tip')
+        check('ON5 a tab’s tip shows once per person and goes away on Got it or when the tab changes', t1 and t2 and t3 and t4, str([t1, t2, t3, t4]))
+        po.evaluate("S.who='Oona';S.adminOk=true;S.tab='stock';render()"); po.wait_for_timeout(300)
+        check('ON6 people who were already on the board before this version see no tips', not po.is_visible('#tip'))
+        po.evaluate("S.who='Cora';S.adminOk=false;render()"); po.click('header [data-st]'); po.click('#tipre'); po.wait_for_timeout(100)
+        t5 = po.evaluate("JSON.stringify(me().tips)") == '{}'; po.click('#nav [data-t="log"]'); po.wait_for_timeout(300)
+        check('ON7 Settings → Show tips again brings them back', t5 and po.is_visible('#tip'))
+        po.click('header [data-st]'); po.click('#tourre'); po.wait_for_timeout(300)
+        check('ON8 Settings → Show me around again replays the tour, and a tip never sits over it', po.is_visible('#tour') and not po.is_visible('#tip'))
+        po.click('#tourskip'); po.wait_for_timeout(200)
+        ok = po.evaluate("(function(){var st=JSON.parse(JSON.stringify(snap(true).state));st.people[0].tips='x';st.people[1].tips=[1];return stateSafe(st)&&JSON.stringify(st.people[0].tips)==='{}'&&JSON.stringify(st.people[1].tips)==='{}'})()")
+        check('ON9 a backup with a broken tips value is cleaned up', ok)
+        check('ON10 no script errors (tour and tips)', not eo, '; '.join(eo[:3]))
 
         # J. phone layout
         pg3, e3 = page(**p.devices['iPhone 13'])
