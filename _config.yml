@@ -1,0 +1,4 @@
+# GitHub Pages serves this repo as the family version. Only the app files are needed.
+# native/ holds the Xcode project (it has a link into node_modules that only exists on a Mac),
+# which made the Pages build fail in 1.29; the other folders are tools and tests.
+exclude: [native, relay, tests, tools, store, dist, CLAUDE.md, DESIGN.md]

@@ -1,0 +1,17 @@
+{
+  "name": "ezaide-native",
+  "private": true,
+  "description": "EZAide App Store app: the Capacitor wrapper around the App Store build (dist/store). See README.md.",
+  "scripts": {
+    "sync": "python3 ../tools/native.py"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}
