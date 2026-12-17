@@ -183,7 +183,7 @@ html,body,button,a,input,select,textarea,label{touch-action:manipulation}
 .trow .task .box{border-radius:8px;width:26px;height:26px}
 .trow .task .meta{font-size:13px;font-weight:400}
 .trow .task .tag{font-size:12px;padding:2px 7px;flex:none}
-.infob{font-size:12px;line-height:1.15;border-radius:11px;width:42px;min-height:0;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--mut)}
+.infob{font-size:12px;line-height:1.15;border-radius:11px;width:auto;min-width:56px;min-height:0;padding:4px 6px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--mut)}
 .trow .push:not(.infob){min-height:0}
 
 /* ---- Header and type ---- */
@@ -580,7 +580,11 @@ input[type=date]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .ntw{margin:0 0 4px;color:var(--mut);font-size:14px}
 .ntw b{color:var(--tx);font-weight:600}
 .ntx{margin:0;font-size:18px;line-height:1.45;overflow-wrap:anywhere}
-#ntb{max-height:min(60vh,520px);overflow:auto}
+/* 4px of room inside the scroll box so focus rings (2px + 2px offset) aren't clipped; the negative margin keeps the layout */
+#ntb{max-height:min(60vh,520px);overflow:auto;padding:4px;margin:-4px}
+.ntinfo{margin:0 0 4px}
+.ntd{margin:12px 0 4px}
+.ntlog{min-height:44px;padding:0;margin:0 0 4px}
 .pics{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
 /* thumbnails keep the photo's own shape (never cropped): fixed height, width follows the photo */
 .pic{position:relative;height:96px;min-width:60px;padding:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--panel2);flex:none}
@@ -807,7 +811,7 @@ var ED={id:'store',store:true,
     {k:'ot',t:'Texture touch',m:5,s:'Gather a few safe fabrics: soft, bumpy, smooth\nLet them feel each one\nSay how each one feels'}]};
 /* ==== END EDITION ==== */
 if(ED.store)storeDom();
-var VER='1.28';
+var VER='1.29';
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var S={
   tab:'today',who:'',people:[],pend:null,pin:{for:'',buf:''},reason:'',
@@ -833,28 +837,32 @@ var ICO={lock:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" strok
 function inits(n){var w=String(n).trim().split(/\s+/);return((w[0]||'?').charAt(0)+(w.length>1?w[w.length-1].charAt(0):'')).toUpperCase()}
 /* ---- notes between caregivers (hand-off). S.notes=[{id,from,to,text,ts,read}]: to '' = whoever signs in next (the first
    person other than the writer), or a person's name. Unread notes for the person signing in pop up right after sign-in
-   (before the shift question); "Got it" marks them read (who and when). The Log records notes left and read, not their text. ---- */
+   (before the shift question); "Got it" marks them read (who and when). A note for everyone (n.all) pops up once for each person who
+   signs in within NALL (2 hours) of it being left, keeping who read it in n.reads; after that it is only in the history. Everyone signed in can read every note under Notes; the Log keeps each note
+   with its full text (Show: Notes) and who read it. ---- */
 var NCB=null,NSHOW=[];
-function notesFor(who){return(S.notes||[]).filter(function(n){return !n.read&&who&&n.from!==who&&(!n.to||n.to===who)})}
+function noteSeen(n,who){return n.all?(n.reads||[]).some(function(r){return r.who===who}):!!n.read}
+var NALL=2*36e5;
+function notesFor(who){var now=Date.now();return(S.notes||[]).filter(function(n){return who&&!noteSeen(n,who)&&n.from!==who&&(n.all?now-n.ts<NALL:!n.to||n.to===who)})}
 function noteWhen(ts){var d=new Date(ts),t=new Date(),y=new Date(t.getTime()-864e5);return(d.toDateString()===t.toDateString()?'today':d.toDateString()===y.toDateString()?'yesterday':d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'}))+' at '+fmt(d)}
-function noteHtml(n,list){return'<div class="ntm"><p class="ntw"><b>'+esc(n.from)+'</b> → '+(n.to?esc(n.to):'next person')+' · '+noteWhen(n.ts)+'</p><p class="ntx">'+esc(n.text).replace(/\n/g,'<br>')+'</p>'+
-  (list?'<p class="ntw" style="margin:6px 0 0">'+(n.read?'Read by '+esc(n.read.who)+' '+noteWhen(n.read.ts):'Not read yet')+(can('owner')?' · <button class="crlink" data-ntd="'+n.id+'" style="color:var(--bad);min-height:0;padding:0">Delete</button>':'')+'</p>':'')+'</div>'}
+function noteHtml(n,list){return'<div class="ntm"><p class="ntw"><b>'+esc(n.from)+'</b> → '+(n.all?'everyone':n.to?esc(n.to):'next person')+' · '+(list?fmt(new Date(n.ts)):noteWhen(n.ts))+'</p><p class="ntx">'+esc(n.text).replace(/\n/g,'<br>')+'</p>'+
+  (list?'<p class="ntw" style="margin:6px 0 0">'+(n.all?((n.reads||[]).length?'Read by '+n.reads.map(function(r){return esc(r.who)}).join(', '):'Not read yet'):n.read?'Read by '+esc(n.read.who)+' '+noteWhen(n.read.ts):'Not read yet')+(can('owner')?' · <button class="crlink" data-ntd="'+n.id+'" style="color:var(--bad);min-height:0;padding:0">Delete</button>':'')+'</p>':'')+'</div>'}
 function notesShow(cb){if(TOUR){TOUR.notes=1;return}var a=notesFor(S.who);if(!a.length||$('nt').classList.contains('show')){if(cb)cb();return}NCB=cb||null;NSHOW=a.map(function(n){return n.id});
   $('ntt').textContent=a.length===1?'Note from '+a[0].from:a.length+' notes for you';$('ntb').innerHTML=a.map(function(n){return noteHtml(n)}).join('');
   $('ntf').innerHTML='<button id="ntok" class="tpok">Got it</button>'+(a.length===1?'<button data-ntr="'+esc(a[0].from)+'">Reply</button>':'');$('nt').classList.add('show')}
-function notesRead(){var by={};(S.notes||[]).forEach(function(n){if(NSHOW.indexOf(n.id)>-1&&!n.read){n.read={who:S.who,ts:Date.now()};by[n.from]=1}});Object.keys(by).forEach(function(f){lg('Read note','from '+f)});NSHOW=[];save()}
+function notesRead(){var by={};(S.notes||[]).forEach(function(n){if(NSHOW.indexOf(n.id)>-1&&!noteSeen(n,S.who)){if(n.all){n.reads=n.reads||[];n.reads.push({who:S.who,ts:Date.now()})}else n.read={who:S.who,ts:Date.now()};by[n.from]=1}});Object.keys(by).forEach(function(f){lg('Read note','from '+f)});NSHOW=[];save()}
 function noteNew(to){if(!S.who)return;var ps=S.people.filter(function(p){return p.name!==S.who});
-  $('ntt').textContent='Leave a note';$('ntb').innerHTML='<p class="note" style="margin-top:0">For</p><select id="nto" style="width:100%;margin-bottom:10px"><option value="">Whoever signs in next</option>'+ps.map(function(p){return'<option value="'+esc(p.name)+'"'+(p.name===to?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select>'+
-    '<textarea id="ntx" maxlength="1000" style="min-height:150px;width:100%" placeholder="e.g. Rough night, needed suctioning twice. New supplies are on the porch."></textarea><p class="note" id="nte" style="color:var(--bad)" aria-live="polite"></p>';
+  $('ntt').textContent='Leave a note';$('ntb').innerHTML='<p class="note" style="margin-top:0">For</p><select id="nto" style="width:100%;margin-bottom:10px"><option value="">Whoever signs in next</option><option value="*">Everyone who signs in during the next 2 hours</option>'+ps.map(function(p){return'<option value="'+esc(p.name)+'"'+(p.name===to?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select>'+
+    '<textarea id="ntx" maxlength="1000" style="min-height:150px;width:100%" placeholder="e.g. Rough night, needed suctioning twice. New supplies are on the porch."></textarea><p class="note" style="margin:6px 0 0">Everyone can read it later under Notes.</p><p class="note" id="nte" style="color:var(--bad)" aria-live="polite"></p>';
   $('ntf').innerHTML='<button id="ntsave" class="tpok">Save note</button><button data-cl="nt">Cancel</button>';$('nt').classList.add('show');setTimeout(function(){try{$('ntx').focus()}catch(e){}},60)}
 function noteSave(){var tx=($('ntx').value||'').trim(),to=$('nto').value;if(!tx){$('nte').textContent='Write the note first.';return}S.notes=S.notes||[];
-  S.notes.push({id:'n'+S.nid++,from:S.who,to:to,text:tx.slice(0,1000),ts:Date.now(),read:null});if(S.notes.length>1000)S.notes=S.notes.slice(-1000);
-  lg('Note','for '+(to||'the next person')+': '+tx.slice(0,1000).replace(/\s*\n\s*/g,' / '));$('nt').classList.remove('show');save();if(NCB){var nc0=NCB;NCB=null;setTimeout(nc0,150)}showHint(to?'Note saved. '+to+' will see it when they sign in.':'Note saved. The next person to sign in will see it.')}
+  var all=to==='*';if(all)to='';S.notes.push(all?{id:'n'+S.nid++,from:S.who,to:'',all:true,reads:[],text:tx.slice(0,1000),ts:Date.now(),read:null}:{id:'n'+S.nid++,from:S.who,to:to,text:tx.slice(0,1000),ts:Date.now(),read:null});if(S.notes.length>1000)S.notes=S.notes.slice(-1000);
+  lg('Note','for '+(all?'everyone':to||'the next person')+': '+tx.slice(0,1000).replace(/\s*\n\s*/g,' / '));$('nt').classList.remove('show');save();if(NCB){var nc0=NCB;NCB=null;setTimeout(nc0,150)}showHint(all?'Note saved. Anyone who signs in during the next 2 hours will see it.':to?'Note saved. '+to+' will see it when they sign in.':'Note saved. The next person to sign in will see it.')}
 var NLIM=30;
 function notesList(more){NLIM=more?NLIM+30:30;var all=(S.notes||[]).slice().reverse(),a=all.slice(0,NLIM);$('ntt').textContent='Notes';
-  $('ntb').innerHTML=(a.length?a.map(function(n){return noteHtml(n,true)}).join('')+(all.length>a.length?'<button id="ntmore" style="margin:4px 0 8px">Show older notes ('+(all.length-a.length)+')</button>':''):'<p class="note" style="margin-top:0">No notes yet. Leave one for the next person at the end of your shift.</p>')+'<p class="note" style="margin:6px 0 0">Every note is also kept in the Log (Show: Notes), with the rest of the board’s history.</p>';
+  var nd='';$('ntb').innerHTML='<p class="note ntinfo">Everyone can read every note. Each one is also kept in the Log with the rest of the board’s history.</p>'+(all.length?'<button class="crlink ntlog" id="ntlog">Search notes in the Log</button>':'')+(a.length?a.map(function(n){var d=new Date(n.ts).toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});return(d!==nd?(nd=d,'<p class="note ntd"><b>'+d+'</b></p>'):'')+noteHtml(n,true)}).join('')+(all.length>a.length?'<button id="ntmore" style="margin:4px 0 8px">Show older notes ('+(all.length-a.length)+')</button>':''):'<p class="note" style="margin-top:8px">No notes yet. Leave one for the next person at the end of your shift.</p>');
   $('ntf').innerHTML=(S.who?'<button id="ntnew" class="tpok">Leave a note</button>':'')+'<button data-cl="nt">Close</button>';$('nt').classList.add('show')}
-function openWho(){if(!S.people.length){openFR();return}$('wpm').textContent='';$('wpl').innerHTML=S.people.map(function(p){var me0=p.name===S.who;return'<button data-wp="'+esc(p.name)+'" class="wprow'+(me0?' cur':'')+'"><span class="av">'+esc(inits(p.name))+'</span><span class="wpn">'+esc(p.name)+'<small>'+esc(roleName(p.role))+(me0?' · signed in':'')+'</small></span></button>'}).join('')+'<button data-wpn="1" class="wprow add"><span class="av">+</span><span class="wpn">Add new user<small>'+(isStaff()?'Picks their own code':'An owner or manager enters their code first')+'</small></span></button>'+(S.who?'<button data-wnote="1" class="wprow"><span class="av">✎</span><span class="wpn">Leave a note<small>For the next person, or someone by name</small></span></button>'+'<button data-wnotes="1" class="wprow"><span class="av">≡</span><span class="wpn">Notes<small>'+((S.notes||[]).length?(S.notes||[]).length+' note'+((S.notes||[]).length===1?'':'s')+' · '+(S.notes||[]).filter(function(n){return !n.read}).length+' not read yet':'None yet')+'</small></span></button>'+'<button data-wso="1" class="wprow out">Sign out '+esc(S.who)+'</button>':'');$('wp').classList.add('show')}
+function openWho(){if(!S.people.length){openFR();return}$('wpm').textContent='';$('wpl').innerHTML=S.people.map(function(p){var me0=p.name===S.who;return'<button data-wp="'+esc(p.name)+'" class="wprow'+(me0?' cur':'')+'"><span class="av">'+esc(inits(p.name))+'</span><span class="wpn">'+esc(p.name)+'<small>'+esc(roleName(p.role))+(me0?' · signed in':'')+'</small></span></button>'}).join('')+'<button data-wpn="1" class="wprow add"><span class="av">+</span><span class="wpn">Add new user<small>'+(isStaff()?'Picks their own code':'An owner or manager enters their code first')+'</small></span></button>'+(S.who?'<button data-wnote="1" class="wprow"><span class="av">✎</span><span class="wpn">Leave a note<small>For the next person, or someone by name</small></span></button>'+'<button data-wnotes="1" class="wprow"><span class="av">≡</span><span class="wpn">Notes<small>'+((S.notes||[]).length?(S.notes||[]).length+' note'+((S.notes||[]).length===1?'':'s')+' · '+(S.notes||[]).filter(function(n){return !(n.all?(n.reads||[]).length:n.read)}).length+' not read yet':'None yet')+'</small></span></button>'+'<button data-wso="1" class="wprow out">Sign out '+esc(S.who)+'</button>':'');$('wp').classList.add('show')}
 function cntTile(t){var c=S.cnt[t.id]||{n:0},ok=c.n>=t.times;
   return'<div class="trow"><button class="task '+(ok?'done':'')+'" data-c="'+t.id+'" data-lpc="'+t.id+'"><span class="box" style="width:auto;min-width:30px;padding:0 6px">'+c.n+'/'+t.times+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(c.last?'Last: '+esc(c.who)+' at '+c.last:t.times+' times a day')+'</span></span></button></div>'}
 function ivTile(t){var left=t.every-t.last,d=t.done;
@@ -1528,6 +1536,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.wnotes){$('wp').classList.remove('show');notesList();return}
   if(b.id==='ntnew'){noteNew('');return}
   if(b.id==='ntmore'){notesList(true);return}
+  if(b.id==='ntlog'){$('nt').classList.remove('show');S.logt='notes';S.logf='';S.logi='';S.logq='';S.tab='log';render();window.scrollTo(0,0);return}
   if(b.id==='ntsave'){noteSave();return}
   if(b.id==='ntok'){notesRead();$('nt').classList.remove('show');var nc=NCB;NCB=null;render();if(nc)setTimeout(nc,150);return}
   if(b.dataset.ntr){var nr=b.dataset.ntr;notesRead();render();noteNew(nr);return}
@@ -1820,6 +1829,104 @@ document.addEventListener('input',function(e){var t=e.target;if(!t.classList||!t
    EZStore.trialStart is set by the purchase layer (Phase 4) from Apple's record of the trial item. */
 var NAT=ED.store&&(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?Capacitor.Plugins:null;
 if(ED.store)window.EZStore=window.EZStore||{trialStart:0,unlocked:false};
+/* ---- store, native app only (NAT): a shadow copy of all the data in the app's own files ----
+   iOS can clear a web view's storage when the device runs low on space. Browser storage stays the working copy (loading
+   is unchanged); the native app also writes everything (board, Log, photos: the same as a backup) to Library/<ED.app>/,
+   2 s after a change and when the app goes to the background. On opening, if browser storage is empty or clearly older
+   than the newest copy, that copy is restored. data.json = newest, data.prev.json = the one before, data.tmp = being
+   written (renamed into place only once complete, so a crash mid-write never spoils both copies). The folder is ED.app. */
+var SHD={ready:false,t:0,sig:'',busy:false,again:false,wipe:false,dir:'LIBRARY',files:[ED.app+'/data.json',ED.app+'/data.prev.json',ED.app+'/data.tmp']};
+function shdFS(){return NAT&&NAT.Filesystem?NAT.Filesystem:null}
+function shdQueue(){if(!shdFS()||!SHD.ready||SHD.t)return;SHD.t=setTimeout(shdWrite,2000)}
+function shdSig(){var l=S.log||[],o=snap();delete o.at;delete o.state.last;return JSON.stringify(o)+'|'+l.length+'|'+(l[0]?new Date(l[0].ts).getTime():0)+'|'+Object.keys(MEDIA).join(',')}
+function shdWrite(){var FS=shdFS();if(!FS||!SHD.ready||!IDBUP.log||!IDBUP.media)return;clearTimeout(SHD.t);SHD.t=0;if(SHD.busy){SHD.again=true;return}
+  // never write an empty board over a saved one, except right after Start fresh
+  if(!S.people.length&&!SHD.wipe)return;
+  var sig,txt;try{sig=shdSig();if(sig===SHD.sig)return;txt=JSON.stringify(snap(true))}catch(e){return}
+  SHD.busy=true;var d=SHD.dir,f=SHD.files,ign=function(){},wipe=SHD.wipe,
+    done=function(ok){SHD.busy=false;if(ok){SHD.sig=sig;if(wipe)SHD.wipe=false}if(SHD.again){SHD.again=false;shdWrite()}};
+  try{FS.writeFile({path:f[2],data:txt,directory:d,encoding:'utf8',recursive:true})
+    .then(function(){return FS.deleteFile({path:f[1],directory:d}).catch(ign)})
+    .then(function(){return FS.rename({from:f[0],to:f[1],directory:d}).catch(ign)})
+    .then(function(){return FS.rename({from:f[2],to:f[0],directory:d})})
+    .then(function(){if(wipe)return Promise.all([FS.deleteFile({path:f[1],directory:d}).catch(ign),FS.deleteFile({path:f[2],directory:d}).catch(ign)])})
+    .then(function(){done(true)},function(){done(false)})}catch(e){done(false)}}
+function shdRead(path){try{return shdFS().readFile({path:path,directory:SHD.dir,encoding:'utf8'}).then(function(r){var c=JSON.parse(r.data);return c&&ED.apps.indexOf(c.app)>-1&&!isNaN(Date.parse(c.at))?c:null}).catch(function(){return null})}catch(e){return Promise.resolve(null)}}
+function shdStale(loaded,c){if(!loaded)return true;var l=null;try{l=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  return !l||isNaN(Date.parse(l.at))||Date.parse(c.at)-Date.parse(l.at)>60000}
+function shdRestore(c){if(!applySnap(c,true))return false;LREPL=true;S.last=Date.now();maybeReset();lg('Changed','Board restored from the copy saved in the app');save();
+  // after the welcome screen's own start-up timer, so it can't open over the restored board
+  setTimeout(function(){$('fr').classList.remove('show');render();if(S.people.length)needWho();showHint('Your board was restored from the copy saved in the app.');if(!S.disc)openDC()},0);return true}
+function shdBoot(loaded){if(!shdFS())return;var go=function(){SHD.ready=true;shdQueue()};
+  // the newest readable copy wins; it is restored only if it is a real board (an erased one, after Start fresh, is not)
+  Promise.all(SHD.files.map(shdRead)).then(function(cs){var best=null;cs.forEach(function(c){if(c&&(!best||Date.parse(c.at)>Date.parse(best.at)))best=c});
+    try{if(best&&okSnap(best)&&shdStale(loaded,best))shdRestore(best)}catch(e){}go()},go)}
+function shdErase(cb){var once=false,f=function(){if(!once){once=true;cb()}},FS=shdFS(),LN=nfLN(),ign=function(){},ps=[];setTimeout(f,3000);clearTimeout(SHD.t);SHD.t=0;SHD.ready=false;clearTimeout(NF.t);NF.t=0;
+  try{if(FS)SHD.files.forEach(function(x){ps.push(FS.deleteFile({path:x,directory:SHD.dir}).catch(ign))})}catch(e){}
+  try{if(LN)ps.push(LN.getPending().then(function(r){var l=((r&&r.notifications)||[]).map(function(x){return{id:x.id}});return l.length?LN.cancel({notifications:l}):null}).catch(ign))}catch(e){}
+  Promise.all(ps).then(f,f)}
+if(NAT){document.addEventListener('visibilitychange',function(){if(document.hidden)shdWrite()});window.addEventListener('pagehide',function(){shdWrite()})}
+/* ---- store, native app only (NAT): real reminders (iOS local notifications) ----
+   When notifications are on (S.notif: the "Want an alert?" answer, or the switch in Settings > Alerts; the in-app chime/banner setting is separate) and iOS allows them, the app schedules
+   a notification for what's coming in the next 48 hours, by the same rules as the in-app due pop-up (dueItems): set-time
+   tasks on their days, one per cares time, timed one-time tasks, and tasks pushed to a set time. At most 60 (iOS keeps
+   64). The list is refreshed after changes, at the daily reset and when the app comes back; checking a task off removes
+   its reminder. While the app is open the in-app chime and pop-up do the job, so iOS shows nothing on screen then. */
+var NF={t:0,sig:'',busy:false,again:false,perm:'',hooked:false,asked:false};
+function nfLN(){return NAT&&NAT.LocalNotifications?NAT.LocalNotifications:null}
+function nfOn(){return S.notif==='on'&&NF.perm==='granted'&&S.people.length>0}
+function nfId(key){var x=5381;for(var i=0;i<key.length;i++)x=((x<<5)+x+key.charCodeAt(i))|0;return(x>>>0)%2147483646+1}
+/* up to 7 days ahead. iOS keeps at most 64 per app, so 59 reminders + one last note asking to open EZAide (the app can't top them up while closed).
+   S.nfNames===false hides task names on the lock screen. */
+var NFMAX=59,NFDAYS=7;
+function nfPlan(now){now=now||Date.now();var end=now+NFDAYS*864e5,out=[],k0=S.dayKey||bizDay(),cdone=S.cdone||{},nm=S.nfNames!==false;
+  var at=function(key,x){var c=calKey(key,x).split('-'),m=mins(x);return new Date(+c[0],+c[1]-1,+c[2],Math.floor(m/60),m%60,0,0).getTime()},
+    add=function(key,ts,title,body){if(ts>now&&ts<=end)out.push({key:key,ts:ts,title:title,body:body})};
+  [0,1,2,3,4,5,6,7,8].forEach(function(i){var key=addDays(k0,i),today=!i,cmv=today?(S.cmv||{}):{},csh=today?(S.cshift||{}):{},cd={},co=[];
+    var cpush=function(x,t){if(!cd[x]){cd[x]=[];co.push(x)}cd[x].push(t.name)};
+    S.tasks.forEach(function(t){(t.at||[]).forEach(function(x){var q=t.id+'@'+x;if((today&&cdone[q])||!slotOn(t,x,key))return;
+      if(t.cares){if(!cmv[q])cpush(x,t)}else add('c:'+q+':'+key,at(key,x),nm?t.name:'EZAide',(nm?'Due at ':'Task due at ')+fmtT(x))})});
+    Object.keys(cmv).forEach(function(k){var t=T(+k.split('@')[0]),y=cmv[k].to;if(!t||!t.cares||cdone[t.id+'@'+y]||cmv[t.id+'@'+y]||(t.at||[]).indexOf(y)>-1)return;cpush(y,t)});
+    co.forEach(function(x){var ex=csh[x]?csh[x].to:x;add('cc:'+x+':'+key,at(key,ex),nm?fmtT(x)+' cares':'EZAide',nm?cd[x].join(', '):'Cares due at '+fmtT(x))})});
+  S.tasks.forEach(function(t){if(t.once&&!t.done&&t.time&&t.date)add('o:'+t.id+':'+t.date,onceTs(t),nm?t.name:'EZAide',(nm?'Due at ':'Task due at ')+fmtT(t.time))});
+  (S.moves||[]).forEach(function(m){if(m.to!=='at'||S.done[m.tid+'|'+m.from]||!T(m.tid))return;add('m:'+m.tid+'|'+m.from+':'+m.ts,m.ts,nm?tn(m.tid):'EZAide',(nm?'Due at ':'Task due at ')+fmt(new Date(m.ts)))});
+  out.sort(function(a,b){return a.ts-b.ts});out=out.slice(0,NFMAX);
+  if(out.length)out.push({key:'w:last',ts:out[out.length-1].ts+60000,title:'Open EZAide to keep reminders coming',body:'This was the last reminder lined up. Open EZAide once a day and it sets up the next ones.'});
+  return out}
+function nfQueue(){if(!nfLN()||NF.t)return;NF.t=setTimeout(nfSync,1500)}
+function nfSync(){var LN=nfLN();if(!LN)return;clearTimeout(NF.t);NF.t=0;if(NF.busy){NF.again=true;return}
+  var plan=[],ids={};try{if(nfOn())plan=nfPlan()}catch(e){return}
+  plan=plan.filter(function(n){n.id=nfId(n.key);if(ids[n.id])return false;ids[n.id]=1;return true});
+  var sig=JSON.stringify(plan.map(function(n){return[n.id,n.ts,n.title,n.body]}));if(sig===NF.sig)return;
+  NF.busy=true;var done=function(ok){NF.busy=false;if(ok)NF.sig=sig;if(NF.again){NF.again=false;nfSync()}};
+  try{LN.getPending().then(function(r){var old=((r&&r.notifications)||[]).filter(function(x){return !ids[x.id]}).map(function(x){return{id:x.id}});return old.length?LN.cancel({notifications:old}):null})
+    .then(function(){if(plan.length)return LN.schedule({notifications:plan.map(function(n){return{id:n.id,title:n.title,body:n.body,schedule:{at:new Date(n.ts),allowWhileIdle:true},foreground:false,extra:{key:n.key}}})})})
+    .then(function(){done(true)},function(){done(false)})}catch(e){done(false)}}
+function nfCheck(){var LN=nfLN();if(!LN)return;
+  if(!NF.hooked){NF.hooked=true;try{LN.addListener('localNotificationActionPerformed',function(){setTimeout(function(){try{checkDue()}catch(e){}},300)})}catch(e){}}
+  var got=function(r){NF.perm=r&&r.display||'';
+    // alerts were turned on elsewhere (tester site, a backup, the saved copy on a new iPad): iOS hasn't been asked here yet
+    if(S.notif==='on'&&/^prompt/.test(NF.perm)&&!NF.asked){NF.asked=true;LN.requestPermissions().then(got,function(){});return}
+    // iOS said no earlier, and alerts have since been allowed in iOS Settings
+    if(NF.perm==='granted'&&S.notif==='denied'){S.notif='on';lg('Changed','Alerts turned on (allowed in iOS Settings)');save()}
+    nfSync()};
+  try{LN.checkPermissions().then(got,function(){})}catch(e){}}
+if(NAT)document.addEventListener('visibilitychange',function(){if(!document.hidden)nfCheck()});
+/* Settings > Alerts, native app only: a switch for reminders when the app is closed (S.notif), so "Not now" can be undone */
+function nfSettings(){var g=$('stdm');if(!g)return;var row=$('stnfrow'),grp=g.closest('.grp'),foot=grp&&grp.nextElementSibling;
+  if(!row){g.closest('.grow').insertAdjacentHTML('afterend','<div class="grow" id="stnfrow"><span>Notifications when the app is closed</span><div class="seg" id="stnf" role="group" aria-label="Notifications when the app is closed"></div></div>');
+    if(foot&&foot.classList.contains('stfoot'))foot.id='stnff'}
+  if(!$('stnnrow'))$('stnfrow').insertAdjacentHTML('afterend','<div class="grow" id="stnnrow"><span>Show task names on the lock screen</span><div class="seg" id="stnn" role="group" aria-label="Show task names on the lock screen"></div></div>');
+  var nmOn=S.nfNames!==false;$('stnn').innerHTML=[['on','On'],['off','Off']].map(function(o){return'<button data-nfn="'+o[0]+'" class="'+((nmOn?'on':'off')===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('');$('stnnrow').hidden=S.notif!=='on';
+  var on=S.notif==='on';$('stnf').innerHTML=[['on','On'],['off','Off']].map(function(o){return'<button data-nfm="'+o[0]+'" class="'+((on?'on':'off')===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('');
+  var f=$('stnff');if(f)f.textContent=on&&NF.perm==='denied'?'iOS is blocking notifications for EZAide. To get them, open iOS Settings › Notifications › EZAide and allow notifications.':
+    'Notifications come at the set time even when EZAide is closed, up to 7 days ahead. Open EZAide at least once a day so they keep coming. With task names off, the lock screen shows only “Task due” and the time. They can be late or missed if the iPad is off or in a Focus mode. The in-app chime won’t play if the iPad is muted. “Still here?” never signs anyone out.'}
+function setNF(on){var LN=nfLN();S.notifAsked=true;S.notif=on?'on':'off';lg('Changed','Notifications when the app is closed turned '+(on?'on':'off')+(S.who?' by '+S.who:''));save();
+  if(on&&LN&&NF.perm!=='granted'){try{LN.requestPermissions().then(function(r){NF.perm=r&&r.display||'';nfSync();fillSt()},function(){})}catch(e){}}
+  nfSync();fillSt()}
+if(NAT){document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-nfm]');if(b)setNF(b.dataset.nfm==='on');
+    var bn=e.target&&e.target.closest&&e.target.closest('[data-nfn]');if(bn){S.nfNames=bn.dataset.nfn==='on';lg('Changed','Task names on the lock screen turned '+(S.nfNames?'on':'off')+(S.who?' by '+S.who:''));save();nfSync();fillSt()}});
+  var fillStWeb=fillSt;fillSt=function(){fillStWeb();nfSettings()}}
 function anyOpen(){return !!document.querySelector('.modal.show')}
 function storeHooks(){
   // ask for alerts the first time a task has a set time, once
@@ -1832,7 +1939,7 @@ function storeHooks(){
   el.textContent='Free trial · '+left+(left===1?' day':' days')+' left';el.hidden=false}
 function answerNA(yes){S.notifAsked=true;S.notif=yes?'on':'off';$('na').classList.remove('show');save();
   lg('Changed','Alerts '+(yes?'turned on':'left off')+(S.who?' by '+S.who:''));
-  if(yes&&NAT&&NAT.LocalNotifications){try{NAT.LocalNotifications.requestPermissions().then(function(r){if(r&&r.display!=='granted'){S.notif='denied';save()}})}catch(x){}}}
+  if(yes&&NAT&&NAT.LocalNotifications){try{NAT.LocalNotifications.requestPermissions().then(function(r){NF.perm=r&&r.display||'';if(NF.perm!=='granted'){S.notif='denied';save()}nfSync()})}catch(x){}}}
 /* ---- store: disclaimer, about, checklist groups, first-run order ---- */
 var DCNEXT=null;
 function openDC(next){DCNEXT=next||null;$('dcck').checked=false;$('dcok').disabled=true;$('dc').classList.add('show')}
@@ -1957,7 +2064,9 @@ function askHere(){$('ahq').textContent='Still here, '+S.who+'?';$('ahm').textCo
 /* due alerts while the app is open */
 var AC=null,DUE={shown:[],rings:0,rt:null};
 document.addEventListener('pointerdown',function(){try{if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume()}catch(e){}},true);
-function chime(){if(!AC||S.dueMode!=='sound')return;try{var t0=AC.currentTime;[[880,0],[660,0.32],[880,0.64]].forEach(function(n){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=n[0];g.gain.setValueAtTime(0.0001,t0+n[1]);g.gain.exponentialRampToValueAtTime(0.3,t0+n[1]+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t0+n[1]+0.28);o.connect(g);g.connect(AC.destination);o.start(t0+n[1]);o.stop(t0+n[1]+0.3)})}catch(e){}}
+/* due chime (Zach picked "C", 2026-12-16): high-low-high, played twice (about 2.5 s); each note has a quiet octave on top so it carries */
+function chime(){if(!AC||S.dueMode!=='sound')return;try{var t0=AC.currentTime,tone=function(f,s,len,vol){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0+s);g.gain.exponentialRampToValueAtTime(vol,t0+s+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t0+s+len);o.connect(g);g.connect(AC.destination);o.start(t0+s);o.stop(t0+s+len+0.02)};
+  [0,1.3].forEach(function(r){[[880,0],[660,0.36],[880,0.72]].forEach(function(n){tone(n[0],r+n[1],0.42,0.55);tone(n[0]*2,r+n[1],0.3,0.12)})})}catch(e){}}
 function dueItems(){var now=Date.now(),nm=new Date().getHours()*60+new Date().getMinutes(),out=[],win=60;
   S.tasks.forEach(function(t){
     (t.at||[]).forEach(function(x){var q=t.id+'@'+x;if(t.cares||S.cdone[q]||!slotOn(t,x))return;var d=slotDiff(x,nm);
@@ -1984,7 +2093,7 @@ function dueDone(key){if(!S.who){DUE.pend={k:key,ts:Date.now()};needWho();return
   if(x.kind==='ct'&&!S.cdone[x.ref])togCt(x.ref,true);else if(x.kind==='k'&&!S.done[x.ref])togK(x.ref,true);else if(x.kind==='o'){var t=T(x.ref);if(t&&!t.done)togO(x.ref,true)}
   S.alerted[key]=1;drawDue()}
 /* ---- 1.10: log storage (IndexedDB), paging, retention, CSV, storage use ---- */
-var LDB=null,LDBOK=false,LREPL=false;
+var LDB=null,LDBOK=false,LREPL=false,IDBUP={log:0,media:0};/* IDBUP: the Log and photos have been read back from the device databases (or can't be) */
 function cleanLog(a){return(a||[]).map(function(r){var o={ts:r.ts,who:r.who,a:r.a,d:r.d};if(r.tid!=null)o.tid=r.tid;if(r.sid!=null)o.sid=r.sid;if(r.from!=null){o.from=r.from;o.to=r.to}return o})}
 function ldbOpen(cb){try{if(!window.indexedDB){cb(false);return}var rq=indexedDB.open(KEY+'-log',1),done=false,fin=function(v){if(!done){done=true;cb(v)}};
   rq.onupgradeneeded=function(){var db=rq.result;if(!db.objectStoreNames.contains('log'))db.createObjectStore('log',{keyPath:'k',autoIncrement:true})};
@@ -1995,10 +2104,10 @@ function ldbFlush(){if(!LDBOK)return;try{var tx=LDB.transaction('log','readwrite
   S.log.forEach(function(r){if(r._s||r._p)return;r._p=true;var v=cleanLog([r])[0];if(r.k!=null)v.k=r.k;var q=st.put(v);q.onsuccess=function(){r.k=q.result;r._s=true;r._p=false};q.onerror=function(){r._p=false}})}catch(e){}}
 function ldbDelete(keys){if(!LDBOK||!keys.length)return;try{var st=LDB.transaction('log','readwrite').objectStore('log');keys.forEach(function(k){st.delete(k)})}catch(e){}}
 function logSig(r){return new Date(r.ts).getTime()+'|'+r.who+'|'+r.a+'|'+r.d}
-function logInit(){ldbOpen(function(ok){if(!ok){render();return}
-  ldbLoad(function(rows){if(!rows){LDBOK=false;return}var seen={},mem=S.log.filter(function(r){return !r._s}),all=[];
+function logInit(){ldbOpen(function(ok){if(!ok){IDBUP.log=1;render();return}
+  ldbLoad(function(rows){if(!rows){LDBOK=false;IDBUP.log=1;return}var seen={},mem=S.log.filter(function(r){return !r._s}),all=[];
     rows.concat(mem).forEach(function(r){var k=logSig(r);if(seen[k])return;seen[k]=1;all.push(r)});
-    all.sort(function(a,b){return new Date(b.ts)-new Date(a.ts)});S.log=all;ldbFlush();save();if(S.tab==='log')render()})})}
+    all.sort(function(a,b){return new Date(b.ts)-new Date(a.ts)});S.log=all;IDBUP.log=1;ldbFlush();save();if(S.tab==='log')render()})})}
 function keepCut(){return S.keepDays?Date.now()-S.keepDays*864e5:0}
 function oldLog(){var c=keepCut();return c?S.log.filter(function(r){return new Date(r.ts).getTime()<c}):[]}
 var KEEPOPT=[[90,'3 months'],[182,'6 months'],[365,'1 year'],[730,'2 years'],[0,'Keep everything']];
@@ -2420,8 +2529,8 @@ function ideaSave(id){var t=$('iet').value.trim();if(!t){$('iee').textContent='G
 /* ---- photos and a video link on guides and ideas (both optional). Photos are shrunk to ~1280 px JPEG and kept on this
    device in IndexedDB (KEY+'-media'), cached in MEDIA; backups carry the ones in use. Videos are links (too big to keep here). ---- */
 var MDB=null,MEDIA={},MQ=[],ME=null;
-function mdbOpen(){try{if(!window.indexedDB)return;var rq=indexedDB.open(KEY+'-media',1);rq.onupgradeneeded=function(){var db=rq.result;if(!db.objectStoreNames.contains('img'))db.createObjectStore('img')};
-  rq.onsuccess=function(){MDB=rq.result;try{var cur=MDB.transaction('img','readonly').objectStore('img').openCursor();cur.onsuccess=function(e){var c=e.target.result;if(c){if(!MEDIA[c.key])MEDIA[c.key]=c.value;c.continue()}else{MQ.splice(0).forEach(function(q){mediaPut(q[0],q[1])});mediaGC();if(S.tab==='library')render()}}}catch(e){}}}catch(e){}}
+function mdbOpen(){try{if(!window.indexedDB){IDBUP.media=1;return}var rq=indexedDB.open(KEY+'-media',1);rq.onerror=function(){IDBUP.media=1};rq.onupgradeneeded=function(){var db=rq.result;if(!db.objectStoreNames.contains('img'))db.createObjectStore('img')};
+  rq.onsuccess=function(){MDB=rq.result;try{var cur=MDB.transaction('img','readonly').objectStore('img').openCursor();cur.onsuccess=function(e){var c=e.target.result;if(c){if(!MEDIA[c.key])MEDIA[c.key]=c.value;c.continue()}else{IDBUP.media=1;MQ.splice(0).forEach(function(q){mediaPut(q[0],q[1])});mediaGC();if(S.tab==='library')render()}};cur.onerror=function(){IDBUP.media=1}}catch(e){IDBUP.media=1}}}catch(e){IDBUP.media=1}}
 function mediaPut(id,v){MEDIA[id]=v;if(!MDB){MQ.push([id,v]);return}try{MDB.transaction('img','readwrite').objectStore('img').put(v,id)}catch(e){}}
 function mediaDel(id){delete MEDIA[id];try{if(MDB)MDB.transaction('img','readwrite').objectStore('img').delete(id)}catch(e){}}
 function mediaRefs(){var r={};(S.guides||[]).concat(S.ideas||[]).forEach(function(x){(x.pics||[]).forEach(function(p){r[p]=1})});return r}
@@ -2656,6 +2765,7 @@ function stateSafe(o){var ok=function(a){return(Array.isArray(a)?a:[]).filter(fu
     if(t.pics)t.pics=(Array.isArray(t.pics)?t.pics:[]).filter(idOk);t.periods=(Array.isArray(t.periods)?t.periods:[]).filter(idOk);if(t.at)t.at=(Array.isArray(t.at)?t.at:[]).filter(hmOk);if(t.time!=null&&!hmOk(t.time))delete t.time;
     t.needs=(Array.isArray(t.needs)?t.needs:[]).filter(function(n){return n&&idOk(n.sid)});if(t.cw)t.cw=(Array.isArray(t.cw)?t.cw:[]).filter(idOk);if(t.days)t.days=(Array.isArray(t.days)?t.days:[]).filter(function(d){return typeof d==='number'});return t});
   ['stock','guides','ideas','notes','orders','cares'].forEach(function(k){if(o[k]!=null)o[k]=ok(o[k])});
+  (o.notes||[]).forEach(function(n){if(n.all||n.reads!=null){n.all=!!n.all;n.reads=(Array.isArray(n.reads)?n.reads:[]).filter(function(r){return r&&typeof r.who==='string'}).map(function(r){return{who:r.who,ts:+r.ts||0}})}});
   (o.cares||[]).forEach(function(c){if(!hmOk(c.t))c.t=null});if(o.cares)o.cares=o.cares.filter(function(c){return c.t});
   (o.orders||[]).forEach(function(r){r.items=(Array.isArray(r.items)?r.items:[]).filter(function(i){return i&&idOk(i.sid)});if(r.expected!=null&&!ymdOk(r.expected))delete r.expected});
   (o.guides||[]).concat(o.ideas||[]).forEach(function(x){x.pics=(Array.isArray(x.pics)?x.pics:[]).filter(idOk)});
@@ -2677,11 +2787,13 @@ function applySnap(d,replace){if(!okSnap(d))return false;var st;try{st=JSON.pars
 var WIPED=false;
 /* Start fresh: remove the saved board, the Log database and the photo database, then start the app again from nothing.
    (Resetting field by field missed newer things: notes, the calendar link, Typical day, yesterday, cares, photos.) */
-function wipeAll(){WIPED=true;var left=2,fin=function(){if(--left===0)location.reload()};
+function wipeAll(){WIPED=true;var left=NAT?3:2,fin=function(){if(--left===0)location.reload()};
+  // native app: also erase the saved copy in the app's files and every reminder lined up with iOS, so neither brings the old board back
+  if(NAT)shdErase(fin);
   try{localStorage.removeItem(KEY)}catch(e){}
   try{if(LDB)LDB.close()}catch(e){}try{if(MDB)MDB.close()}catch(e){}
   [KEY+'-log',KEY+'-media'].forEach(function(n){var once=false,f=function(){if(!once){once=true;fin()}};try{var rq=indexedDB.deleteDatabase(n);rq.onsuccess=f;rq.onerror=f;rq.onblocked=f;setTimeout(f,3000)}catch(e){f()}})}
-function save(){if(WIPED||PRAC)return;ldbFlush();try{localStorage.setItem(KEY,JSON.stringify(snap()));lastSave=new Date();saved=true}catch(e){saved=false}}
+function save(){if(WIPED||PRAC)return;ldbFlush();try{localStorage.setItem(KEY,JSON.stringify(snap()));lastSave=new Date();saved=true}catch(e){saved=false}if(NAT){shdQueue();nfQueue()}}
 function load(){try{var r=localStorage.getItem(KEY);if(!r)return false;return applySnap(JSON.parse(r))}catch(e){return false}}
 var loaded=load();if(!S.since)S.since=Date.now();
 if(!loaded){blankState()}
@@ -2689,6 +2801,7 @@ else{S.who='';S.last=Date.now();rsMig();maybeReset()}
 function boardFix(){rsMig();migrate15();if(!S.orders)S.orders=[];if(!S.ideas)S.ideas=ideaSeed();if(S.keepDays==null)S.keepDays=182;if(!S.dueMode)S.dueMode='sound';if(!S.idleV){S.idleV=2;if(S.idle)S.idle=60}S.alerted=S.alerted||{};['done','cdone','cnt','cmv','cshift'].forEach(function(k){if(!S[k])S[k]={}});if(!S.moves)S.moves=[];if(!S.stock)S.stock=[];if(!S.log)S.log=[];if(!S.emer)S.emer={alert:ED.alert,contacts:[],tell:'',plan:''}}
 if(loaded)boardFix();else migrate15();if(!S.orders)S.orders=[];if(!S.ideas)S.ideas=ideaSeed();if(S.keepDays==null)S.keepDays=182;if(!S.dueMode)S.dueMode='sound';if(!S.idleV){S.idleV=2;if(S.idle)S.idle=60}S.alerted=S.alerted||{};logInit();mdbOpen();setTimeout(function(){try{icalSync()}catch(e){}},1500);
 if(ED.store&&S.people.length&&!S.disc)setTimeout(function(){openDC()},400);
+if(NAT){shdBoot(loaded);nfCheck()}
 ['click','change','pointerup','keyup'].forEach(function(n){document.addEventListener(n,function(){setTimeout(save,0)})});
 setInterval(save,5000);document.addEventListener('visibilitychange',function(){if(document.hidden)save()});window.addEventListener('pagehide',save);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
