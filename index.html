@@ -2799,7 +2799,7 @@ function typTL(wd,edit){var td=new Date().getDay(),ev=[],hid=[],r=typHrs(),h0=r[
   typDay(wd).forEach(function(b){var s=mins(b.s),e=b.e?mins(b.e):null,open=e===null;if(open)e=s+30;else if(e<=s)e=1440;ev.push({b:b,s:s,e:Math.min(e,1440),open:open})});
   typDay((wd+6)%7).forEach(function(b){if(b.e&&mins(b.e)<mins(b.s)&&mins(b.e)>0)ev.push({b:b,s:0,e:mins(b.e),prev:true})});
   /* only the hours picked in Manage → Typical day show; what falls outside them is named under the day */
-  ev=ev.filter(function(x){if(x.e<=h0||x.s>=h1){if(!x.prev||x.e>h0)hid.push(x);return false}x.s=Math.max(x.s,h0);x.e=Math.min(x.e,h1);return true});
+  ev=ev.filter(function(x){if(x.e<=h0||x.s>=h1){hid.push(x);return false}x.s=Math.max(x.s,h0);x.e=Math.min(x.e,h1);return true});
   ev.forEach(function(x){x.de=Math.max(x.e,x.s+18/TLH*60)});ev.sort(function(x,y){return x.s-y.s||y.de-x.de});
   /* side by side: each group of overlapping blocks shares the width */
   var grp=[],end=-1;ev.forEach(function(x){if(x.s>=end){grp.push([]);end=x.de}else end=Math.max(end,x.de);grp[grp.length-1].push(x)});
@@ -2813,12 +2813,12 @@ function typTL(wd,edit){var td=new Date().getDay(),ev=[],hid=[],r=typHrs(),h0=r[
     h+='<'+tg+' class="tyev'+(ed?' tyb':'')+(x.open?' tyopen':'')+(isNow?' tynow':'')+(small?' tysm':'')+'"'+(ed?' data-tyb="'+esc(b.id)+'"':'')+' style="top:'+(y(x.s)+1)+'px;height:'+ht+'px;left:calc('+(x.c/x.n*100)+'% + 2px);width:calc('+(100/x.n)+'% - 4px)"'+(ed?' aria-label="'+esc(b.n+', '+meta)+'"':'')+'>'+
       '<span class="tytx"><span class="tyen">'+esc(b.n)+(isNow?' <span class="tag tynowt">Now</span>':'')+'</span><span class="tyem">'+esc(meta)+'</span>'+(b.note&&!x.prev?'<span class="tyem">'+esc(b.note)+'</span>':'')+'</span></'+tg+'>'});
   h+='</div></div></div>';
-  if(hid.length)h+='<p class="note tyhid">Outside the hours shown: '+hid.map(function(x){return esc(x.b.n)+' ('+(x.prev?'until '+fmtT(x.b.e):typRange(x.b))+')'}).join(', ')+'.</p>';
+  if(hid.length)h+='<p class="note tyhid">Outside the hours shown: '+hid.map(function(x){return esc(x.b.n)+' ('+(x.prev?'until '+fmtT(x.b.e)+', from '+WDF[(wd+6)%7]:typRange(x.b))+')'}).join(', ')+'.</p>';
   setTimeout(tlScroll,0);return h}
 /* Hours the day view shows: S.typ.h0/h1 in minutes, whole hours, h1 up to 1440 (midnight at the end). Unset = the whole day. */
 function typHrs(){var t=S.typ||{},a=t.h0,b=t.h1;return typeof a==='number'&&typeof b==='number'&&a>=0&&b<=1440&&a<b&&a%60===0&&b%60===0?[a,b]:[0,1440]}
 function typHrsRow(){var r=typHrs(),all=r[0]===0&&r[1]===1440;return'<div class="tyhrs"><span>Hours shown</span><span class="tyhrsb"><button class="tchip" data-tyhr="0" aria-label="Hours shown start">'+fmtT(m2s(r[0]))+'</button><span class="note">to</span><button class="tchip" data-tyhr="1" aria-label="Hours shown end">'+(r[1]===1440?'12 AM':fmtT(m2s(r[1])))+'</button><button class="gsm'+(all?' on':'')+'" data-tyhr="all" aria-pressed="'+all+'">Whole day</button></span></div>'}
-function setTyHr(k,v){var r=typHrs(),m=Math.floor(mins(v)/60)*60;if(k===1&&m===0)m=1440;var a=k===0?m:r[0],b=k===1?m:r[1];
+function setTyHr(k,v){var r=typHrs(),m=(k===1?Math.ceil(mins(v)/60):Math.floor(mins(v)/60))*60;if(k===1&&(m===0||m>1440))m=1440;var a=k===0?m:r[0],b=k===1?m:r[1];
   if(b<=a){showHint('The end of the hours shown needs to be after the start.');return}S.typ.h0=a;S.typ.h1=b;lg('Changed','Typical day: hours shown '+fmtT(m2s(a))+' to '+(b===1440?'12 AM':fmtT(m2s(b))));render()}
 function tlScroll(){var g=document.querySelector('.tyg');if(!g)return;var k=g.dataset.k;if(TLS.k!==k)TLS={k:k,top:+g.dataset.st};g.scrollTop=TLS.top;g.onscroll=function(){if(g.isConnected&&TLS.k===k)TLS.top=g.scrollTop}}
 function typEdit(){S.typ=S.typ||{on:false,items:[]};typItems();var tsw='<div class="col" style="margin-bottom:12px"><div class="row"><span style="flex:1;min-width:200px"><b>Typical day</b><span class="meta">'+(typOn()?'On. Everyone sees it under This week, and Today shows what’s happening now.':'Off. Turn it on to write the usual routine for each day of the week.')+'</span></span><span class="seg" role="group" aria-label="Typical day">'+[[false,'Off'],[true,'On']].map(function(o){return'<button data-typ="'+(o[0]?1:0)+'" class="'+(typOn()===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</span></div></div>';if(!typOn())return tsw;var wd=S.tyd!=null?S.tyd:new Date().getDay(),bl=typDay(wd);
