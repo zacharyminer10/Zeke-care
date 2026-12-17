@@ -175,6 +175,8 @@ def main():
         check('G2 Mark done from banner checks it off', pg.evaluate(f"!!S.cdone['503@{x}']"))
         pg.evaluate('checkDue()')
         check('G3 no repeat alert after handling', not pg.is_visible('#due'))
+        g4 = pg.evaluate("(function(){var n=0,A=window.AudioContext||window.webkitAudioContext;if(!A)return -1;var a=new A(),c=a.createOscillator.bind(a);a.createOscillator=function(){n++;return c()};var old=AC,dm=S.dueMode;AC=a;S.dueMode='sound';chime();var s=n;S.dueMode='banner';chime();AC=old;S.dueMode=dm;return s*100+(n-s)})()")
+        check('G4 due chime: 3 notes played twice, each with a quiet octave (12 tones); silent in Banner mode', g4 == 1200 or g4 == -1, str(g4))
 
         # K. backup reminder: owners only, monthly, quiet
         pg.evaluate("S.who='Owner';S.bkOff=false;S.bkSnooze=0;S.lastBackup=Date.now()-20*864e5;S.tab='today';render()")
