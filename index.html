@@ -2771,7 +2771,7 @@ function m2s(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(
 function typEnd(bl,i){var b=bl[i];if(b.e)return mins(b.e)>mins(b.s)?mins(b.e):1440;return bl[i+1]?mins(bl[i+1].s):null}
 function typNow(){var d=new Date(),bl=typDay(d.getDay()),nm=d.getHours()*60+d.getMinutes(),now=null,nx=null;
   bl.forEach(function(b,i){var s=mins(b.s),e=typEnd(bl,i);if(nm>=s&&(e===null||nm<e))now={b:b,e:e};if(s>nm&&!nx)nx=b});
-  if(!now)typDay((d.getDay()+6)%7).forEach(function(b){if(b.e&&mins(b.e)<mins(b.s)&&nm<mins(b.e))now={b:b,e:mins(b.e)}});return{bl:bl,now:now,nx:nx}}
+  if(!now)typDay((d.getDay()+6)%7).forEach(function(b){if(b.e&&mins(b.e)<mins(b.s)&&nm<mins(b.e))now={b:b,e:mins(b.e),prev:true}});return{bl:bl,now:now,nx:nx}}
 function typRange(b){return fmtT(b.s)+(b.e?' – '+fmtT(b.e):'')}
 function typLine(){if(!typOn())return'';var x=typNow();if(!x.bl.length&&!x.now)return'';
   var a=x.now?'Now: <b>'+esc(x.now.b.n)+'</b>'+(x.now.b.e?' until '+fmtT(x.now.b.e):x.now.e!==null&&x.now.e<1440?' until '+fmtT(m2s(x.now.e)):''):'',b=x.nx?'Next: <b>'+esc(x.nx.n)+'</b> at '+fmtT(x.nx.s):'';
@@ -2790,20 +2790,20 @@ var TLH=72,TLS={k:'',top:0};
 function typTL(wd,edit){var td=new Date().getDay(),ev=[];
   typDay(wd).forEach(function(b){var s=mins(b.s),e=b.e?mins(b.e):null,open=e===null;if(open)e=s+30;else if(e<=s)e=1440;ev.push({b:b,s:s,e:Math.min(e,1440),open:open})});
   typDay((wd+6)%7).forEach(function(b){if(b.e&&mins(b.e)<mins(b.s)&&mins(b.e)>0)ev.push({b:b,s:0,e:mins(b.e),prev:true})});
-  ev.sort(function(x,y){return x.s-y.s||y.e-x.e});
+  ev.forEach(function(x){x.de=Math.max(x.e,x.s+18/TLH*60)});ev.sort(function(x,y){return x.s-y.s||y.de-x.de});
   /* side by side: each group of overlapping blocks shares the width */
-  var grp=[],end=-1;ev.forEach(function(x){if(x.s>=end){grp.push([]);end=x.e}else end=Math.max(end,x.e);grp[grp.length-1].push(x)});
-  grp.forEach(function(g){var cols=[];g.forEach(function(x){for(var c=0;c<cols.length&&cols[c]>x.s;c++);cols[c]=x.e;x.c=c});g.forEach(function(x){x.n=cols.length})});
+  var grp=[],end=-1;ev.forEach(function(x){if(x.s>=end){grp.push([]);end=x.de}else end=Math.max(end,x.de);grp[grp.length-1].push(x)});
+  grp.forEach(function(g){var cols=[];g.forEach(function(x){for(var c=0;c<cols.length&&cols[c]>x.s;c++);cols[c]=x.de;x.c=c});g.forEach(function(x){x.n=cols.length})});
   var x0=wd===td?typNow():null,nowM=new Date().getHours()*60+new Date().getMinutes();
   var h='<div class="tyg" data-k="'+(edit?'e':'v')+wd+'" data-st="'+Math.max(0,Math.round(((wd===td?nowM-60:ev.length?ev[0].s-30:6*60)/60)*TLH)-12)+'"><div class="tygin" style="height:'+(24*TLH)+'px">';
   for(var hr=0;hr<24;hr++){var hm=String(hr).padStart(2,'0')+':00',lb=hr?fmtT(hm):'';h+='<div class="tyhr" style="top:'+(hr*TLH)+'px;height:'+TLH+'px"><span class="tyhl">'+lb+'</span>'+(edit?'<button class="tyslot" data-tyh="'+hm+'" aria-label="Add at '+fmtT(hm)+'"></button>':'')+'</div>'}
   if(wd===td)h+='<div class="tynowl" style="top:'+(nowM/60*TLH)+'px" aria-hidden="true"></div>';
-  ev.forEach(function(x){var b=x.b,ht=Math.max(18,(x.e-x.s)/60*TLH-2),isNow=!x.prev&&!!(x0&&x0.now&&x0.now.b===b),tg=edit?'button':'div',small=ht<40;
-    var meta=x.prev?'Until '+fmtT(b.e)+' (from '+WDF[(wd+6)%7]+')':typRange(b)+(edit?' · '+typDays(b.d):'');
-    h+='<'+tg+' class="tyev'+(edit?' tyb':'')+(x.open?' tyopen':'')+(isNow?' tynow':'')+(small?' tysm':'')+'"'+(edit?' data-tyb="'+esc(b.id)+'"':'')+' style="top:'+(x.s/60*TLH+1)+'px;height:'+ht+'px;left:calc('+(x.c/x.n*100)+'% + 2px);width:calc('+(100/x.n)+'% - 4px)"'+(edit?' aria-label="'+esc(b.n+', '+meta)+'"':'')+'>'+
+  ev.forEach(function(x){var b=x.b,ht=Math.max(18,(x.e-x.s)/60*TLH-2),isNow=!!(x0&&x0.now&&x0.now.b===b&&!x0.now.prev===!x.prev),ed=edit&&!x.prev,tg=ed?'button':'div',small=ht<40;
+    var meta=x.prev?'Until '+fmtT(b.e)+' (from '+WDF[(wd+6)%7]+(edit?', change it there':'')+')':typRange(b)+(edit?' · '+typDays(b.d):'');
+    h+='<'+tg+' class="tyev'+(ed?' tyb':'')+(x.open?' tyopen':'')+(isNow?' tynow':'')+(small?' tysm':'')+'"'+(ed?' data-tyb="'+esc(b.id)+'"':'')+' style="top:'+(x.s/60*TLH+1)+'px;height:'+ht+'px;left:calc('+(x.c/x.n*100)+'% + 2px);width:calc('+(100/x.n)+'% - 4px)"'+(ed?' aria-label="'+esc(b.n+', '+meta)+'"':'')+'>'+
       '<span class="tytx"><span class="tyen">'+esc(b.n)+(isNow?' <span class="tag tynowt">Now</span>':'')+'</span><span class="tyem">'+esc(meta)+'</span>'+(b.note&&!x.prev?'<span class="tyem">'+esc(b.note)+'</span>':'')+'</span></'+tg+'>'});
   setTimeout(tlScroll,0);return h+'</div></div>'}
-function tlScroll(){var g=document.querySelector('.tyg');if(!g)return;var k=g.dataset.k;if(TLS.k!==k)TLS={k:k,top:+g.dataset.st};g.scrollTop=TLS.top;g.onscroll=function(){TLS.top=g.scrollTop}}
+function tlScroll(){var g=document.querySelector('.tyg');if(!g)return;var k=g.dataset.k;if(TLS.k!==k)TLS={k:k,top:+g.dataset.st};g.scrollTop=TLS.top;g.onscroll=function(){if(g.isConnected&&TLS.k===k)TLS.top=g.scrollTop}}
 function typEdit(){S.typ=S.typ||{on:false,items:[]};typItems();var tsw='<div class="col" style="margin-bottom:12px"><div class="row"><span style="flex:1;min-width:200px"><b>Typical day</b><span class="meta">'+(typOn()?'On. Everyone sees it under This week, and Today shows what’s happening now.':'Off. Turn it on to write the usual routine for each day of the week.')+'</span></span><span class="seg" role="group" aria-label="Typical day">'+[[false,'Off'],[true,'On']].map(function(o){return'<button data-typ="'+(o[0]?1:0)+'" class="'+(typOn()===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</span></div></div>';if(!typOn())return tsw;var wd=S.tyd!=null?S.tyd:new Date().getDay(),bl=typDay(wd);
   var h='<p class="note" style="margin:0 0 10px">The usual routine for the week. Each item picks its days: put Bedtime on every day, School on weekdays, Therapy just on Tuesdays. Change an item once and every day it’s on changes.</p>'+typChips(wd,'data-tyd');
   h+='<div class="col panel"><div class="ch"><b>'+WDF[wd]+'</b><span style="display:flex;gap:8px;flex-wrap:wrap">'+(bl.length?'<button class="gsm" data-tycp="'+wd+'">Copy to other days</button><button class="gsm" data-tyclr="'+wd+'">Clear</button>':'')+'<button class="gsm addbtn" data-tyb="new">+ Add</button></span></div>';
