@@ -1,2 +1,5 @@
 node_modules/
 www/
+
+# made by `npx cap sync ios` (a link into node_modules); never commit it
+ios/App/CapApp-SPM/symlinks/

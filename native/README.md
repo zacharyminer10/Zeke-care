@@ -19,6 +19,8 @@ cd native && npm install          # once; needs Node 24+
 cd .. && python3 tools/native.py  # build both versions, copy the App Store build into native/www, cap sync ios
 ```
 
+`cap sync` also makes `ios/App/CapApp-SPM/symlinks/capacitor-ios`, a link into `node_modules` that Xcode needs. It is not committed (it broke the GitHub Pages build in 1.29), so run the two commands above before opening the project in Xcode or a cloud build.
+
 ## How the web page knows it is the native app
 
 `index.html` sets `NAT` only when it is the App Store edition (`ED.store`) **and** Capacitor's native bridge
