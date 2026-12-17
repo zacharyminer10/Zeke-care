@@ -537,7 +537,7 @@ def main():
         pk.evaluate("S.typ.items.push({id:'zz',n:'Sleep K',s:'23:30',e:'06:30',note:'',d:[3]})"); pk.clock.set_fixed_time(_dt.datetime(2026, 11, 19, 2, 0)); pk.evaluate("maybeReset();S.tab='today';S.viewP=null;render()")
         tl2 = pk.inner_text('.typline') if pk.locator('.typline').count() else ''
         check('N18 an overnight block still shows after midnight', 'Now: Sleep K until 6:30 AM' in tl2, tl2)
-        # TY. 1.29: each Typical day item picks its days
+        # TY. 1.30: each Typical day item picks its days
         pk.evaluate("S.typ.items=[];S.tab='typ';S.tyd=2;render()")
         pk.click('[data-tyb="new"]'); pk.fill('#tbn', 'Bed TD'); pk.evaluate("TB.s='20:00';TB.e='';drawTB()")
         one = pk.evaluate("TB.d.join()") == '2' and 'on' in pk.get_attribute('[data-tbq="one"]', 'class')

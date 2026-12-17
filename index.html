@@ -2733,7 +2733,7 @@ function logPrn(id,force){var t=T(id);if(!t)return;var hs=t.hist||(t.hist=[]),la
 function undoPrn(id){var t=T(id);if(!t||!t.hist||!t.hist.length)return;t.hist.pop();use(t.id,-1);lg('Undid',t.name+' (as needed)',{tid:t.id});render()}
 /* ---- confirm, backup reminder, keep awake ---- */
 var CF=null,CF2=null;
-/* A pop-up with two answers plus Cancel (1.29): alt is the second answer, shown to the left of the main one. */
+/* A pop-up with two answers plus Cancel (1.30): alt is the second answer, shown to the left of the main one. */
 function askChoice(title,msg,ok,fn,alt,altFn){askConfirm(title,msg,ok,fn,true);CF2=altFn;$('cfalt').textContent=alt;$('cfalt').style.display=''}
 function askConfirm(title,msg,ok,fn,safe){CF=fn;CF2=null;$('cfalt').style.display='none';$('cft').textContent=title;$('cfx').textContent='Cancel';$('cfm').textContent=msg;$('cfok').textContent=ok;$('cfok').className='cfok'+(safe?' go':'');$('cf').classList.add('show')}
 function bkBanner(){var now=Date.now(),mo=30*864e5;
@@ -2870,8 +2870,8 @@ setInterval(function(){dayCheck(true)},60000);document.addEventListener('visibil
 var WDF=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],WK7=[1,2,3,4,5,6,0];
 var TYSUG=['Wake up','Breakfast','Nap','Therapy','School','Play time','Lunch','Bath','Quiet time','Dinner','Bedtime','Sleep'];
 function typOn(){return !!(S.typ&&S.typ.on)}
-/* 1.29: the typical day is one list of items, and each item picks the days it's on (b.d, 0 = Sunday).
-   Change an item once and every day it's on changes. Boards from before 1.29 kept a separate copy for each day
+/* 1.30: the typical day is one list of items, and each item picks the days it's on (b.d, 0 = Sunday).
+   Change an item once and every day it's on changes. Boards from before 1.30 kept a separate copy for each day
    (S.typ.days[weekday] = [...]); typMig merges copies that match exactly (name, times, note) into one item. */
 function typMig(t){if(!t||typeof t!=='object')return;
   if(!Array.isArray(t.items)){var it=[],by={},dd=t.days&&typeof t.days==='object'?t.days:{};
@@ -2904,7 +2904,7 @@ function typView(){var td=new Date().getDay(),wd=S.tyv!=null?S.tyv:td,bl=typDay(
   if(!bl.length)h+='<p class="note">No typical day written for '+WDF[wd]+' yet.'+(isStaff()?' Tap Edit to add one.':'')+'</p>';
   else h+=typTL(wd,false);
   return h+'</div>'}
-/* 1.29: the day as a calendar (hours down the side, each item a block as long as it lasts).
+/* 1.30: the day as a calendar (hours down the side, each item a block as long as it lasts).
    Items without an end show as a short dashed block. Something that runs past midnight is cut at midnight
    and its morning part shows at the top of the next day. Items that overlap sit side by side. */
 var TLH=48,TLS={k:'',top:0};
