@@ -757,6 +757,7 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 <div class="modal" id="qc"><div class="card" style="max-width:360px"><h2 id="qct"></h2><p class="note" style="margin-top:0">How many are on hand right now?</p><input type="number" id="qcv" inputmode="numeric" min="0" aria-label="Count on hand" style="width:100%;font-size:28px;text-align:center"><p class="note" id="qce" style="color:var(--bad)" aria-live="polite"></p><div style="display:flex;gap:8px"><button data-cl="qc">Cancel</button><button id="qcok" class="tpok" style="font-size:18px">Save count</button></div></div></div>
 <div class="modal cm" id="tour"><div class="cmh" id="cmh"></div><div class="card cmc" id="cmc"><div id="tourb"></div><div id="tourd" class="tdots"></div><div style="display:flex;gap:8px;align-items:center"><button id="tourskip" style="background:transparent;border-color:transparent;color:var(--mut)">Skip tour</button><span style="flex:1"></span><button id="tourback">Back</button><button id="tournext" class="tpok" style="flex:none;font-size:16px;padding:8px 22px">Next</button></div></div></div>
 <div class="modal" id="fr"><div class="card" style="max-width:460px"><h2>Welcome to EZAide</h2><div id="frsf"></div><p style="margin:0 0 14px;line-height:1.45">Let’s set up this device. You’ll be the first person on the board and its owner. You can add everyone else after.</p>
+<p class="note">Who are you caring for?</p><input type="text" id="frpt" maxlength="24" placeholder="Their first name (optional)" autocomplete="off" aria-label="Who are you caring for?" style="width:100%">
 <p class="note">Your name</p><input type="text" id="frn" maxlength="24" placeholder="Your first name" autocomplete="off" aria-label="Your name" style="width:100%">
 <p class="note">Your 4-digit sign-in code</p><input type="text" id="frp" class="pinin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Your sign-in code" style="width:100%">
 
@@ -1005,7 +1006,7 @@ function careSplit(sls,p,mn){var by={},order=[],plain=[],cm=S.cmv||{},add=functi
   return{plain:plain,cards:order.map(function(x){var it=by[x],live=it.filter(function(i){return !cm[i.t.id+'@'+x]}),d=live.filter(slotDone).length,dn=d===live.length,sh=(S.cshift||{})[x],ex=sh?sh.to:x,df=slotDiff(ex,mn);
     return{x:x,ex:ex,sh:sh,items:it,n:live.length,d:d,mvd:it.length-live.length,done:dn,diff:df,over:!dn&&live.some(function(i){return !slotDone(i)&&df>=(i.t.grace||60)}),due:!dn&&df>=0}})}}
 function careAfter(x){var cs=careList().map(function(c){return c.t}),i=cs.indexOf(x);return i>-1&&i<cs.length-1?cs[i+1]:null}
-function pmReasons(){$('pmr').innerHTML=RS.map(function(r){return'<button data-rs="'+esc(r)+'" class="'+(S.reason===r?'on':'')+'">'+esc(r)+'</button>'}).join('')}
+function pmReasons(){$('pmr').innerHTML=RSL().map(function(r){return'<button data-rs="'+esc(r)+'" class="'+(S.reason===r?'on':'')+'">'+esc(r)+'</button>'}).join('')}
 /* hold an item: move it to the next cares (just today) or put it back */
 function openCareItem(tid,x){var t=T(tid);if(!t)return;var key=tid+'@'+x,mv=(S.cmv||{})[key],nx=careAfter(x),h='';
   pmHead(t,'Move to the next cares',fmtT(x)+' cares · just for today. Its usual cares don’t change.');
@@ -1157,7 +1158,7 @@ function openTimed(id,x){var t=T(id);if(!t)return;S.pend=null;$('pmrw').style.di
   $('pmb').innerHTML=canEditT()?'':'<p class="note" style="margin:0 0 8px">Only owners and managers who can edit tasks can change its time.</p>';$('pm').classList.add('show')}
 function openOnce(id){var t=T(id);if(!t)return;S.pend=null;$('pmrw').style.display='none';pmHead(t,'Move this task','One-time task'+(t.time?' at '+fmtT(t.time):'')+'. Moving it changes the day it’s due.','Changes this one-time task');$('pmb').innerHTML='<p class="sec">Another day</p><button data-po="'+id+'">Push to tomorrow</button>';$('pm').classList.add('show')}
 function openIv(id){var t=T(id);if(!t)return;S.pend=null;$('pmrw').style.display='none';pmHead(t,'Move this task',fl(t)+'. Pushing it a day starts the count from tomorrow.');$('pmb').innerHTML='<p class="sec">Another day</p><button data-pi="'+id+'">Push to tomorrow</button>';$('pm').classList.add('show')}
-var RS=[ED.sleep,'Waiting on supplies','Needs a second person','Other'];
+function RSL(){return[sleepRs(),'Waiting on supplies','Needs a second person','Other']}
 function hhmm(ts){var d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function openPush(tid,from){
   var t=T(tid);if(!t)return;
@@ -1170,7 +1171,7 @@ function openPush(tid,from){
   var oth=S.periods.filter(function(q){return q.id!==from&&(t.periods||[]).indexOf(q.id)<0});if(oth.length)h+='<p class="sec">Another shift</p>'+oth.map(function(q){return'<button data-mv="'+tid+'|'+from+'|'+q.id+'">Move to '+esc(q.name)+'<small>Any time during that shift</small></button>'}).join('');
   h+='<p class="sec">Another day</p><button data-mv="'+tid+'|'+from+'|tomorrow">Push to tomorrow<small>Skip it today</small></button>';
   pmHead(t,'Move this task',pn(from)+' shift · just for today. Its regular schedule doesn’t change.');
-  S.pend={tid:tid,from:from};$('pmerr').textContent='';$('pmrw').style.display='';$('pmr').innerHTML=RS.map(function(r){return'<button data-rs="'+esc(r)+'" class="'+(S.reason===r?'on':'')+'">'+esc(r)+'</button>'}).join('');$('pmb').innerHTML=h;$('pm').classList.add('show');
+  S.pend={tid:tid,from:from};$('pmerr').textContent='';$('pmrw').style.display='';$('pmr').innerHTML=RSL().map(function(r){return'<button data-rs="'+esc(r)+'" class="'+(S.reason===r?'on':'')+'">'+esc(r)+'</button>'}).join('');$('pmb').innerHTML=h;$('pm').classList.add('show');
 }
 function pushLog(tid,from,where){lg('Pushed',tn(tid)+' ('+pn(from)+') '+where+(S.reason?' · '+S.reason:''),{tid:tid})}
 function pushAt(tid,from,ts){pushLog(tid,from,'to '+fmt(new Date(ts)));S.moves=S.moves.filter(function(m){return !(m.tid===tid&&m.from===from)});S.moves.push({tid:tid,from:from,to:'at',ts:ts,at:Date.now(),who:S.who,reason:S.reason||'',time:fmt(new Date())});$('pm').classList.remove('show');render()}
@@ -1343,7 +1344,7 @@ function menu(){var p=me(),items=[];
   if(can('sched'))items.push(['ical','Appointments calendar',S.ical&&S.ical.url?(S.ical.err?'Linked · couldn’t update last time':'Linked · '+icalCount()+' upcoming'):'Show appointments from Google or iCloud Calendar']);
   if(can('owner'))items.push(['show','What shows on Today','Supplies, how-tos, and the setup checklist on the board']);
   if(can('owner'))items.push(['people','People and roles','Add people, set roles, and reset codes']);
-  if(can('emer'))items.push(['emedit','Emergency info','Numbers, what to tell 911, and the plan']);
+  if(can('emer'))items.push(['emedit','Emergency info','Who you care for, numbers, what to tell 911, and the plan']);
   if(can('owner'))items.push(['data','Backups and data','Save or restore a backup, reminders, how long to keep the log']);
   if(can('owner'))items.push(['admin','Owner tools','Recovery key, code hint, and Start fresh']);
   var h=(isOwner()&&S.setup?setupCard(true):'')+(isOwner()&&!S.rkey?'<div class="vb"><span>Create a recovery key so a forgotten owner code can be reset.</span><button id="rknew">Create recovery key</button></div>':'');
@@ -1595,7 +1596,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.emadd!==undefined){emRead();EM.contacts.push({n:'',p:''});drawEmEd();var ins=$('emf').querySelectorAll('[data-emn]');if(ins.length)ins[ins.length-1].focus();return}
   if(b.dataset.emdel!==undefined){emRead();EM.contacts.splice(+b.dataset.emdel,1);drawEmEd();return}
   if(b.id==='emx'){$('emed').classList.remove('show');return}
-  if(b.id==='emok'){emRead();EM.contacts=EM.contacts.filter(function(c){return c.n.trim()||c.p.trim()});S.emer=EM;$('emed').classList.remove('show');if($('admmsg'))$('admmsg').textContent='Emergency info saved.';return}
+  if(b.id==='emok'){emRead();EM.contacts=EM.contacts.filter(function(c){return c.n.trim()||c.p.trim()});var npt=EM.pt;delete EM.pt;S.emer=EM;S.pt=npt;$('emed').classList.remove('show');if($('admmsg'))$('admmsg').textContent='Emergency info saved.';return}
   if(b.dataset.lock){lockAdmin();render();return}
   if(b.dataset.te){openTE(+b.dataset.te);return}
   if(b.dataset.tnx){if(!can('sched'))return;var xa=b.dataset.tnx.split('|'),tx=T(xa[0]);if(!tx)return;tx.needs=(tx.needs||[]).filter(function(n){return n.sid!==+xa[1]});var sx=S.stock.filter(function(x){return x.id===+xa[1]})[0];lgc(tx.name+': no longer uses '+(sx?sx.name:'a supply'),tx.id);render();return}
@@ -2327,13 +2328,13 @@ function openFT(){openNT('first')}
 function showHint(msg){clearTimeout(UNDO.t);UNDO.fn=null;$('toastt').textContent=msg;$('toastu').hidden=true;$('toast').hidden=false;UNDO.t=setTimeout(function(){hideUndo();$('toastu').hidden=false},7000)}
 /* ---- 1.7.1: empty first run ---- */
 function blankState(){S.orders=[];S.tasks=[];S.stock=[];S.guides=[];S.ideas=ideaSeed();S.people=[];S.log=[];LREPL=true;S.keepDays=182;S.moves=[];S.done={};S.cdone={};S.cnt={};
-  S.emer={alert:ED.alert,contacts:[{n:'Emergency',p:'911'}],tell:'',plan:''};
+  S.emer={alert:ED.alert,contacts:[{n:'Emergency',p:'911'}],tell:'',plan:''};S.pt='';
   S.who='';S.adminOk=false;S.adminPin='1234';S.adminSet=false;S.rkey='';S.ahint='';S.firstRun=false;S.setup=true;S.setupHours=false;S.lastBackup=0;S.bkSnooze=0;S.since=Date.now();S.nid=20;S.dayKey=bizDay();S.tab='today';S.viewP=null}
-function openFR(){var sn=$('frsf');if(sn)sn.innerHTML=safariNote('fr');['frn','frp','frh'].forEach(function(id){$(id).value=''});$('fre').textContent='';$('fr').classList.add('show');setTimeout(function(){try{$('frn').focus()}catch(x){}},80)}
+function openFR(){var sn=$('frsf');if(sn)sn.innerHTML=safariNote('fr');['frpt','frn','frp','frh'].forEach(function(id){$(id).value=''});$('fre').textContent='';$('fr').classList.add('show');setTimeout(function(){try{$('frpt').focus()}catch(x){}},80)}
 function saveFR(){var n=$('frn').value.trim(),pc=$('frp').value.trim(),hv=$('frh').value.trim(),er='';
   if(!n)er='Enter your name.';else if(!/^\d{4}$/.test(pc))er='Your code needs to be 4 digits.';else if(hintBad(hv,pc))er='The hint can’t include your code.';
   if(er){$('fre').textContent=er;return}
-  S.people=[{name:n,pin:pc,role:'owner',hint:hv}];S.who=n;S.adminOk=true;S.last=Date.now();S.tab='menu';S.firstRun=true;$('fr').classList.remove('show');save();render();openShifts(function(){if(ED.store)openDC(function(){showKey(firstRunNext)});else showKey(maybeTour)})}
+  setPt($('frpt').value);S.people=[{name:n,pin:pc,role:'owner',hint:hv}];S.who=n;S.adminOk=true;S.last=Date.now();S.tab='menu';S.firstRun=true;$('fr').classList.remove('show');save();render();openShifts(function(){if(ED.store)openDC(function(){showKey(firstRunNext)});else showKey(maybeTour)})}
 /* ---- 1.7: welcome tour + setup checklist ---- */
 /* ---- 1.28: role-based coach-mark tour (a spotlight on the real buttons) + one-time tips per tab ---- */
 var TOUR=null,PRAC=null;
@@ -2341,7 +2342,7 @@ function tourCards(n,role){role=role||'caregiver';
   var now={tab:'today',el:'#main .shl',t:'Welcome, '+esc(n),b:'This is a practice board, so you can try things safely. Nothing you do here is saved. At the top is the shift happening now, with how many tasks are left and whether anything is overdue.'},
   tap={tab:'today',el:'#main .task:not(.done)',act:'tap',t:'Try it: tap a task',b:'Tap <b>Feed 120 mL</b> as if you just did it.'},
   undo={tab:'today',el:'#toast',act:'undo',sub:1,t:'Done, with your name and the time',b:'Tapped the wrong one? Tap <b>Undo</b> right away. Try it now. (Later, tap the task and choose <b>Undo this check-off</b>.)'},
-  how={tab:'today',el:'#main .infob',opt:1,t:'Steps and supplies',b:'When a task has a guide or uses supplies, this button shows the steps and what you’ll need. Press and hold any task to move it or give a reason, like “'+ED.sleep+'.”'},
+  how={tab:'today',el:'#main .infob',opt:1,t:'Steps and supplies',b:'When a task has a guide or uses supplies, this button shows the steps and what you’ll need. Press and hold any task to move it or give a reason, like “'+esc(sleepRs())+'.”'},
   notes={tab:'today',el:'header .notesb',t:'Notes for the next shift',b:'Read what the last person left for you here. Before you go, leave a note with anything the next person should know.'},
   sos={el:'#sos',t:'In an emergency',b:'The red <b>Emergency</b> button is always here, with phone numbers, what to tell 911, and the plan. You can take this tour again from ⚙ Settings.'},
   c;
@@ -2506,7 +2507,7 @@ function ideaSeed(){return(ED.ideas||[]).map(function(x,i){return{id:'i'+(i+1),k
 function ideaOf(id){return(S.ideas||[]).filter(function(i){return i.id===id})[0]}
 function ideaWhen(l){return l.date===bizDay()?'today at '+l.time:dlabel(l.date)}
 function ideaTile(i){var mn=Math.max(0,parseInt(i.m,10)||0);return'<div class="trow"><button class="task" data-iv="'+i.id+'"><span class="nm">'+esc(i.t)+'<span class="meta">'+[IKN[i.k]||'',mn?mn+' min':'',medMeta(i),i.last?'last done '+ideaWhen(i.last)+' by '+esc(i.last.who):''].filter(Boolean).join(' · ')+'</span></span></button></div>'}
-function ideasCol(){var ed=can('guides'),a=S.ideas||[],h='<div class="col" id="ideas" style="margin-top:14px"><div class="ch"><b>Activity ideas</b><small>'+esc(ED.ideaNote)+'</small></div>';
+function ideasCol(){var ed=can('guides'),a=S.ideas||[],h='<div class="col" id="ideas" style="margin-top:14px"><div class="ch"><b>Activity ideas</b><small>'+esc(ideaNote())+'</small></div>';
   if(!a.length)h+='<p class="note">No ideas yet. '+(ed?'Tap New idea to add one, for example something from the PT’s or speech therapist’s home program.':'An owner or manager can add them.')+'</p>';
   IK.forEach(function(k){var b=a.filter(function(i){return i.k===k[0]});if(b.length)h+='<p class="sec">'+k[1]+'<span class="sc">'+b.length+'</span></p><div class="tiles">'+b.map(ideaTile).join('')+'</div>'});
   if(ed)h+='<div class="row" style="border:0;padding-bottom:0"><button id="inew" class="addbtn">+ New idea</button></div>';return h+'</div>'}
@@ -2724,22 +2725,34 @@ function flashAt(id,v){S.flash=id+'@'+v;render();S.flash='';var el=document.quer
 ['tph','tpm','tpa'].forEach(function(id){var el=$(id),raf=0;
   el.addEventListener('scroll',function(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;tpMark()})},{passive:true});
   el.addEventListener('click',function(e){var d=e.target.closest('[data-tpi]');if(!d)return;var top=+d.dataset.tpi*TPH;try{el.scrollTo({top:top,behavior:'smooth'})}catch(x){el.scrollTop=top}})});
+/* ---- 1.30: the name of the person being cared for (S.pt, optional), used in place of "he"/"his" ---- */
+function ptClean(n){return String(n==null?'':n).replace(/[<>&"\u0000-\u001f]/g,'').trim().slice(0,24)}
+function ptName(){return ptClean(S.pt)}
+function defAlert(n){return n?'Call 911 first if '+n+' is in distress.':ED.alert}
+/* a top message nobody has changed follows the name; one someone typed is left alone */
+function alertIsDef(a,old){return a===defAlert(old)||a===ED.alert||a==='Call 911 first if he is in distress.'||a==='Call 911 first in any emergency.'}
+function setPt(n){n=ptClean(n);var e=S.emer;if(e&&alertIsDef(e.alert,ptName()))e.alert=defAlert(n);S.pt=n}
+function sleepRs(){var n=ptName();return n?n+'’s sleeping':ED.sleep}
+function ideaNote(){var n=ptName();return n?'Things to do with '+n+' when there’s time. Ask '+n+'’s care team which ones are right.':ED.ideaNote}
 /* ---- emergency screen ---- */
 var EM=null;
-function fillEm(){var e=S.emer,h='';
+function fillEm(){var e=S.emer,h='',pn=ptName();
+  if(pn)h+='<p class="note" style="margin:0 0 10px">Caring for <b>'+esc(pn)+'</b></p>';
   if(e.alert)h+='<p class="emal">'+esc(e.alert)+'</p>';
   if(e.contacts.length){h+='<p class="sec">Phone numbers</p>';e.contacts.forEach(function(c){h+='<div class="emr"><span>'+esc(c.n||'Number')+'</span><b>'+(c.p?esc(c.p):'<span style="color:var(--mut);font-size:16px;font-weight:400">Not set</span>')+'</b></div>'})}
   if(e.tell)h+='<p class="sec">What to tell 911</p><p class="emtx">'+esc(e.tell)+'</p>';
   var st=(e.plan||'').split('\n').map(function(x){return x.trim()}).filter(Boolean);
   if(st.length)h+='<p class="sec">Emergency plan</p>'+(st.length>1?'<ol class="emol">'+st.map(function(x){return'<li>'+esc(x)+'</li>'}).join('')+'</ol>':'<p class="emtx">'+esc(st[0])+'</p>');
   $('emv').innerHTML=h||'<p class="note">Nothing added yet.</p>'}
-function openEmEd(){EM=JSON.parse(JSON.stringify(S.emer));$('eme').textContent='';drawEmEd();$('emed').classList.add('show')}
-function drawEmEd(){var h='<p class="note" style="margin-top:0">Top message (shown in red)</p><input type="text" id="ema" value="'+esc(EM.alert)+'" aria-label="Top message" style="width:100%;margin-bottom:10px">';
+function openEmEd(){EM=JSON.parse(JSON.stringify(S.emer));EM.pt=ptName();$('eme').textContent='';drawEmEd();$('emed').classList.add('show')}
+function drawEmEd(){var h='<p class="note" style="margin-top:0">Who you’re caring for</p><input type="text" id="empt" maxlength="24" value="'+esc(EM.pt||'')+'" placeholder="Their first name" autocomplete="off" aria-label="Name of the person you’re caring for" style="width:100%;margin-bottom:4px"><p class="note" style="margin:0 0 12px">Shown on this screen and used in place of “he” or “she.”</p>';
+  h+='<p class="note">Top message (shown in red)</p><input type="text" id="ema" value="'+esc(EM.alert)+'" aria-label="Top message" style="width:100%;margin-bottom:10px">';
   h+='<p class="note">Phone numbers</p>'+EM.contacts.map(function(c,i){return'<div class="row" style="border:0;padding:0 0 8px"><input type="text" value="'+esc(c.n)+'" data-emn="'+i+'" placeholder="Who (e.g. Hospital)" aria-label="Who"><input type="text" inputmode="tel" value="'+esc(c.p)+'" data-emp="'+i+'" placeholder="Phone number" aria-label="Phone number" style="flex:1;min-width:150px"><button data-emdel="'+i+'" aria-label="Remove this number">×</button></div>'}).join('')+'<button data-emadd="1" style="margin-bottom:12px">+ Add a number</button>';
   h+='<p class="note">What to tell 911</p><textarea id="emt" aria-label="What to tell 911">'+esc(EM.tell)+'</textarea>';
   h+='<p class="note">Emergency plan (one step per line)</p><textarea id="empl" aria-label="Emergency plan" style="min-height:140px">'+esc(EM.plan)+'</textarea>';
-  $('emf').innerHTML=h}
-function emRead(){EM.alert=$('ema').value.trim();EM.tell=$('emt').value;EM.plan=$('empl').value;EM.contacts=EM.contacts.map(function(c,i){var a=$('emf').querySelector('[data-emn="'+i+'"]'),b=$('emf').querySelector('[data-emp="'+i+'"]');return{n:a?a.value.trim():c.n,p:b?b.value.trim():c.p}})}
+  $('emf').innerHTML=h;
+  var pv=EM.pt||'';$('empt').oninput=function(){var n=ptClean(this.value),a=$('ema');if(alertIsDef(a.value.trim(),pv))a.value=defAlert(n);pv=n}}
+function emRead(){EM.pt=ptClean($('empt').value);EM.alert=$('ema').value.trim();EM.tell=$('emt').value;EM.plan=$('empl').value;EM.contacts=EM.contacts.map(function(c,i){var a=$('emf').querySelector('[data-emn="'+i+'"]'),b=$('emf').querySelector('[data-emp="'+i+'"]');return{n:a?a.value.trim():c.n,p:b?b.value.trim():c.p}})}
 /* ---- local persistence (this device only) ---- */
 var KEY=ED.key,TRANSIENT=['viewPrev','tyd','tyv','wkv','teNew','teNewPend','prevKey','tab','who','pend','pin','reason','adminOk','viewP','viewFrom','logf','logt','logi','logq','logd','logd1','logd2','logSpan','logCap','_lqf','flash','cxo'],saved=false,lastSave=null;
 function snap(full){var o={};Object.keys(S).forEach(function(k){if(TRANSIENT.indexOf(k)>-1)return;if(k==='log'){if(full||!LDBOK)o.log=cleanLog(S.log);return}o[k]=S[k]});return{app:ED.app,v:1,at:new Date().toISOString(),theme:document.documentElement.dataset.theme||'dark',state:o,media:full?mediaUsed():undefined}}
@@ -2758,6 +2771,7 @@ function deepSafe(x,depth){if(!x||typeof x!=='object'||depth>8)return;Object.key
 function stateSafe(o){var ok=function(a){return(Array.isArray(a)?a:[]).filter(function(x){return x&&typeof x==='object'&&idOk(x.id)})};
   o.periods=ok(o.periods).filter(function(p){return hmOk(p.start)&&hmOk(p.end)});if(!o.periods.length)return false;
   if(!hmOk(o.resetAt))o.resetAt=o.periods[0].start;
+  if(o.pt!=null)o.pt=ptClean(typeof o.pt==='string'?o.pt:'');
   o.tasks=ok(o.tasks).filter(function(t){return(typeof t.id==='number'||/^\d+$/.test(t.id))&&(t.date==null||ymdOk(t.date))&&(t.due==null||ymdOk(t.due))}).map(function(t){t.id=+t.id;t.name=String(t.name==null?'':t.name);
     if(t.pics)t.pics=(Array.isArray(t.pics)?t.pics:[]).filter(idOk);t.periods=(Array.isArray(t.periods)?t.periods:[]).filter(idOk);if(t.at)t.at=(Array.isArray(t.at)?t.at:[]).filter(hmOk);if(t.time!=null&&!hmOk(t.time))delete t.time;
     t.needs=(Array.isArray(t.needs)?t.needs:[]).filter(function(n){return n&&idOk(n.sid)});if(t.cw)t.cw=(Array.isArray(t.cw)?t.cw:[]).filter(idOk);if(t.days)t.days=(Array.isArray(t.days)?t.days:[]).filter(function(d){return typeof d==='number'});return t});
