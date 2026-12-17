@@ -768,7 +768,7 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 <p class="note" id="rce" style="color:var(--bad)" aria-live="polite"></p></div></div></div>
 <div class="modal" id="op"><div class="card" style="max-width:440px"><h2>Who’s the owner?</h2><p style="margin:0 0 12px;line-height:1.45">This update replaces the shared admin code with roles. Pick the person who should be the owner. Owners can do everything and set everyone else’s role. Everyone else starts as a caregiver.</p><div class="pmb" id="opl"></div><button data-cl="op">Cancel</button></div></div>
 <div class="toast" id="toast" hidden role="status"><span id="toastt"></span><button id="toastu">Undo</button></div>
-<div class="modal" id="cf"><div class="card" style="max-width:420px"><h2 id="cft"></h2><p id="cfm" style="margin:0 0 16px"></p><div style="display:flex;gap:8px"><button id="cfx">Cancel</button><button id="cfok" class="cfok"></button></div></div></div>
+<div class="modal" id="cf"><div class="card" style="max-width:420px"><h2 id="cft"></h2><p id="cfm" style="margin:0 0 16px"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="cfx">Cancel</button><button id="cfalt" style="display:none"></button><button id="cfok" class="cfok"></button></div></div></div>
 <div class="modal" id="ti"><div class="card" style="max-width:600px"><h2 id="tit"></h2><div id="tib"></div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap" id="tif"></div></div></div><div class="modal" id="nt" role="dialog" aria-labelledby="ntt"><div class="card" style="max-width:600px"><h2 id="ntt"></h2><div id="ntb"></div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap" id="ntf"></div></div></div>
 <div class="modal" id="ge"><div class="card" style="max-width:600px"><h2 id="get"></h2><div id="geb"></div><p class="note" id="gee" style="color:var(--bad)" aria-live="polite"></p><div style="display:flex;gap:8px;flex-wrap:wrap" id="gef"></div></div></div>
 <div class="modal" id="ts"><div class="card" style="max-width:600px"><h2 id="tst"></h2><div id="tsb"></div><div style="display:flex;gap:8px;margin-top:12px"><button data-cl="ts">Cancel</button><button id="tsok" class="tpok" style="font-size:18px">Save</button></div></div></div>
@@ -779,16 +779,17 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 <div class="modal" id="ah"><div class="card" style="max-width:420px"><h2 id="ahq">Still here?</h2><p id="ahm" style="margin:0 0 16px;line-height:1.45"></p><div style="display:flex;gap:8px"><button id="ahs">Switch person</button><button id="ahy" class="tpok" style="font-size:17px">Yes, it’s me</button></div></div></div>
 <div class="modal" id="due"><div class="card" style="max-width:520px;border-color:var(--due);box-shadow:0 0 0 2px var(--due)"><p class="note" style="margin:0 0 2px;color:var(--due)">Reminder</p><h2 id="dueh">Due now</h2><div class="elist" id="duel" style="margin:8px 0 14px"></div><button id="dueok" style="width:100%">OK, I’ve seen it</button></div></div>
 <div class="modal" id="sh"><div class="card" style="max-width:460px" id="shb"></div></div>
-<div class="modal" id="tb"><div class="card" style="max-width:460px"><h2 id="tbt">Add to the day</h2>
+<div class="modal" id="tb"><div class="card" style="max-width:460px"><h2 id="tbt">Add to the typical day</h2>
 <label for="tbn" class="note" style="display:block;margin:0 0 4px">What happens</label><input type="text" id="tbn" maxlength="40" placeholder="For example: Nap" style="width:100%">
 <div class="tysug" id="tbsg"></div>
+<p class="note" style="margin:0 0 6px">On these days</p><div class="dwk" id="tbd" role="group" aria-label="On these days"></div><div class="dwq" id="tbq"></div><p class="note" id="tbdn" style="margin:6px 0 4px"></p>
 <div class="tbr"><span>Starts</span><button class="tchip" id="tbs"></button></div>
 <div class="tbr"><span>Ends <small class="note">(optional)</small></span><span style="display:flex;gap:6px"><button class="gsm" id="tbex">No end</button><button class="tchip" id="tbe"></button></span></div>
 <label for="tbo" class="note" style="display:block;margin:12px 0 4px">Note for whoever is here (optional)</label><textarea id="tbo" rows="2" maxlength="200" style="width:100%" placeholder="For example: white noise on, door cracked"></textarea>
 <p class="note" id="tbm" style="color:var(--bad);margin:6px 0" aria-live="polite"></p>
 <div style="display:flex;gap:8px;align-items:center"><button id="tbdel" style="color:var(--bad)">Remove</button><span style="flex:1"></span><button id="tbx">Cancel</button><button id="tbok" class="tpok">Save</button></div></div></div>
-<div class="modal" id="tc"><div class="card" style="max-width:440px"><h2 id="tct">Copy to…</h2><p class="note" style="margin:0 0 8px">Replaces the routine on the days you pick.</p>
-<div class="tcq"><button data-tcq="wk">Weekdays</button><button data-tcq="we">Weekend</button><button data-tcq="all">Every other day</button></div>
+<div class="modal" id="tc"><div class="card" style="max-width:440px"><h2 id="tct">Copy to…</h2><p class="note" style="margin:0 0 8px">The days you pick get this exact routine (what’s there now comes off). The items stay linked: change one later and it changes on every day it’s on.</p>
+<div class="tcq"><button data-tcq="wk">Weekdays</button><button data-tcq="we">Weekends</button><button data-tcq="all">Every other day</button></div>
 <div class="tcl" id="tcl"></div>
 <div style="display:flex;gap:8px"><button id="tcx">Cancel</button><button id="tcok" class="tpok">Copy</button></div></div></div>
 <div class="modal" id="tp"><div class="card" style="max-width:380px"><h2 id="tpt">Pick a time</h2><p class="note" id="tps" style="margin:0 0 4px"></p><p class="tpv" id="tpv" aria-live="polite"></p><div class="tpw"><div class="tpc" id="tph" aria-label="Hour"></div><div class="tpc" id="tpm" aria-label="Minute"></div><div class="tpc" id="tpa" aria-label="AM or PM"></div></div><p class="note" style="text-align:center;margin:4px 0 10px">Scroll to the time, then tap ✓ to save it.</p><p class="note" id="tpe" style="color:var(--bad);text-align:center" aria-live="polite"></p><div style="display:flex;gap:8px"><button id="tpx">Cancel</button><button id="tpok" class="tpok" aria-label="Save this time">✓</button></div></div></div>
@@ -1494,7 +1495,7 @@ document.addEventListener('click',function(e){
     render();window.scrollTo(0,0);return}
   if(b.dataset.pvc){var pvx=b.dataset.pvc,pvw=b.getAttribute('aria-expanded')==='true';PVO[pvx]=!pvw;render();return}
   if(b.dataset.pv){togPrev(b.dataset.pv);return}
-  if(b.dataset.typ!==undefined){var ton=b.dataset.typ==='1';if(ton===typOn())return;if(!can('sched')){showHint('Only an owner, or a manager who can edit schedules, can turn this on. Open Manage and unlock it first.');return}S.typ=S.typ||{days:{}};S.typ.days=S.typ.days||{};S.typ.on=ton;lg('Changed','Typical day '+(ton?'turned on':'turned off'));fillSt();render();if(ton&&S.tab!=='typ')showHint('Typical day is on. Write it in Manage → Typical day.');return}
+  if(b.dataset.typ!==undefined){var ton=b.dataset.typ==='1';if(ton===typOn())return;if(!can('sched')){showHint('Only an owner, or a manager who can edit schedules, can turn this on. Open Manage and unlock it first.');return}S.typ=S.typ||{items:[]};typItems();S.typ.on=ton;lg('Changed','Typical day '+(ton?'turned on':'turned off'));fillSt();render();if(ton&&S.tab!=='typ')showHint('Typical day is on. Write it in Manage → Typical day.');return}
   if(b.dataset.wv){S.wkv=b.dataset.wv;if(S.tab!=='week'){S.tab='week';S.tyv=null}render();window.scrollTo(0,0);return}
   if(b.dataset.tyv!==undefined){S.tyv=+b.dataset.tyv;render();return}
   if(b.dataset.tyd!==undefined){S.tyd=+b.dataset.tyd;render();return}
@@ -1504,6 +1505,8 @@ document.addEventListener('click',function(e){
   if(b.id==='tbs'){openTP({title:'Starts at',val:TB.s,ok:function(v){TB.s=v;drawTB()}});return}
   if(b.id==='tbe'){openTP({title:'Ends at',val:TB.e||TB.s,ok:function(v){TB.e=v;drawTB()}});return}
   if(b.id==='tbex'){TB.e='';drawTB();return}
+  if(b.dataset.tbw!==undefined){var tw0=+b.dataset.tbw,ti0=TB.d.indexOf(tw0);if(ti0>-1)TB.d.splice(ti0,1);else TB.d.push(tw0);$('tbm').textContent='';drawTB();return}
+  if(b.dataset.tbq){TB.d=b.dataset.tbq==='all'?[0,1,2,3,4,5,6]:b.dataset.tbq==='wk'?[1,2,3,4,5]:b.dataset.tbq==='we'?[6,0]:[TB.wd];$('tbm').textContent='';drawTB();return}
   if(b.id==='tbok'){saveTB();return}
   if(b.id==='tbx'){$('tb').classList.remove('show');return}
   if(b.id==='tbdel'){delTB();return}
@@ -1512,7 +1515,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.tcq){var qs=b.dataset.tcq==='wk'?[1,2,3,4,5]:b.dataset.tcq==='we'?[6,0]:WK7;TC.to={};qs.forEach(function(w){if(w!==TC.from)TC.to[w]=true});drawTC();return}
   if(b.id==='tcok'){saveTC();return}
   if(b.id==='tcx'){$('tc').classList.remove('show');return}
-  if(b.dataset.tyclr!==undefined){if(!can('sched'))return;var cw=+b.dataset.tyclr,cn0=typDay(cw).length;askConfirm('Clear '+WDF[cw]+'?','All '+cn0+' item'+(cn0===1?'':'s')+' come off '+WDF[cw]+'’s typical day.','Clear',function(){S.typ.days[cw]=[];lg('Changed','Typical day, '+WDF[cw]+': cleared');render()});return}
+  if(b.dataset.tyclr!==undefined){if(!can('sched'))return;var cw=+b.dataset.tyclr,cn0=typDay(cw).length;askConfirm('Clear '+WDF[cw]+'?','All '+cn0+' item'+(cn0===1?'':'s')+' come off '+WDF[cw]+'. Items that are on other days stay there.','Clear',function(){typClear(cw);lg('Changed','Typical day, '+WDF[cw]+': cleared');render()});return}
   if(b.dataset.tyfrom!==undefined){if(!can('sched'))return;var fw=+b.dataset.tyfrom,tw=S.tyd!=null?S.tyd:new Date().getDay();typCopy(fw,[tw]);lg('Changed','Typical day: copied '+WDF[fw]+' to '+WDF[tw]);render();return}
   if(b.dataset.bhow!==undefined){if(!can('owner'))return;var bh=b.dataset.bhow==='1';if(bh===howOn())return;S.boardHow=bh;lg('Changed','How-tos on the task board: '+(bh?'shown':'hidden'));render();return}
   if(b.dataset.bsup!==undefined){if(!can('owner'))return;var bs=b.dataset.bsup==='1';if(bs===supOn())return;S.boardSup=bs;lg('Changed','Supplies on the task board: '+(bs?'shown':'hidden'));render();return}
@@ -1690,8 +1693,9 @@ document.addEventListener('click',function(e){
   if(b.dataset.c){addC(b.dataset.c);return}
   if(b.dataset.pr){logPrn(b.dataset.pr,false);return}
   if(b.id==='toastu'){unsettle();var uf=UNDO.fn;hideUndo();if(uf)uf();return}
-  if(b.id==='cfx'){$('cf').classList.remove('show');CF=null;return}
-  if(b.id==='cfok'){var cfn=CF;$('cf').classList.remove('show');CF=null;if(cfn)cfn();return}
+  if(b.id==='cfx'){$('cf').classList.remove('show');CF=null;CF2=null;return}
+  if(b.id==='cfok'){var cfn=CF;$('cf').classList.remove('show');CF=null;CF2=null;if(cfn)cfn();return}
+  if(b.id==='cfalt'){var cfa=CF2;$('cf').classList.remove('show');CF=null;CF2=null;if(cfa)cfa();return}
   if(b.id==='bkp2'){if(!isOwner())return;saveBackup();return}
   if(b.id==='bklater'){S.bkSnooze=Date.now()+30*864e5;render();return}
   if(b.id==='bkoff'){S.bkOff=true;render();showHint('Backup reminders are off. An owner can turn them back on in Manage → Backups and data.');return}
@@ -2587,8 +2591,10 @@ function logPrn(id,force){var t=T(id);if(!t)return;var hs=t.hist||(t.hist=[]),la
   hs.push({ts:Date.now(),who:S.who});if(hs.length>60)hs.splice(0,hs.length-60);use(t.id);lg('Logged',t.name+' (as needed)'+(wait>0?', early':''),{tid:t.id});showUndo('Logged: '+t.name,function(){undoPrn(id)});render()}
 function undoPrn(id){var t=T(id);if(!t||!t.hist||!t.hist.length)return;t.hist.pop();use(t.id,-1);lg('Undid',t.name+' (as needed)',{tid:t.id});render()}
 /* ---- confirm, backup reminder, keep awake ---- */
-var CF=null;
-function askConfirm(title,msg,ok,fn,safe){CF=fn;$('cft').textContent=title;$('cfx').textContent='Cancel';$('cfm').textContent=msg;$('cfok').textContent=ok;$('cfok').className='cfok'+(safe?' go':'');$('cf').classList.add('show')}
+var CF=null,CF2=null;
+/* A pop-up with two answers plus Cancel (1.29): alt is the second answer, shown to the left of the main one. */
+function askChoice(title,msg,ok,fn,alt,altFn){askConfirm(title,msg,ok,fn,true);CF2=altFn;$('cfalt').textContent=alt;$('cfalt').style.display=''}
+function askConfirm(title,msg,ok,fn,safe){CF=fn;CF2=null;$('cfalt').style.display='none';$('cft').textContent=title;$('cfx').textContent='Cancel';$('cfm').textContent=msg;$('cfok').textContent=ok;$('cfok').className='cfok'+(safe?' go':'');$('cf').classList.add('show')}
 function bkBanner(){var now=Date.now(),mo=30*864e5;
   if(!isOwner()||S.bkOff||!S.tasks.length||(S.bkSnooze&&now<S.bkSnooze))return'';
   if(S.lastBackup&&now-S.lastBackup<mo)return'';if(!S.lastBackup&&now-(S.since||now)<7*864e5)return'';
@@ -2663,6 +2669,7 @@ function stateSafe(o){var ok=function(a){return(Array.isArray(a)?a:[]).filter(fu
   o.people.forEach(function(p){if(p.tips!=null&&(typeof p.tips!=='object'||Array.isArray(p.tips)))p.tips={}});
   if(o.log!=null&&!Array.isArray(o.log))o.log=[];if(o.emer!=null&&typeof o.emer!=='object')delete o.emer;if(o.emer&&!Array.isArray(o.emer.contacts))o.emer.contacts=[];
   if(o.dayKey!=null&&!ymdOk(o.dayKey))o.dayKey='';
+  if(o.typ!=null){if(typeof o.typ!=='object'||Array.isArray(o.typ))delete o.typ;else typMig(o.typ)}
   deepSafe(o,0);if(o.keepDays!=null&&typeof o.keepDays!=='number')o.keepDays=numOk(o.keepDays,182);return true}
 function snapSafe(){return stateSafe(S)}
 function applySnap(d,replace){if(!okSnap(d))return false;var st;try{st=JSON.parse(JSON.stringify(d.state))}catch(e){return false}if(!stateSafe(st))return false;
@@ -2718,7 +2725,24 @@ setInterval(function(){dayCheck(true)},60000);document.addEventListener('visibil
 var WDF=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],WK7=[1,2,3,4,5,6,0];
 var TYSUG=['Wake up','Breakfast','Nap','Therapy','School','Play time','Lunch','Bath','Quiet time','Dinner','Bedtime','Sleep'];
 function typOn(){return !!(S.typ&&S.typ.on)}
-function typDay(wd){var a=(S.typ&&S.typ.days&&S.typ.days[wd])||[];return a.slice().sort(function(x,y){return mins(x.s)-mins(y.s)})}
+/* 1.29: the typical day is one list of items, and each item picks the days it's on (b.d, 0 = Sunday).
+   Change an item once and every day it's on changes. Boards from before 1.29 kept a separate copy for each day
+   (S.typ.days[weekday] = [...]); typMig merges copies that match exactly (name, times, note) into one item. */
+function typMig(t){if(!t||typeof t!=='object')return;
+  if(!Array.isArray(t.items)){var it=[],by={},dd=t.days&&typeof t.days==='object'?t.days:{};
+    [1,2,3,4,5,6,0].forEach(function(w){(Array.isArray(dd[w])?dd[w]:[]).forEach(function(b){if(!b||typeof b!=='object')return;
+      var k=[b.n,b.s,b.e||'',b.note||''].join('|'),x=by[k];if(!x){x=by[k]={id:b.id,n:b.n,s:b.s,e:b.e||'',note:b.note||'',d:[]};it.push(x)}if(x.d.indexOf(w)<0)x.d.push(w)})});
+    t.items=it}
+  delete t.days;var seen={};
+  t.items=t.items.filter(function(b){return b&&typeof b==='object'&&hmOk(b.s)}).map(function(b){var d=[];(Array.isArray(b.d)?b.d:[]).forEach(function(w){w=+w;if(w>=0&&w<=6&&w===Math.floor(w)&&d.indexOf(w)<0)d.push(w)});
+    var id=idOk(b.id)&&typeof b.id==='string'&&!seen[b.id]?b.id:tyNew();seen[id]=1;
+    return{id:id,n:String(b.n==null?'':b.n).slice(0,60),s:b.s,e:hmOk(b.e)?b.e:'',note:String(b.note==null?'':b.note).slice(0,300),d:d}}).filter(function(b){return b.n&&b.d.length})}
+function typItems(){if(!S.typ)return[];if(!Array.isArray(S.typ.items))typMig(S.typ);return S.typ.items}
+function typDay(wd){return typItems().filter(function(b){return b.d.indexOf(wd)>-1}).sort(function(x,y){return mins(x.s)-mins(y.s)})}
+/* "Every day", "Weekdays", "Weekends", "Mon, Wed, Fri" (week starts Monday, like the day buttons) */
+function typDays(d){if(d.length>=7)return'Every day';var has=function(a){return a.every(function(x){return d.indexOf(x)>-1})};
+  if(d.length===5&&has([1,2,3,4,5]))return'Weekdays';if(d.length===2&&has([0,6]))return'Weekends';if(d.length===1)return'Only '+WDF[d[0]]+'s';
+  return WK7.filter(function(w){return d.indexOf(w)>-1}).map(function(w){return WDN[w]}).join(', ')}
 function m2s(m){m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
 function typEnd(bl,i){var b=bl[i];if(b.e)return mins(b.e)>mins(b.s)?mins(b.e):1440;return bl[i+1]?mins(bl[i+1].s):null}
 function typNow(){var d=new Date(),bl=typDay(d.getDay()),nm=d.getHours()*60+d.getMinutes(),now=null,nx=null;
@@ -2728,34 +2752,52 @@ function typRange(b){return fmtT(b.s)+(b.e?' – '+fmtT(b.e):'')}
 function typLine(){if(!typOn())return'';var x=typNow();if(!x.bl.length&&!x.now)return'';
   var a=x.now?'Now: <b>'+esc(x.now.b.n)+'</b>'+(x.now.b.e?' until '+fmtT(x.now.b.e):x.now.e!==null&&x.now.e<1440?' until '+fmtT(m2s(x.now.e)):''):'',b=x.nx?'Next: <b>'+esc(x.nx.n)+'</b> at '+fmtT(x.nx.s):'';
   if(!a&&!b)return'';return'<div class="typline"><span class="tyl">Typical day</span><span>'+[a,b].filter(Boolean).join('<span class="tydot">·</span>')+'</span><button class="gsm" data-wv="typ">See the day</button></div>'}
-function typCard(b,isNow,edit){var tg=edit?'button':'div';return'<div class="trow"><'+tg+' class="task tyb'+(isNow?' tynow':'')+'"'+(edit?' data-tyb="'+esc(b.id)+'"':'')+'><span class="nm">'+esc(b.n)+(b.note?'<span class="meta">'+esc(b.note)+'</span>':'')+'</span>'+(isNow?'<span class="tag" style="background:var(--acc);color:var(--onacc)">Now</span>':'')+'<span class="tag up">'+typRange(b)+'</span></'+tg+'></div>'}
+function typCard(b,isNow,edit){var tg=edit?'button':'div';return'<div class="trow"><'+tg+' class="task tyb'+(isNow?' tynow':'')+'"'+(edit?' data-tyb="'+esc(b.id)+'"':'')+'><span class="nm">'+esc(b.n)+(edit?'<span class="meta tydays">'+esc(typDays(b.d))+'</span>':'')+(b.note?'<span class="meta">'+esc(b.note)+'</span>':'')+'</span>'+(isNow?'<span class="tag" style="background:var(--acc);color:var(--onacc)">Now</span>':'')+'<span class="tag up">'+typRange(b)+'</span></'+tg+'></div>'}
 function typChips(sel,attr){var td=new Date().getDay();return'<div class="tychips" role="group" aria-label="Day of the week">'+WK7.map(function(wd){var n=typDay(wd).length;return'<button '+attr+'="'+wd+'" class="'+(wd===sel?'on':'')+'" aria-pressed="'+(wd===sel)+'">'+WDN[wd]+(wd===td?'<span class="nowdot" title="Today"></span>':'')+(n?'<small>'+n+'</small>':'')+'</button>'}).join('')+'</div>'}
 function typView(){var td=new Date().getDay(),wd=S.tyv!=null?S.tyv:td,bl=typDay(wd),x=wd===td?typNow():null;
   var h=typChips(wd,'data-tyv')+'<div class="col panel"><div class="ch"><b>'+WDF[wd]+(wd===td?' · today':'')+'</b>'+(isStaff()?'<button class="gsm" data-t="typ" data-tyd2="'+wd+'">Edit</button>':'')+'</div>';
   if(!bl.length)h+='<p class="note">No typical day written for '+WDF[wd]+' yet.'+(isStaff()?' Tap Edit to add one.':'')+'</p>';
   else h+='<div class="tiles tylist">'+bl.map(function(b){return typCard(b,!!(x&&x.now&&x.now.b===b),false)}).join('')+'</div>';
   return h+'</div>'}
-function typEdit(){S.typ=S.typ||{on:false,days:{}};S.typ.days=S.typ.days||{};var tsw='<div class="col" style="margin-bottom:12px"><div class="row"><span style="flex:1;min-width:200px"><b>Typical day</b><span class="meta">'+(typOn()?'On. Everyone sees it under This week, and Today shows what’s happening now.':'Off. Turn it on to write the usual routine for each day of the week.')+'</span></span><span class="seg" role="group" aria-label="Typical day">'+[[false,'Off'],[true,'On']].map(function(o){return'<button data-typ="'+(o[0]?1:0)+'" class="'+(typOn()===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</span></div></div>';if(!typOn())return tsw;var wd=S.tyd!=null?S.tyd:new Date().getDay(),bl=typDay(wd);
-  var h='<p class="note" style="margin:0 0 10px">The usual routine for each day of the week: naps, therapy, school, bedtime. Everyone sees it under This week, and Today shows what’s happening now.</p>'+typChips(wd,'data-tyd');
+function typEdit(){S.typ=S.typ||{on:false,items:[]};typItems();var tsw='<div class="col" style="margin-bottom:12px"><div class="row"><span style="flex:1;min-width:200px"><b>Typical day</b><span class="meta">'+(typOn()?'On. Everyone sees it under This week, and Today shows what’s happening now.':'Off. Turn it on to write the usual routine for each day of the week.')+'</span></span><span class="seg" role="group" aria-label="Typical day">'+[[false,'Off'],[true,'On']].map(function(o){return'<button data-typ="'+(o[0]?1:0)+'" class="'+(typOn()===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</span></div></div>';if(!typOn())return tsw;var wd=S.tyd!=null?S.tyd:new Date().getDay(),bl=typDay(wd);
+  var h='<p class="note" style="margin:0 0 10px">The usual routine for the week. Each item picks its days: put Bedtime on every day, School on weekdays, Therapy just on Tuesdays. Change an item once and every day it’s on changes.</p>'+typChips(wd,'data-tyd');
   h+='<div class="col panel"><div class="ch"><b>'+WDF[wd]+'</b><span style="display:flex;gap:8px;flex-wrap:wrap">'+(bl.length?'<button class="gsm" data-tycp="'+wd+'">Copy to other days</button><button class="gsm" data-tyclr="'+wd+'">Clear</button>':'')+'<button class="gsm addbtn" data-tyb="new">+ Add</button></span></div>';
   if(bl.length)h+='<div class="tiles tylist">'+bl.map(function(b){return typCard(b,false,true)}).join('')+'</div>';
   else{var src=WK7.filter(function(w){return w!==wd&&typDay(w).length});h+='<p class="note">Nothing yet for '+WDF[wd]+'. Tap + Add'+(src.length?', or copy a day you’ve already written:':'.')+'</p>'+(src.length?'<div class="tcq">'+src.map(function(w){return'<button data-tyfrom="'+w+'">Copy '+WDF[w]+'</button>'}).join('')+'</div>':'')}
   return h+'</div>'}
 var TB={},TC={from:1,to:{}};
 function tyNew(){return'b'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36)}
-function openTB(id){var wd=S.tyd!=null?S.tyd:new Date().getDay(),b=id==='new'?null:(S.typ.days[wd]||[]).filter(function(x){return x.id===id})[0];TB={wd:wd,id:b?b.id:null,s:b?b.s:'',e:b?b.e:''};
-  $('tbt').textContent=b?'Change '+b.n:'Add to '+WDF[wd];$('tbn').value=b?b.n:'';$('tbo').value=b?(b.note||''):'';$('tbm').textContent='';$('tbdel').style.display=b?'':'none';
+function typGet(id){return typItems().filter(function(x){return x.id===id})[0]}
+function openTB(id){var wd=S.tyd!=null?S.tyd:new Date().getDay(),b=id==='new'?null:typGet(id);TB={wd:wd,id:b?b.id:null,s:b?b.s:'',e:b?b.e:'',d:b?b.d.slice():[wd],n0:b?b.d.length:0};
+  $('tbt').textContent=b?'Change '+b.n:'Add to the typical day';$('tbn').value=b?b.n:'';$('tbo').value=b?(b.note||''):'';$('tbm').textContent='';$('tbdel').style.display=b?'':'none';
   $('tbsg').innerHTML=TYSUG.map(function(n){return'<button data-tysug="'+esc(n)+'">'+esc(n)+'</button>'}).join('');drawTB();$('tb').classList.add('show')}
-function drawTB(){$('tbs').textContent=TB.s?fmtT(TB.s):'Pick a time';$('tbe').textContent=TB.e?fmtT(TB.e):'None';$('tbex').style.display=TB.e?'':'none'}
+function drawTB(){$('tbs').textContent=TB.s?fmtT(TB.s):'Pick a time';$('tbe').textContent=TB.e?fmtT(TB.e):'None';$('tbex').style.display=TB.e?'':'none';
+  var d=TB.d;$('tbd').innerHTML=WK7.map(function(w){var on=d.indexOf(w)>-1;return'<button data-tbw="'+w+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+WDN[w]+'</button>'}).join('');
+  var q=[['all','Every day',d.length===7],['wk','Weekdays',d.length===5&&typDays(d)==='Weekdays'],['we','Weekends',d.length===2&&typDays(d)==='Weekends'],['one','Just '+WDF[TB.wd],d.length===1&&d[0]===TB.wd]].filter(function(x){return x[0]!=='one'||!TB.id});
+  $('tbq').innerHTML=q.map(function(x){return'<button data-tbq="'+x[0]+'" class="'+(x[2]?'on':'')+'" aria-pressed="'+x[2]+'">'+x[1]+'</button>'}).join('');
+  $('tbdn').textContent=TB.n0>1?'On '+TB.n0+' days now. When you save a change, you can choose all of them or only '+WDF[TB.wd]+'.':''}
 function saveTB(){var n=$('tbn').value.trim(),note=$('tbo').value.trim();if(!n){$('tbm').textContent='Give it a name, like Nap.';return}if(!TB.s){$('tbm').textContent='Pick when it starts.';return}if(TB.e&&TB.e===TB.s){$('tbm').textContent='The end needs to be a different time from the start.';return}
-  var a=S.typ.days[TB.wd]=S.typ.days[TB.wd]||[],b=TB.id?a.filter(function(x){return x.id===TB.id})[0]:null,nw=!b;if(!b){b={id:tyNew()};a.push(b)}
-  b.n=n;b.s=TB.s;b.e=TB.e||'';b.note=note;lg('Changed','Typical day, '+WDF[TB.wd]+': '+(nw?'added ':'changed ')+n+' ('+typRange(b)+')');$('tb').classList.remove('show');render()}
-function delTB(){var wd=TB.wd,a=S.typ.days[wd]||[],b=a.filter(function(x){return x.id===TB.id})[0];if(!b)return;
-  askConfirm('Remove '+b.n+'?','It comes off '+WDF[wd]+'’s typical day.','Remove',function(){S.typ.days[wd]=a.filter(function(x){return x!==b});lg('Changed','Typical day, '+WDF[wd]+': removed '+b.n);$('tb').classList.remove('show');render()})}
+  if(!TB.d.length){$('tbm').textContent='Pick at least one day.';return}
+  var a=typItems(),b=TB.id?typGet(TB.id):null,d=TB.d.slice(),e=TB.e||'',wd=TB.wd;
+  var done=function(){$('tb').classList.remove('show');render()};
+  if(!b){b={id:tyNew(),n:n,s:TB.s,e:e,note:note,d:d};a.push(b);lg('Changed','Typical day: added '+n+' ('+typRange(b)+', '+typDays(d)+')');done();return}
+  var same=b.n===n&&b.s===TB.s&&b.e===e&&(b.note||'')===note,all=function(){b.n=n;b.s=TB.s;b.e=e;b.note=note;b.d=d;lg('Changed','Typical day: changed '+n+' ('+typRange(b)+', '+typDays(d)+')');done()};
+  /* Item shared by several days, wording or times changed: ask whether the change is for every day or just the day being edited. */
+  if(same||b.d.length<2||b.d.indexOf(wd)<0||d.indexOf(wd)<0){all();return}
+  askChoice('Change '+b.n+' on every day?','It’s on '+b.d.length+' days ('+typDays(b.d)+'). You can change all of them, or just '+WDF[wd]+'.','All '+d.length+' days',all,'Just '+WDF[wd],function(){
+    b.d=d.filter(function(w){return w!==wd});var c={id:tyNew(),n:n,s:TB.s,e:e,note:note,d:[wd]};a.push(c);
+    lg('Changed','Typical day, '+WDF[wd]+' only: '+n+' ('+typRange(c)+')');done()})}
+function typDrop(b,wd){b.d=b.d.filter(function(w){return w!==wd});if(!b.d.length)S.typ.items=typItems().filter(function(x){return x!==b})}
+function delTB(){var wd=TB.wd,b=typGet(TB.id);if(!b)return;
+  var close=function(){$('tb').classList.remove('show');render()},all=function(){S.typ.items=typItems().filter(function(x){return x!==b});lg('Changed','Typical day: removed '+b.n+' ('+typDays(b.d)+')');close()};
+  if(b.d.length>1&&b.d.indexOf(wd)>-1){askChoice('Remove '+b.n+'?','It’s on '+b.d.length+' days ('+typDays(b.d)+'). Take it off every day, or just '+WDF[wd]+'?','Every day',all,'Just '+WDF[wd],function(){typDrop(b,wd);lg('Changed','Typical day, '+WDF[wd]+': removed '+b.n);close()});return}
+  askConfirm('Remove '+b.n+'?','It comes off the typical day.','Remove',all)}
 function openTC(wd){TC={from:wd,to:{}};$('tct').textContent='Copy '+WDF[wd]+' to…';drawTC();$('tc').classList.add('show')}
 function drawTC(){$('tcl').innerHTML=WK7.filter(function(w){return w!==TC.from}).map(function(w){var n=typDay(w).length;return'<button data-tcd="'+w+'" class="'+(TC.to[w]?'on':'')+'" aria-pressed="'+!!TC.to[w]+'">'+WDF[w]+(n?'<small>'+n+' there now</small>':'')+'</button>'}).join('');
   var k=Object.keys(TC.to).filter(function(w){return TC.to[w]}).length;$('tcok').disabled=!k;$('tcok').textContent=k?'Copy to '+k+' day'+(k>1?'s':''):'Copy'}
-function typCopy(from,ws){var src=typDay(from);ws.forEach(function(w,j){S.typ.days[w]=src.map(function(b,i){return{id:tyNew()+j+'x'+i,n:b.n,s:b.s,e:b.e,note:b.note}})})}
+/* The days in ws get exactly the routine of day "from": its items gain those days (so they stay linked), everything else comes off them. */
+function typCopy(from,ws){typItems().slice().forEach(function(b){var on=b.d.indexOf(from)>-1;ws.forEach(function(w){if(w===from)return;if(on){if(b.d.indexOf(w)<0)b.d.push(w)}else typDrop(b,w)})})}
+function typClear(wd){typItems().slice().forEach(function(b){if(b.d.indexOf(wd)>-1)typDrop(b,wd)})}
 function saveTC(){var ws=Object.keys(TC.to).filter(function(w){return TC.to[w]}).map(Number);if(!ws.length)return;typCopy(TC.from,ws);
   lg('Changed','Typical day: copied '+WDF[TC.from]+' to '+ws.map(function(w){return WDF[w]}).join(', '));$('tc').classList.remove('show');render();showHint(WDF[TC.from]+' copied to '+ws.length+' day'+(ws.length>1?'s':'')+'.')}
 </script>
