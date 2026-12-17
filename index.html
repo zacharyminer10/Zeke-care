@@ -658,8 +658,14 @@ button.tyb{cursor:pointer}
 .tcl button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:var(--panel2)}
 #tbok,#tcok{font-size:17px;min-height:46px;flex:none;padding:6px 24px}
 .tylist{grid-template-columns:1fr;max-width:720px}
+.tyhrs{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px 12px;max-width:760px;margin:0 0 12px;font-size:16px}
+.tyhrsb{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tyhrsb .note{margin:0}
+.tyhrsb .tchip{min-width:0;padding:6px 16px}
+.tyhrsb .gsm{min-height:44px}
+.tyhid{margin:8px 0 0;max-width:760px}
 .tygw{max-width:760px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
-.tyg{position:relative;overflow-y:auto;height:max(420px,calc(100dvh - 330px));-webkit-overflow-scrolling:touch}
+.tyg{position:relative;overflow-y:auto;max-height:max(400px,calc(100dvh - 330px));-webkit-overflow-scrolling:touch}
 .tygin{position:relative;margin-left:64px;margin-right:8px}
 .tyhr{position:absolute;left:-64px;right:-8px;border-top:1px solid var(--line)}
 .tyhr:first-child{border-top:0}
@@ -705,7 +711,7 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 .sthead .tpok,.sthead button{padding:6px 18px;font-size:16px;flex:none}
 #modal .sthead{margin-bottom:10px}
 /* One "selected" look for segmented controls and choice chips: green tint and a green ring */
-.seg button.on,.ndue button.on,.dwk button.on,.dwq button.on,.shsw button.on,.tychips button.on,.tcl button.on,.rs button.on,.who button.on{background:color-mix(in srgb,var(--acc) 20%,var(--panel));color:var(--tx);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:600}
+.seg button.on,.ndue button.on,.dwk button.on,.dwq button.on,.tyhrsb button.on,.shsw button.on,.tychips button.on,.tcl button.on,.rs button.on,.who button.on{background:color-mix(in srgb,var(--acc) 20%,var(--panel));color:var(--tx);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:600}
 /* Segmented controls: a track with rounded segments, so the selected one's ring is never cut off at the corners */
 .seg{padding:3px;gap:3px;background:var(--panel2);border-radius:12px;overflow:visible}
 .seg button{border-radius:9px;background:transparent}
@@ -1525,6 +1531,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.tyd!==undefined){S.tyd=+b.dataset.tyd;render();return}
   if(b.dataset.tyd2!==undefined){S.tyd=+b.dataset.tyd2}
   if(b.dataset.tyb){if(!can('sched'))return;openTB(b.dataset.tyb);return}
+  if(b.dataset.tyhr){if(!can('sched'))return;var hk=b.dataset.tyhr;if(hk==='all'){delete S.typ.h0;delete S.typ.h1;lg('Changed','Typical day: hours shown, whole day');render();return}var hr0=typHrs();hk=+hk;openTP({title:hk?'Show until':'Show from',val:m2s(hk?hr0[1]%1440:hr0[0]),ok:function(v){setTyHr(hk,v)}});return}
   if(b.dataset.tyh){if(!can('sched'))return;openTB('new');TB.s=b.dataset.tyh;drawTB();return}
   if(b.dataset.tysug){$('tbn').value=b.dataset.tysug;$('tbm').textContent='';return}
   if(b.id==='tbs'){openTP({title:'Starts at',val:TB.s,ok:function(v){TB.s=v;drawTB()}});return}
@@ -2758,7 +2765,7 @@ function typMig(t){if(!t||typeof t!=='object')return;
     [1,2,3,4,5,6,0].forEach(function(w){(Array.isArray(dd[w])?dd[w]:[]).forEach(function(b){if(!b||typeof b!=='object')return;
       var k=[b.n,b.s,b.e||'',b.note||''].join('|'),x=by[k];if(!x){x=by[k]={id:b.id,n:b.n,s:b.s,e:b.e||'',note:b.note||'',d:[]};it.push(x)}if(x.d.indexOf(w)<0)x.d.push(w)})});
     t.items=it}
-  delete t.days;var seen={};
+  delete t.days;var seen={};if(t.h0!=null||t.h1!=null){var a0=+t.h0,b0=+t.h1;if(a0>=0&&b0<=1440&&a0<b0&&a0%60===0&&b0%60===0){t.h0=a0;t.h1=b0}else{delete t.h0;delete t.h1}}
   t.items=t.items.filter(function(b){return b&&typeof b==='object'&&hmOk(b.s)}).map(function(b){var d=[];(Array.isArray(b.d)?b.d:[]).forEach(function(w){w=+w;if(w>=0&&w<=6&&w===Math.floor(w)&&d.indexOf(w)<0)d.push(w)});
     var id=idOk(b.id)&&typeof b.id==='string'&&!seen[b.id]?b.id:tyNew();seen[id]=1;
     return{id:id,n:String(b.n==null?'':b.n).slice(0,60),s:b.s,e:hmOk(b.e)?b.e:'',note:String(b.note==null?'':b.note).slice(0,300),d:d}}).filter(function(b){return b.n&&b.d.length})}
@@ -2787,27 +2794,36 @@ function typView(){var td=new Date().getDay(),wd=S.tyv!=null?S.tyv:td,bl=typDay(
 /* 1.29: the day as a calendar (hours down the side, each item a block as long as it lasts).
    Items without an end show as a short dashed block. Something that runs past midnight is cut at midnight
    and its morning part shows at the top of the next day. Items that overlap sit side by side. */
-var TLH=72,TLS={k:'',top:0};
-function typTL(wd,edit){var td=new Date().getDay(),ev=[];
+var TLH=48,TLS={k:'',top:0};
+function typTL(wd,edit){var td=new Date().getDay(),ev=[],hid=[],r=typHrs(),h0=r[0],h1=r[1];
   typDay(wd).forEach(function(b){var s=mins(b.s),e=b.e?mins(b.e):null,open=e===null;if(open)e=s+30;else if(e<=s)e=1440;ev.push({b:b,s:s,e:Math.min(e,1440),open:open})});
   typDay((wd+6)%7).forEach(function(b){if(b.e&&mins(b.e)<mins(b.s)&&mins(b.e)>0)ev.push({b:b,s:0,e:mins(b.e),prev:true})});
+  /* only the hours picked in Manage → Typical day show; what falls outside them is named under the day */
+  ev=ev.filter(function(x){if(x.e<=h0||x.s>=h1){if(!x.prev||x.e>h0)hid.push(x);return false}x.s=Math.max(x.s,h0);x.e=Math.min(x.e,h1);return true});
   ev.forEach(function(x){x.de=Math.max(x.e,x.s+18/TLH*60)});ev.sort(function(x,y){return x.s-y.s||y.de-x.de});
   /* side by side: each group of overlapping blocks shares the width */
   var grp=[],end=-1;ev.forEach(function(x){if(x.s>=end){grp.push([]);end=x.de}else end=Math.max(end,x.de);grp[grp.length-1].push(x)});
   grp.forEach(function(g){var cols=[];g.forEach(function(x){for(var c=0;c<cols.length&&cols[c]>x.s;c++);cols[c]=x.de;x.c=c});g.forEach(function(x){x.n=cols.length})});
-  var x0=wd===td?typNow():null,nowM=new Date().getHours()*60+new Date().getMinutes();
-  var h='<div class="tygw"><div class="tyg" data-k="'+(edit?'e':'v')+wd+'" data-st="'+Math.max(0,Math.round(((wd===td?nowM-60:ev.length?ev[0].s-30:6*60)/60)*TLH)-12)+'"><div class="tygin" style="height:'+(24*TLH)+'px">';
-  for(var hr=0;hr<24;hr++){var hm=String(hr).padStart(2,'0')+':00',lb=hr?fmtT(hm):'';h+='<div class="tyhr" style="top:'+(hr*TLH)+'px;height:'+TLH+'px"><span class="tyhl">'+lb+'</span>'+(edit?'<button class="tyslot" data-tyh="'+hm+'" aria-label="Add at '+fmtT(hm)+'"></button>':'')+'</div>'}
-  if(wd===td)h+='<div class="tynowl" style="top:'+(nowM/60*TLH)+'px" aria-hidden="true"></div>';
+  var x0=wd===td?typNow():null,nowM=new Date().getHours()*60+new Date().getMinutes(),y=function(m){return(m-h0)/60*TLH};
+  var h='<div class="tygw"><div class="tyg" data-k="'+(edit?'e':'v')+wd+'|'+h0+'-'+h1+'" data-st="'+Math.max(0,Math.round(y(wd===td&&nowM>h0?nowM-60:ev.length?ev[0].s-30:h0))-12)+'"><div class="tygin" style="height:'+y(h1)+'px">';
+  for(var hr=h0/60;hr<h1/60;hr++){var hm=String(hr).padStart(2,'0')+':00',lb=hr*60>h0?fmtT(hm):'';h+='<div class="tyhr" style="top:'+y(hr*60)+'px;height:'+TLH+'px"><span class="tyhl">'+lb+'</span>'+(edit?'<button class="tyslot" data-tyh="'+hm+'" aria-label="Add at '+fmtT(hm)+'"></button>':'')+'</div>'}
+  if(wd===td&&nowM>=h0&&nowM<h1)h+='<div class="tynowl" style="top:'+y(nowM)+'px" aria-hidden="true"></div>';
   ev.forEach(function(x){var b=x.b,ht=Math.max(18,(x.e-x.s)/60*TLH-2),isNow=!!(x0&&x0.now&&x0.now.b===b&&!x0.now.prev===!x.prev),ed=edit&&!x.prev,tg=ed?'button':'div',small=ht<40;
     var meta=x.prev?'Until '+fmtT(b.e)+' (from '+WDF[(wd+6)%7]+(edit?', change it there':'')+')':typRange(b)+(edit?' · '+typDays(b.d):'');
-    h+='<'+tg+' class="tyev'+(ed?' tyb':'')+(x.open?' tyopen':'')+(isNow?' tynow':'')+(small?' tysm':'')+'"'+(ed?' data-tyb="'+esc(b.id)+'"':'')+' style="top:'+(x.s/60*TLH+1)+'px;height:'+ht+'px;left:calc('+(x.c/x.n*100)+'% + 2px);width:calc('+(100/x.n)+'% - 4px)"'+(ed?' aria-label="'+esc(b.n+', '+meta)+'"':'')+'>'+
+    h+='<'+tg+' class="tyev'+(ed?' tyb':'')+(x.open?' tyopen':'')+(isNow?' tynow':'')+(small?' tysm':'')+'"'+(ed?' data-tyb="'+esc(b.id)+'"':'')+' style="top:'+(y(x.s)+1)+'px;height:'+ht+'px;left:calc('+(x.c/x.n*100)+'% + 2px);width:calc('+(100/x.n)+'% - 4px)"'+(ed?' aria-label="'+esc(b.n+', '+meta)+'"':'')+'>'+
       '<span class="tytx"><span class="tyen">'+esc(b.n)+(isNow?' <span class="tag tynowt">Now</span>':'')+'</span><span class="tyem">'+esc(meta)+'</span>'+(b.note&&!x.prev?'<span class="tyem">'+esc(b.note)+'</span>':'')+'</span></'+tg+'>'});
-  setTimeout(tlScroll,0);return h+'</div></div></div>'}
+  h+='</div></div></div>';
+  if(hid.length)h+='<p class="note tyhid">Outside the hours shown: '+hid.map(function(x){return esc(x.b.n)+' ('+(x.prev?'until '+fmtT(x.b.e):typRange(x.b))+')'}).join(', ')+'.</p>';
+  setTimeout(tlScroll,0);return h}
+/* Hours the day view shows: S.typ.h0/h1 in minutes, whole hours, h1 up to 1440 (midnight at the end). Unset = the whole day. */
+function typHrs(){var t=S.typ||{},a=t.h0,b=t.h1;return typeof a==='number'&&typeof b==='number'&&a>=0&&b<=1440&&a<b&&a%60===0&&b%60===0?[a,b]:[0,1440]}
+function typHrsRow(){var r=typHrs(),all=r[0]===0&&r[1]===1440;return'<div class="tyhrs"><span>Hours shown</span><span class="tyhrsb"><button class="tchip" data-tyhr="0" aria-label="Hours shown start">'+fmtT(m2s(r[0]))+'</button><span class="note">to</span><button class="tchip" data-tyhr="1" aria-label="Hours shown end">'+(r[1]===1440?'12 AM':fmtT(m2s(r[1])))+'</button><button class="gsm'+(all?' on':'')+'" data-tyhr="all" aria-pressed="'+all+'">Whole day</button></span></div>'}
+function setTyHr(k,v){var r=typHrs(),m=Math.floor(mins(v)/60)*60;if(k===1&&m===0)m=1440;var a=k===0?m:r[0],b=k===1?m:r[1];
+  if(b<=a){showHint('The end of the hours shown needs to be after the start.');return}S.typ.h0=a;S.typ.h1=b;lg('Changed','Typical day: hours shown '+fmtT(m2s(a))+' to '+(b===1440?'12 AM':fmtT(m2s(b))));render()}
 function tlScroll(){var g=document.querySelector('.tyg');if(!g)return;var k=g.dataset.k;if(TLS.k!==k)TLS={k:k,top:+g.dataset.st};g.scrollTop=TLS.top;g.onscroll=function(){if(g.isConnected&&TLS.k===k)TLS.top=g.scrollTop}}
 function typEdit(){S.typ=S.typ||{on:false,items:[]};typItems();var tsw='<div class="col" style="margin-bottom:12px"><div class="row"><span style="flex:1;min-width:200px"><b>Typical day</b><span class="meta">'+(typOn()?'On. Everyone sees it under This week, and Today shows what’s happening now.':'Off. Turn it on to write the usual routine for each day of the week.')+'</span></span><span class="seg" role="group" aria-label="Typical day">'+[[false,'Off'],[true,'On']].map(function(o){return'<button data-typ="'+(o[0]?1:0)+'" class="'+(typOn()===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</span></div></div>';if(!typOn())return tsw;var wd=S.tyd!=null?S.tyd:new Date().getDay(),bl=typDay(wd);
   var h='<p class="note" style="margin:0 0 10px">The usual routine for the week. Each item picks its days: put Bedtime on every day, School on weekdays, Therapy just on Tuesdays. Change an item once and every day it’s on changes.</p>'+typChips(wd,'data-tyd');
-  h+='<div class="col panel"><div class="ch"><b>'+WDF[wd]+'</b><span style="display:flex;gap:8px;flex-wrap:wrap">'+(bl.length?'<button class="gsm" data-tycp="'+wd+'">Copy to other days</button><button class="gsm" data-tyclr="'+wd+'">Clear</button>':'')+'<button class="gsm addbtn" data-tyb="new">+ Add</button></span></div>';
+  h+=typHrsRow();h+='<div class="col panel"><div class="ch"><b>'+WDF[wd]+'</b><span style="display:flex;gap:8px;flex-wrap:wrap">'+(bl.length?'<button class="gsm" data-tycp="'+wd+'">Copy to other days</button><button class="gsm" data-tyclr="'+wd+'">Clear</button>':'')+'<button class="gsm addbtn" data-tyb="new">+ Add</button></span></div>';
   if(bl.length)h+='<p class="note" style="margin:0 0 8px">Tap a block to change it, or an empty hour to add something there.</p>'+typTL(wd,true);
   else{var src=WK7.filter(function(w){return w!==wd&&typDay(w).length});h+='<p class="note">Nothing yet for '+WDF[wd]+'. Tap + Add'+(src.length?', or copy a day you’ve already written:':'.')+'</p>'+(src.length?'<div class="tcq">'+src.map(function(w){return'<button data-tyfrom="'+w+'">Copy '+WDF[w]+'</button>'}).join('')+'</div>':'')}
   return h+'</div>'}
