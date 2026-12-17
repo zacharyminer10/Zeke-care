@@ -658,7 +658,8 @@ button.tyb{cursor:pointer}
 .tcl button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:var(--panel2)}
 #tbok,#tcok{font-size:17px;min-height:46px;flex:none;padding:6px 24px}
 .tylist{grid-template-columns:1fr;max-width:720px}
-.tyg{position:relative;overflow-y:auto;height:max(420px,calc(100dvh - 330px));max-width:760px;border:1px solid var(--line);border-radius:12px;background:var(--panel);-webkit-overflow-scrolling:touch}
+.tygw{max-width:760px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.tyg{position:relative;overflow-y:auto;height:max(420px,calc(100dvh - 330px));-webkit-overflow-scrolling:touch}
 .tygin{position:relative;margin-left:64px;margin-right:8px}
 .tyhr{position:absolute;left:-64px;right:-8px;border-top:1px solid var(--line)}
 .tyhr:first-child{border-top:0}
@@ -2795,14 +2796,14 @@ function typTL(wd,edit){var td=new Date().getDay(),ev=[];
   var grp=[],end=-1;ev.forEach(function(x){if(x.s>=end){grp.push([]);end=x.de}else end=Math.max(end,x.de);grp[grp.length-1].push(x)});
   grp.forEach(function(g){var cols=[];g.forEach(function(x){for(var c=0;c<cols.length&&cols[c]>x.s;c++);cols[c]=x.de;x.c=c});g.forEach(function(x){x.n=cols.length})});
   var x0=wd===td?typNow():null,nowM=new Date().getHours()*60+new Date().getMinutes();
-  var h='<div class="tyg" data-k="'+(edit?'e':'v')+wd+'" data-st="'+Math.max(0,Math.round(((wd===td?nowM-60:ev.length?ev[0].s-30:6*60)/60)*TLH)-12)+'"><div class="tygin" style="height:'+(24*TLH)+'px">';
+  var h='<div class="tygw"><div class="tyg" data-k="'+(edit?'e':'v')+wd+'" data-st="'+Math.max(0,Math.round(((wd===td?nowM-60:ev.length?ev[0].s-30:6*60)/60)*TLH)-12)+'"><div class="tygin" style="height:'+(24*TLH)+'px">';
   for(var hr=0;hr<24;hr++){var hm=String(hr).padStart(2,'0')+':00',lb=hr?fmtT(hm):'';h+='<div class="tyhr" style="top:'+(hr*TLH)+'px;height:'+TLH+'px"><span class="tyhl">'+lb+'</span>'+(edit?'<button class="tyslot" data-tyh="'+hm+'" aria-label="Add at '+fmtT(hm)+'"></button>':'')+'</div>'}
   if(wd===td)h+='<div class="tynowl" style="top:'+(nowM/60*TLH)+'px" aria-hidden="true"></div>';
   ev.forEach(function(x){var b=x.b,ht=Math.max(18,(x.e-x.s)/60*TLH-2),isNow=!!(x0&&x0.now&&x0.now.b===b&&!x0.now.prev===!x.prev),ed=edit&&!x.prev,tg=ed?'button':'div',small=ht<40;
     var meta=x.prev?'Until '+fmtT(b.e)+' (from '+WDF[(wd+6)%7]+(edit?', change it there':'')+')':typRange(b)+(edit?' · '+typDays(b.d):'');
     h+='<'+tg+' class="tyev'+(ed?' tyb':'')+(x.open?' tyopen':'')+(isNow?' tynow':'')+(small?' tysm':'')+'"'+(ed?' data-tyb="'+esc(b.id)+'"':'')+' style="top:'+(x.s/60*TLH+1)+'px;height:'+ht+'px;left:calc('+(x.c/x.n*100)+'% + 2px);width:calc('+(100/x.n)+'% - 4px)"'+(ed?' aria-label="'+esc(b.n+', '+meta)+'"':'')+'>'+
       '<span class="tytx"><span class="tyen">'+esc(b.n)+(isNow?' <span class="tag tynowt">Now</span>':'')+'</span><span class="tyem">'+esc(meta)+'</span>'+(b.note&&!x.prev?'<span class="tyem">'+esc(b.note)+'</span>':'')+'</span></'+tg+'>'});
-  setTimeout(tlScroll,0);return h+'</div></div>'}
+  setTimeout(tlScroll,0);return h+'</div></div></div>'}
 function tlScroll(){var g=document.querySelector('.tyg');if(!g)return;var k=g.dataset.k;if(TLS.k!==k)TLS={k:k,top:+g.dataset.st};g.scrollTop=TLS.top;g.onscroll=function(){if(g.isConnected&&TLS.k===k)TLS.top=g.scrollTop}}
 function typEdit(){S.typ=S.typ||{on:false,items:[]};typItems();var tsw='<div class="col" style="margin-bottom:12px"><div class="row"><span style="flex:1;min-width:200px"><b>Typical day</b><span class="meta">'+(typOn()?'On. Everyone sees it under This week, and Today shows what’s happening now.':'Off. Turn it on to write the usual routine for each day of the week.')+'</span></span><span class="seg" role="group" aria-label="Typical day">'+[[false,'Off'],[true,'On']].map(function(o){return'<button data-typ="'+(o[0]?1:0)+'" class="'+(typOn()===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</span></div></div>';if(!typOn())return tsw;var wd=S.tyd!=null?S.tyd:new Date().getDay(),bl=typDay(wd);
   var h='<p class="note" style="margin:0 0 10px">The usual routine for the week. Each item picks its days: put Bedtime on every day, School on weekdays, Therapy just on Tuesdays. Change an item once and every day it’s on changes.</p>'+typChips(wd,'data-tyd');
