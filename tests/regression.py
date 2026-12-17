@@ -565,6 +565,17 @@ def main():
         check('TY7 copying a day links the items, so a later change shows on both days', pk.evaluate("typDay(4).some(b=>b.n==='PT TD'&&b.s==='10:30')&&S.typ.items.filter(b=>b.n==='PT TD').length===1&&typDay(4).filter(b=>b.n==='Bed TD')[0].s==='21:00'"))
         pk.evaluate("S.tyd=4;render()"); pk.click('[data-tyclr="4"]'); pk.click('#cfok'); pk.wait_for_timeout(50)
         check('TY8 Clear empties only that day', pk.evaluate("typDay(4).length===0&&typDay(2).length===2&&typDay(0).length===1"))
+        pk.evaluate("S.typ.items=[{id:'g1',n:'School G',s:'08:00',e:'14:00',note:'',d:[1]},{id:'g2',n:'Lunch G',s:'12:00',e:'12:30',note:'',d:[1]},{id:'g3',n:'Sleep G',s:'20:30',e:'06:30',note:'',d:[1]},{id:'g4',n:'Meds G',s:'09:00',e:'',note:'',d:[1]}];S.tyd=1;render()")
+        geo = pk.evaluate("""(function(){var r=function(id){var e=document.querySelector('.tyg [data-tyb="'+id+'"]');return[e.offsetTop,e.offsetHeight,e.offsetWidth]},s=r('g1'),l=r('g2'),z=r('g3'),m=r('g4');
+          return [s[0]===8*TLH+1,s[1]===6*TLH-2,l[1]===TLH/2-2,Math.abs(s[2]-l[2])<3,z[0]+z[1]<=24*TLH+1,m[1]===TLH/2-2,document.querySelector('[data-tyb="g4"]').classList.contains('tyopen'),document.querySelectorAll('.tyhr').length===24].join()})()""")
+        check('TL1 day view: blocks start at their time and are as tall as they last; overlaps sit side by side; no end = short dashed block', geo == 'true,true,true,true,true,true,true,true', geo)
+        pk.click('[data-tyh="16:00"]'); tl_add = pk.is_visible('#tb') and pk.evaluate("TB.s") == '16:00' and pk.evaluate("TB.id") is None; pk.click('#tbx')
+        check('TL2 tapping an empty hour adds something starting then', tl_add)
+        pk.evaluate("S.typ.items.push({id:'g5',n:'PT G',s:'10:00',e:'11:00',note:'',d:[2]});S.tyd=2;render()")
+        nx = pk.evaluate("(function(){var e=document.querySelectorAll('.tyg .tyev');return e.length===2&&e[0].offsetTop===1&&Math.abs(e[0].offsetHeight-(6.5*TLH-2))<1&&e[0].textContent.indexOf('from Monday')>-1})()")
+        check('TL3 an overnight item shows its morning part at the top of the next day', nx, pk.evaluate("[].map.call(document.querySelectorAll('.tyg .tyev'),e=>e.offsetTop+'/'+e.offsetHeight+'/'+e.textContent).join(' | ')"))
+        pk.evaluate("S.tyd=1;render()"); pk.wait_for_timeout(50); pk.evaluate("document.querySelector('.tyg').scrollTop=900;document.querySelector('.tyg').dispatchEvent(new Event('scroll'))"); pk.evaluate("render()"); pk.wait_for_timeout(50)
+        check('TL4 the day keeps its scroll position when the screen redraws', abs(pk.evaluate("document.querySelector('.tyg').scrollTop") - 900) < 2)
         mig = pk.evaluate("""(function(){var o={on:true,days:{1:[{id:'a1',n:'Nap',s:'13:00',e:'15:00',note:''}],2:[{id:'a2',n:'Nap',s:'13:00',e:'15:00',note:''},{id:'a3',n:'PT',s:'10:00',e:'',note:'x'}],3:[{id:'a4',n:'Nap',s:'13:30',e:'15:00',note:''},{id:'bad',n:'Bad',s:'nope'}],9:[{id:'a5',n:'Odd',s:'09:00'}]}};typMig(o);
           return JSON.stringify(o.items.map(b=>[b.n,b.s,b.d.join('')]))+'|'+('days' in o)})()""")
         check('TY9 older boards: matching copies on several days merge into one item, others stay separate', mig == '[["Nap","13:00","12"],["PT","10:00","2"],["Nap","13:30","3"]]|false', mig)

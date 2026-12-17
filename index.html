@@ -658,6 +658,29 @@ button.tyb{cursor:pointer}
 .tcl button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:var(--panel2)}
 #tbok,#tcok{font-size:17px;min-height:46px;flex:none;padding:6px 24px}
 .tylist{grid-template-columns:1fr;max-width:720px}
+.tyg{position:relative;overflow-y:auto;height:max(420px,calc(100dvh - 330px));max-width:760px;border:1px solid var(--line);border-radius:12px;background:var(--panel);-webkit-overflow-scrolling:touch}
+.tygin{position:relative;margin-left:64px;margin-right:8px}
+.tyhr{position:absolute;left:-64px;right:-8px;border-top:1px solid var(--line)}
+.tyhr:first-child{border-top:0}
+.tyhl{position:absolute;left:8px;top:-8px;width:50px;font-size:12px;line-height:16px;color:var(--mut);background:var(--panel);text-align:right;padding-right:6px;box-sizing:border-box}
+.tyhr:first-child .tyhl{display:none}
+.tyslot{position:absolute;left:64px;right:8px;top:0;bottom:0;width:auto;min-height:0;border:0;border-radius:0;background:transparent;padding:0;cursor:pointer;box-shadow:none}
+@media (hover:hover){.tyslot:hover{background:var(--panel2)}}
+.tyslot:focus-visible{background:var(--panel2)}
+.tyev{position:absolute;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0;overflow:hidden;overflow:clip;text-align:left;padding:0 8px;min-height:0;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--tx);font:inherit;z-index:1;box-sizing:border-box}
+button.tyev{cursor:pointer}
+.tyen{font-size:14px;font-weight:600;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tyem{font-size:12px;line-height:16px;font-weight:400;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tytx{position:sticky;top:0;display:flex;flex-direction:column;max-width:100%;padding:4px 0}
+.tysm .tytx{flex-direction:row;align-items:center;gap:8px;padding:0;height:100%}
+.tysm{justify-content:center}
+.tysm .tyen{font-size:12px;line-height:14px}
+.tysm .tyem{line-height:14px}
+.tyopen{border-style:dashed}
+.tyev.tynow{border-color:var(--acc);box-shadow:inset 4px 0 0 var(--acc)}
+.tynowt{background:var(--acc);color:var(--onacc);font-size:12px;padding:0 6px;vertical-align:1px}
+.tynowl{position:absolute;left:-8px;right:-8px;height:0;border-top:2px solid var(--acc);z-index:2;pointer-events:none}
+.tynowl::before{content:'';position:absolute;left:-4px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
 @media (max-width:600px){
   .ttl h1{font-size:26px}
   .shsw button{padding:4px 9px;font-size:14px}
@@ -1501,6 +1524,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.tyd!==undefined){S.tyd=+b.dataset.tyd;render();return}
   if(b.dataset.tyd2!==undefined){S.tyd=+b.dataset.tyd2}
   if(b.dataset.tyb){if(!can('sched'))return;openTB(b.dataset.tyb);return}
+  if(b.dataset.tyh){if(!can('sched'))return;openTB('new');TB.s=b.dataset.tyh;drawTB();return}
   if(b.dataset.tysug){$('tbn').value=b.dataset.tysug;$('tbm').textContent='';return}
   if(b.id==='tbs'){openTP({title:'Starts at',val:TB.s,ok:function(v){TB.s=v;drawTB()}});return}
   if(b.id==='tbe'){openTP({title:'Ends at',val:TB.e||TB.s,ok:function(v){TB.e=v;drawTB()}});return}
@@ -2757,12 +2781,33 @@ function typChips(sel,attr){var td=new Date().getDay();return'<div class="tychip
 function typView(){var td=new Date().getDay(),wd=S.tyv!=null?S.tyv:td,bl=typDay(wd),x=wd===td?typNow():null;
   var h=typChips(wd,'data-tyv')+'<div class="col panel"><div class="ch"><b>'+WDF[wd]+(wd===td?' · today':'')+'</b>'+(isStaff()?'<button class="gsm" data-t="typ" data-tyd2="'+wd+'">Edit</button>':'')+'</div>';
   if(!bl.length)h+='<p class="note">No typical day written for '+WDF[wd]+' yet.'+(isStaff()?' Tap Edit to add one.':'')+'</p>';
-  else h+='<div class="tiles tylist">'+bl.map(function(b){return typCard(b,!!(x&&x.now&&x.now.b===b),false)}).join('')+'</div>';
+  else h+=typTL(wd,false);
   return h+'</div>'}
+/* 1.29: the day as a calendar (hours down the side, each item a block as long as it lasts).
+   Items without an end show as a short dashed block. Something that runs past midnight is cut at midnight
+   and its morning part shows at the top of the next day. Items that overlap sit side by side. */
+var TLH=72,TLS={k:'',top:0};
+function typTL(wd,edit){var td=new Date().getDay(),ev=[];
+  typDay(wd).forEach(function(b){var s=mins(b.s),e=b.e?mins(b.e):null,open=e===null;if(open)e=s+30;else if(e<=s)e=1440;ev.push({b:b,s:s,e:Math.min(e,1440),open:open})});
+  typDay((wd+6)%7).forEach(function(b){if(b.e&&mins(b.e)<mins(b.s)&&mins(b.e)>0)ev.push({b:b,s:0,e:mins(b.e),prev:true})});
+  ev.sort(function(x,y){return x.s-y.s||y.e-x.e});
+  /* side by side: each group of overlapping blocks shares the width */
+  var grp=[],end=-1;ev.forEach(function(x){if(x.s>=end){grp.push([]);end=x.e}else end=Math.max(end,x.e);grp[grp.length-1].push(x)});
+  grp.forEach(function(g){var cols=[];g.forEach(function(x){for(var c=0;c<cols.length&&cols[c]>x.s;c++);cols[c]=x.e;x.c=c});g.forEach(function(x){x.n=cols.length})});
+  var x0=wd===td?typNow():null,nowM=new Date().getHours()*60+new Date().getMinutes();
+  var h='<div class="tyg" data-k="'+(edit?'e':'v')+wd+'" data-st="'+Math.max(0,Math.round(((wd===td?nowM-60:ev.length?ev[0].s-30:6*60)/60)*TLH)-12)+'"><div class="tygin" style="height:'+(24*TLH)+'px">';
+  for(var hr=0;hr<24;hr++){var hm=String(hr).padStart(2,'0')+':00',lb=hr?fmtT(hm):'';h+='<div class="tyhr" style="top:'+(hr*TLH)+'px;height:'+TLH+'px"><span class="tyhl">'+lb+'</span>'+(edit?'<button class="tyslot" data-tyh="'+hm+'" aria-label="Add at '+fmtT(hm)+'"></button>':'')+'</div>'}
+  if(wd===td)h+='<div class="tynowl" style="top:'+(nowM/60*TLH)+'px" aria-hidden="true"></div>';
+  ev.forEach(function(x){var b=x.b,ht=Math.max(18,(x.e-x.s)/60*TLH-2),isNow=!x.prev&&!!(x0&&x0.now&&x0.now.b===b),tg=edit?'button':'div',small=ht<40;
+    var meta=x.prev?'Until '+fmtT(b.e)+' (from '+WDF[(wd+6)%7]+')':typRange(b)+(edit?' · '+typDays(b.d):'');
+    h+='<'+tg+' class="tyev'+(edit?' tyb':'')+(x.open?' tyopen':'')+(isNow?' tynow':'')+(small?' tysm':'')+'"'+(edit?' data-tyb="'+esc(b.id)+'"':'')+' style="top:'+(x.s/60*TLH+1)+'px;height:'+ht+'px;left:calc('+(x.c/x.n*100)+'% + 2px);width:calc('+(100/x.n)+'% - 4px)"'+(edit?' aria-label="'+esc(b.n+', '+meta)+'"':'')+'>'+
+      '<span class="tytx"><span class="tyen">'+esc(b.n)+(isNow?' <span class="tag tynowt">Now</span>':'')+'</span><span class="tyem">'+esc(meta)+'</span>'+(b.note&&!x.prev?'<span class="tyem">'+esc(b.note)+'</span>':'')+'</span></'+tg+'>'});
+  setTimeout(tlScroll,0);return h+'</div></div>'}
+function tlScroll(){var g=document.querySelector('.tyg');if(!g)return;var k=g.dataset.k;if(TLS.k!==k)TLS={k:k,top:+g.dataset.st};g.scrollTop=TLS.top;g.onscroll=function(){TLS.top=g.scrollTop}}
 function typEdit(){S.typ=S.typ||{on:false,items:[]};typItems();var tsw='<div class="col" style="margin-bottom:12px"><div class="row"><span style="flex:1;min-width:200px"><b>Typical day</b><span class="meta">'+(typOn()?'On. Everyone sees it under This week, and Today shows what’s happening now.':'Off. Turn it on to write the usual routine for each day of the week.')+'</span></span><span class="seg" role="group" aria-label="Typical day">'+[[false,'Off'],[true,'On']].map(function(o){return'<button data-typ="'+(o[0]?1:0)+'" class="'+(typOn()===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</span></div></div>';if(!typOn())return tsw;var wd=S.tyd!=null?S.tyd:new Date().getDay(),bl=typDay(wd);
   var h='<p class="note" style="margin:0 0 10px">The usual routine for the week. Each item picks its days: put Bedtime on every day, School on weekdays, Therapy just on Tuesdays. Change an item once and every day it’s on changes.</p>'+typChips(wd,'data-tyd');
   h+='<div class="col panel"><div class="ch"><b>'+WDF[wd]+'</b><span style="display:flex;gap:8px;flex-wrap:wrap">'+(bl.length?'<button class="gsm" data-tycp="'+wd+'">Copy to other days</button><button class="gsm" data-tyclr="'+wd+'">Clear</button>':'')+'<button class="gsm addbtn" data-tyb="new">+ Add</button></span></div>';
-  if(bl.length)h+='<div class="tiles tylist">'+bl.map(function(b){return typCard(b,false,true)}).join('')+'</div>';
+  if(bl.length)h+='<p class="note" style="margin:0 0 8px">Tap a block to change it, or an empty hour to add something there.</p>'+typTL(wd,true);
   else{var src=WK7.filter(function(w){return w!==wd&&typDay(w).length});h+='<p class="note">Nothing yet for '+WDF[wd]+'. Tap + Add'+(src.length?', or copy a day you’ve already written:':'.')+'</p>'+(src.length?'<div class="tcq">'+src.map(function(w){return'<button data-tyfrom="'+w+'">Copy '+WDF[w]+'</button>'}).join('')+'</div>':'')}
   return h+'</div>'}
 var TB={},TC={from:1,to:{}};
