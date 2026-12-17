@@ -652,7 +652,7 @@ button.tyb{cursor:pointer}
 .tbr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .tbr>span{font-size:16px}
 .tcq{display:flex;gap:6px;margin:4px 0 10px;flex-wrap:wrap}
-.tcq button{min-height:34px;padding:4px 12px;font-size:14px}
+.tcq button{min-height:34px;padding:4px 12px;font-size:14px} #tbq{flex-wrap:wrap}
 .tcl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}
 .tcl button{min-height:44px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left}
 .tcl button.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:var(--panel2)}
@@ -2782,10 +2782,11 @@ function saveTB(){var n=$('tbn').value.trim(),note=$('tbo').value.trim();if(!n){
   var done=function(){$('tb').classList.remove('show');render()};
   if(!b){b={id:tyNew(),n:n,s:TB.s,e:e,note:note,d:d};a.push(b);lg('Changed','Typical day: added '+n+' ('+typRange(b)+', '+typDays(d)+')');done();return}
   var same=b.n===n&&b.s===TB.s&&b.e===e&&(b.note||'')===note,all=function(){b.n=n;b.s=TB.s;b.e=e;b.note=note;b.d=d;lg('Changed','Typical day: changed '+n+' ('+typRange(b)+', '+typDays(d)+')');done()};
-  /* Item shared by several days, wording or times changed: ask whether the change is for every day or just the day being edited. */
-  if(same||b.d.length<2||b.d.indexOf(wd)<0||d.indexOf(wd)<0){all();return}
+  /* Item shared by several days, wording or times changed and the days left as they were (picking new days is a change for all of them): ask whether the change is for every day or just the day being edited. */
+  var sameDays=d.length===b.d.length&&d.every(function(w){return b.d.indexOf(w)>-1});
+  if(same||!sameDays||b.d.length<2||b.d.indexOf(wd)<0){all();return}
   askChoice('Change '+b.n+' on every day?','It’s on '+b.d.length+' days ('+typDays(b.d)+'). You can change all of them, or just '+WDF[wd]+'.','All '+d.length+' days',all,'Just '+WDF[wd],function(){
-    b.d=d.filter(function(w){return w!==wd});var c={id:tyNew(),n:n,s:TB.s,e:e,note:note,d:[wd]};a.push(c);
+    b.d=b.d.filter(function(w){return w!==wd});var c={id:tyNew(),n:n,s:TB.s,e:e,note:note,d:[wd]};a.push(c);
     lg('Changed','Typical day, '+WDF[wd]+' only: '+n+' ('+typRange(c)+')');done()})}
 function typDrop(b,wd){b.d=b.d.filter(function(w){return w!==wd});if(!b.d.length)S.typ.items=typItems().filter(function(x){return x!==b})}
 function delTB(){var wd=TB.wd,b=typGet(TB.id);if(!b)return;
