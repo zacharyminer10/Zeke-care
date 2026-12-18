@@ -32,6 +32,7 @@ a color anywhere else. Every token has a dark and a light value.
 | Needs attention soon | `--due`, `--dubg` | Due within this shift, running low soon | Things that are simply "today" with no time pressure |
 | Act now | `--bad`, `--badbg`, `--badfg` | Overdue, out of stock, errors, Emergency | Anything that can wait |
 | Cares | `--cr` | The cares stripe only | |
+| Med / Feed / Measure | `--kmed` (blue), `--kfeed` (green), `--kmeas` (orange) | The small type pill on a task only (Zach's choice, Dec 2026). The word is always inside the pill | Status, buttons, anything else |
 
 Rules:
 
