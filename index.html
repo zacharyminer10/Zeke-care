@@ -383,7 +383,9 @@ input[type=date]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .pmedit .note{margin:0}
 .tag.dn{font-variant-numeric:tabular-nums;font-size:12px}
 .trow .task.done .nm .ordn{display:none}
-.task.done .ord>span,.task.done .ord .opill{text-decoration:line-through;text-decoration-thickness:1.5px}
+/* Done Med/Feed/Measure line: gray like the struck task name, so no green line runs through the tile */
+.task.done .ord>span{color:var(--mut);text-decoration:line-through;text-decoration-thickness:1.5px}
+.task.done .ord .opill{color:var(--mut);border-color:color-mix(in srgb,var(--mut) 45%,transparent);background:transparent;text-decoration:none}
 .task.done .ord{opacity:.7}
 .futsep{display:flex;align-items:center;gap:12px;margin:24px 0 10px;color:var(--mut);font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
 .futsep::before,.futsep::after{content:'';flex:1;border-top:1px dashed var(--line)}
