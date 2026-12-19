@@ -1560,6 +1560,19 @@ def main():
         check('TW11 Manage → Cares times has the “When a cares turns overdue” choice', x0 is False and pt.evaluate("S.cwin") is True and 'any time until the next one' in pt.inner_text('main'))
         check('TW12 no script errors (time windows)', not et, '; '.join(et[:3]))
 
+        # PC. each person has their own colour in the Log
+        pt.evaluate("S.people.push({name:'Ana',role:'caregiver'},{name:'Bo',role:'caregiver'});['Ana','Bo','System'].forEach(function(n){S.who=n;lg('Completed','PC test '+n)});S.adminOk=true;S.logf='';S.logt='';S.logi='';S.logq='';S.logd='';S.tab='log';render()"); pt.wait_for_timeout(150)
+        tc = pt.evaluate("['Ana','Bo','System'].map(function(n){var e=[].filter.call(document.querySelectorAll('main .lrow .tag'),function(x){return x.textContent===n})[0];return e?[getComputedStyle(e).color,getComputedStyle(e).backgroundColor]:null})")
+        ok1 = all(tc) and tc[0] != tc[1] and pt.evaluate("lcOk(S.people.filter(p=>p.name==='Ana')[0].lc)&&S.people.filter(p=>p.name==='Ana')[0].lc!==S.people.filter(p=>p.name==='Bo')[0].lc")
+        lc0 = pt.evaluate("S.people.map(p=>p.lc).join()"); pt.evaluate("render()")
+        check('PC1 two people get different colours in the Log, and keep them', ok1 and pt.evaluate("S.people.map(p=>p.lc).join()") == lc0, str(tc))
+        check('PC2 System entries stay gray', tc[2] is not None and pt.evaluate("(function(){var e=[].filter.call(document.querySelectorAll('main .lrow .tag'),function(x){return x.textContent==='System'})[0];return e.classList.contains('fin')})()"))
+        ok = pt.evaluate("(function(){var st=JSON.parse(JSON.stringify(snap(true).state));st.people[0].lc='<b>';st.people[1].lc=10;return stateSafe(st)&&st.people[0].lc===undefined&&st.people[1].lc===undefined})()")
+        check('PC3 a backup with a broken person colour is cleaned up', ok)
+        n10 = pt.evaluate("(function(){S.people.forEach(function(p){delete p.lc});while(S.people.length<10)S.people.push({name:'PC'+S.people.length,role:'caregiver'});S.people.slice(0,10).forEach(function(p){pColor(p.name)});return new Set(S.people.slice(0,10).map(p=>p.lc)).size})()")
+        cs = pt.evaluate("(function(){var a=[];for(var i=0;i<10;i++){var e=document.createElement('span');e.className='tag pc'+i;document.body.appendChild(e);a.push(getComputedStyle(e).color);e.remove()}return new Set(a).size})()")
+        check('PC4 ten people get ten different colours', n10 == 10 and cs == 10, str([n10, cs]))
+
         # J. phone layout
         pg3, e3 = page(**p.devices['iPhone 13'])
         setup(pg3, U + 'index.html', 'Pat', '4444')
