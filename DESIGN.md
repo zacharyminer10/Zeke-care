@@ -32,6 +32,7 @@ a color anywhere else. Every token has a dark and a light value.
 | Needs attention soon | `--due`, `--dubg` | Due within this shift, running low soon | Things that are simply "today" with no time pressure |
 | Act now | `--bad`, `--badbg`, `--badfg` | Overdue, out of stock, errors, Emergency | Anything that can wait |
 | Cares | `--cr` | The cares stripe only | |
+| People in the Log | `--pc0`…`--pc5` (fg) and `--pc0b`…`--pc5b` (fill) | The name tag on each Log row only: each person keeps one color (`p.lc`, Zach's request, Dec 2026). The name is always written in the tag. Blue, lime, magenta, cyan, brown, purple: no red, amber or green, so a name never looks like a status. System stays gray, Missed stays amber | Status, buttons, anything else |
 | Med / Feed / Measure | `--kmed` (blue), `--kfeed` (green), `--kmeas` (orange) | The small type pill on a task only (Zach's choice, Dec 2026). The word is always inside the pill | Status, buttons, anything else |
 
 Rules:
