@@ -258,6 +258,10 @@ nav button,nav button.on,.pill,.tag,.sec,.who button.on,.rs button.on,.tchip,.up
 .rkv{font:600 26px/1.2 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.06em;text-align:center;background:var(--bg);border:1px dashed var(--acc);border-radius:12px;padding:16px 8px;margin:0 0 6px;-webkit-user-select:all;user-select:all}
 #rc1f[hidden],#rcnone[hidden],#rc1[hidden],#rc2[hidden],#ftt[hidden],#toastu[hidden]{display:none}
 .flashtile{outline:3px solid var(--acc);outline-offset:2px}
+/* All tasks rows touch each other inside a clipped list: an outline outside the row showed only as one green line
+   between two tasks. Draw it inside the row instead, and take it away after a few seconds. */
+.erow.flashtile{outline-offset:-3px;border-radius:11px}
+.erow:focus-visible{outline-offset:-2px}
 
 /* ---- First run ---- */
 .pinin{-webkit-text-security:disc;letter-spacing:.4em;font-size:22px;text-align:center}
@@ -383,7 +387,9 @@ input[type=date]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .pmedit .note{margin:0}
 .tag.dn{font-variant-numeric:tabular-nums;font-size:12px}
 .trow .task.done .nm .ordn{display:none}
-.task.done .ord>span,.task.done .ord .opill{text-decoration:line-through;text-decoration-thickness:1.5px}
+/* Done Med/Feed/Measure line: gray like the struck task name, so no green line runs through the tile */
+.task.done .ord>span{color:var(--mut);text-decoration:line-through;text-decoration-thickness:1.5px}
+.task.done .ord .opill{color:var(--mut);border-color:color-mix(in srgb,var(--mut) 45%,transparent);background:transparent;text-decoration:none}
 .task.done .ord{opacity:.7}
 .futsep{display:flex;align-items:center;gap:12px;margin:24px 0 10px;color:var(--mut);font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
 .futsep::before,.futsep::after{content:'';flex:1;border-top:1px dashed var(--line)}
@@ -1330,7 +1336,7 @@ function saveNT(){var t=DRAFT;if(!t)return;var ni=document.querySelector('#te [d
   var ctx=NTX?NTX.ctx:'today';t.by=S.who;S.tasks.push(t);DRAFT=null;NTX=null;S.teNew=null;$('tem').textContent='';$('te').classList.remove('show');
   lg('Added task',t.name+' ('+(f==='once'||f==='appt'?(f==='appt'?'appointment, ':'one-time, ')+(t.date===bizDay()?'today':dlabel(t.date))+(t.time?' at '+fmtT(t.time):''):(FQ.filter(function(o){return o[0]===f})[0]||['',''])[1].toLowerCase())+(ctx==='first'?', first task':'')+')',{tid:t.id});
   if(ctx==='first')S.firstRun=false;
-  if(ctx==='edit'){render();var er0=document.querySelector('[data-te="'+t.id+'"]');if(er0){er0.classList.add('flashtile');try{er0.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}}return}
+  if(ctx==='edit'){render();var er0=document.querySelector('[data-te="'+t.id+'"]');if(er0){er0.classList.add('flashtile');setTimeout(function(){er0.classList.remove('flashtile')},3000);try{er0.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}}return}
   S.tab='today';S.viewP=null;if(f==='clock'){var own=perAt(mins(t.at[0]));if(own&&own.id!==nowP().id){S.viewP=own.id;S.viewFrom=nowP().id}}
   render();var el=document.querySelector('[data-appt="'+t.id+'"],[data-k^="'+t.id+'|"],[data-ct^="'+t.id+'@"],[data-pr="'+t.id+'"],[data-o="'+t.id+'"],[data-i="'+t.id+'"],[data-c="'+t.id+'"]');
   if(el){el.classList.add('flashtile');try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}}
