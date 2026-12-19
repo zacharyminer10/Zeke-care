@@ -1501,6 +1501,64 @@ def main():
         check('PT8 a name from a backup is cleaned (no markup, at most 24 letters)', pt.evaluate("(function(){var st=JSON.parse(JSON.stringify(snap(true).state));st.pt='<b>Sam</b>'+'x'.repeat(40);stateSafe(st);var a=st.pt;st.pt=5;stateSafe(st);return a.indexOf('<')<0&&a.length<=24&&st.pt===''})()"))
         check('PT9 Start fresh forgets the name', pt.evaluate("S.pt='Kim';blankState();S.pt===''"))
         check('PT10 no script errors (name)', not ept, '; '.join(ept[:3]))
+        # TW. time windows, heads-up before a set time, Med / Feed / Measure pill colours (1.30)
+        pt, et = page(viewport={'width': 1080, 'height': 810})
+        pt.clock.set_fixed_time(_dt.datetime(2026, 11, 26, 6, 30))
+        setup(pt, U + 'index.html', 'Tess', '5151')
+        pt.evaluate("""S.people.forEach(p=>p.toured=true);S.setup=false;S.dueMode='banner';S.notifAsked=true;
+          S.tasks.push({id:8801,name:'Site care TW',periods:[],every:0,at:['07:00'],wm:true,win:{'07:00':'12:00'},needs:[]});
+          S.tasks.push({id:8802,name:'Feed TW',periods:[],every:0,at:['12:00','18:00'],pre:15,extras:['Warm milk'],order:{kind:'feed',amt:'120 mL'},needs:[]});
+          S.tasks.push({id:8803,name:'Meds TW',periods:[],every:0,at:['09:00'],order:{kind:'med',amt:'5 mL'},needs:[]});
+          S.tasks.push({id:8804,name:'Flush TW',periods:[],every:0,at:['13:00'],order:{kind:'other',amt:'30 mL'},needs:[]});
+          S.tab='today';render()""")
+        st = lambda: pt.evaluate("(()=>{var b=document.querySelector('[data-ct=\"8801@07:00\"]');return b?[b.className,b.innerText]:null})()")
+        a = st()
+        pt.clock.set_fixed_time(_dt.datetime(2026, 11, 26, 10, 0)); pt.evaluate("render()"); b1 = st()
+        pt.clock.set_fixed_time(_dt.datetime(2026, 11, 26, 11, 55)); pt.evaluate("render()"); c1 = st()
+        pt.clock.set_fixed_time(_dt.datetime(2026, 11, 26, 12, 5)); pt.evaluate("render()"); d1 = st()
+        check('TW1 a window task is upcoming before 7 AM, due (not overdue) all through 7 AM to 12 PM, and overdue only after 12 PM',
+              (a is None or ('due' not in a[0] and 'over' not in a[0])) and 'due' in b1[0] and 'until 12 PM' in b1[1] and 'due' in c1[0] and 'over' not in c1[0] and 'over' in d1[0] and 'Window was 7 AM to 12 PM' in d1[1], str([a, b1, c1, d1]))
+        check('TW2 the overdue count and the reminder follow the window', pt.evaluate("slotGrace(T(8801),'07:00')===300&&slotGrace(T(8803),'09:00')===60") and pt.evaluate("dueItems().filter(x=>x.ref==='8801@07:00').length") == 0)
+        pt.clock.set_fixed_time(_dt.datetime(2026, 11, 26, 11, 46)); pt.evaluate("ackDue();S.alerted={};S.cdone['8801@07:00']={who:'Tess',time:'7:30 AM'};render()")
+        di = pt.evaluate("dueItems().filter(x=>x.kind==='pre')")
+        tile = pt.inner_text('[data-ct="8802@12:00"]')
+        check('TW3 15 min before the 12 PM feed it is a heads-up (not due) listing what to have ready, and the tile says Get ready',
+              len(di) == 1 and di[0]['ref'] == '8802@12:00' and di[0]['ready'] == 'Warm milk' and 'Get ready' in tile and 'Have ready: Warm milk' in tile, str(di) + ' / ' + tile)
+        pt.evaluate("checkDue()"); pt.wait_for_timeout(150)
+        pop = pt.is_visible('#due') and 'Coming up at 12 PM' in pt.inner_text('#due') and pt.locator('#due [data-duok]').count() == 1 and pt.locator('#due [data-dued]').count() == 0
+        pt.click('#due [data-duok]'); pt.wait_for_timeout(150)
+        check('TW4 the heads-up pops up with Got it (no Mark done); Got it closes it and it does not come back', pop and not pt.is_visible('#due') and pt.evaluate("dueItems().filter(x=>!S.alerted[x.key]).length") == 0)
+        pt.clock.set_fixed_time(_dt.datetime(2026, 11, 26, 12, 1)); pt.evaluate("checkDue()"); pt.wait_for_timeout(150)
+        check('TW5 at 12 PM the usual Due now reminder still comes', pt.is_visible('#due') and 'Feed TW' in pt.inner_text('#due') and pt.locator('#due [data-dued]').count() == 1)
+        pt.evaluate("ackDue()")
+        nf = pt.evaluate("(()=>{var t0=new Date(2026,10,26,6,0).getTime();return nfPlan(t0).filter(x=>/^[cp]:880[12]@/.test(x.key)&&x.key.slice(-10)==='2026-11-26').map(x=>[x.key.split(':')[0],x.key.split(':')[1],new Date(x.ts).getHours()*60+new Date(x.ts).getMinutes(),x.body])})()")
+        pre = [n for n in nf if n[0] == 'p']; win = [n for n in nf if n[1] == '8801@07']
+        check('TW6 iOS reminders: a heads-up 15 min before each feed, and the window task says "Any time until 12 PM"',
+              sorted(n[2] for n in pre) == [11 * 60 + 45, 17 * 60 + 45] and 'Have ready: Warm milk' in pre[0][3] and win and win[0][3] == 'Any time until 12 PM', str(nf))
+        pt.evaluate("openTE(8803)"); pt.wait_for_timeout(200); pt.click('#te [data-wm="8803|1"]'); pt.wait_for_timeout(150)
+        w1 = pt.evaluate("T(8803).wm===true&&T(8803).win['09:00']==='12:00'") and pt.locator('#te [data-ate="8803|0"]').count() == 1 and pt.locator('#te [data-gr]').count() == 0
+        pt.click('#te [data-atp="8803|0"]'); pt.wait_for_timeout(150); pt.evaluate("var o=TP.o;tpClose();o.ok('08:00')"); pt.wait_for_timeout(150)
+        w2 = pt.evaluate("T(8803).at.join()==='08:00'&&T(8803).win['08:00']==='12:00'&&!T(8803).win['09:00']")
+        pt.click('#te [data-pre="8803|30"]'); pt.wait_for_timeout(100)
+        w3 = pt.evaluate("T(8803).pre===30") and 'Chimes and pops up 30 min early' in pt.inner_text('#te')
+        pt.click('#te [data-wm="8803|0"]'); pt.wait_for_timeout(100)
+        w4 = pt.evaluate("!T(8803).wm&&slotGrace(T(8803),'08:00')===60") and pt.locator('#te [data-ate]').count() == 0
+        check('TW7 editor: “Any time in a window” adds an end 3 h later, moving the start keeps the end, heads-up saves, Exact time switches back', w1 and w2 and w3 and w4, str([w1, w2, w3, w4]))
+        pt.keyboard.press('Escape'); pt.wait_for_timeout(200)
+        cols = pt.evaluate("['med','feed','other'].map(k=>{var e=document.querySelector('main .opill.k-'+k);return e?getComputedStyle(e).color:''})")
+        check('TW8 Med, Feed and Measure pills each have their own colour', all(cols) and len(set(cols)) == 3, str(cols))
+        ok = pt.evaluate("(function(){var st=JSON.parse(JSON.stringify(snap(true).state));var t=st.tasks.filter(x=>x.id===8801)[0];t.win={'07:00':'<b>','x':'09:00','08:00':'10:00'};t.pre=7;t.wm='yes';st.cwin='1';return stateSafe(st)&&JSON.stringify(t.win)==='{\"08:00\":\"10:00\"}'&&t.pre===0&&t.wm===true&&st.cwin===true})()")
+        check('TW9 a backup with broken window or heads-up values is cleaned up', ok)
+        pt.evaluate("S.cares=[{id:1,t:'08:00'},{id:2,t:'12:00'},{id:3,t:'20:00'}];S.resetAt='06:00';var t={id:8805,name:'Cares TW',periods:[],every:0,cares:true,cw:[],at:[],needs:[]};S.tasks.push(t);careSync()")
+        g0 = pt.evaluate("slotGrace(T(8805),'08:00')")
+        pt.evaluate("S.cwin=true")
+        g1 = pt.evaluate("[slotGrace(T(8805),'08:00'),slotGrace(T(8805),'12:00'),slotGrace(T(8805),'20:00')]")
+        check('TW10 cares can last until the next cares (the last one until the new day)', g0 == 60 and g1 == [240, 480, 600], str([g0, g1]))
+        pt.evaluate("S.dueMode='off';ackDue();document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));S.adminOk=true;S.dayMode='both';S.tab='cares';render()"); pt.wait_for_timeout(150)
+        pt.click('main [data-cwin="0"]'); pt.wait_for_timeout(100); x0 = pt.evaluate("S.cwin")
+        pt.click('main [data-cwin="1"]'); pt.wait_for_timeout(100)
+        check('TW11 Manage → Cares times has the “When a cares turns overdue” choice', x0 is False and pt.evaluate("S.cwin") is True and 'any time until the next one' in pt.inner_text('main'))
+        check('TW12 no script errors (time windows)', not et, '; '.join(et[:3]))
 
         # J. phone layout
         pg3, e3 = page(**p.devices['iPhone 13'])
