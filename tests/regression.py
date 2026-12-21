@@ -7,7 +7,7 @@ Run from the repo root before every release (works on both versions, family and 
 
 Needs Python Playwright and a Chromium/Chrome. Exits 1 if anything fails.
 """
-import sys, os, json, threading, subprocess, tempfile, shutil, http.server, socketserver, functools, time
+import sys, os, re, json, threading, subprocess, tempfile, shutil, http.server, socketserver, functools, time
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -1559,6 +1559,35 @@ def main():
         pt.click('main [data-cwin="1"]'); pt.wait_for_timeout(100)
         check('TW11 Manage → Cares times has the “When a cares turns overdue” choice', x0 is False and pt.evaluate("S.cwin") is True and 'any time until the next one' in pt.inner_text('main'))
         check('TW12 no script errors (time windows)', not et, '; '.join(et[:3]))
+
+        # GD. App guides (⚙ Settings → App guides): how to use the app, open to everyone
+        pd, ed = page(viewport={'width': 1080, 'height': 810})
+        setup(pd, U + 'index.html', 'Gail', '1616')
+        pd.evaluate("S.dueMode='off';S.setup=false;S.people.push({name:'Cy',role:'caregiver',pin:'2727',toured:true},{name:'Moe',role:'manager',perms:{stock:true},pin:'3838',toured:true});lockAdmin();S.who='Cy';S.tab='today';save();render()")
+        pd.click('header [data-st]'); pd.wait_for_timeout(150); pd.click('#gdopen'); pd.wait_for_timeout(150)
+        n_all = pd.evaluate("gdAll().length"); n_rows = pd.locator('#gd .gdrow').count()
+        check('GD1 a caregiver opens App guides from Settings and sees every guide, everyday ones first (Settings closes behind it)', pd.is_visible('#gd') and not pd.is_visible('#st') and n_rows == n_all and n_all >= 20 and pd.locator('#gd .gdrow').first.get_attribute('data-gdi') == 'signin')
+        pd.fill('#gdq', 'backup'); pd.wait_for_timeout(100); ids = pd.evaluate("[].map.call(document.querySelectorAll('#gd .gdrow'),function(b){return b.dataset.gdi})")
+        pd.fill('#gdq', 'qqzzx'); pd.wait_for_timeout(100)
+        check('GD2 search narrows the list, and says so when nothing matches', 'backup' in ids and len(ids) < n_all and pd.is_visible('#gd .gdnone') and pd.is_visible('#gdq'))
+        pd.fill('#gdq', ''); pd.wait_for_timeout(100); pd.click('#gd [data-gdi="people"]'); pd.wait_for_timeout(100)
+        check('GD3 an owner-only guide is readable by a caregiver, says who can do it, and has no Go button', pd.locator('#gd .gdst li').count() >= 2 and 'Owners' in pd.inner_text('#gd .gdwho') and pd.locator('#gd .gdgo').count() == 0 and pd.is_visible('#gd .gdask'))
+        pd.click('#gd .gdback'); pd.click('#gd [data-gdi="count"]'); pd.click('#gd .gdgo'); pd.wait_for_timeout(150)
+        check('GD4 “Go to” closes the guides and opens that place', not pd.is_visible('#gd') and pd.evaluate("S.tab") == 'stock')
+        pd.evaluate("S.who='Moe';S.adminOk=false;S.tab='today';render()"); pd.click('header [data-st]'); pd.click('#gdopen'); pd.click('#gd [data-gdi="supplies"]'); pd.wait_for_timeout(100)
+        has_go = pd.locator('#gd .gdgo').count() == 1; pd.click('#gd [data-gdi=""]'); pd.click('#gd [data-gdi="people"]'); no_go = pd.locator('#gd .gdgo').count() == 0
+        pd.click('#gd [data-gdi=""]'); pd.click('#gd [data-gdi="supplies"]'); pd.click('#gd .gdgo'); pd.wait_for_timeout(150)
+        check('GD5 a manager gets “Go to” only for what their permissions allow, and it asks for their code first', has_go and no_go and pd.is_visible('#pin'))
+        pd.evaluate("document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));S.who='Gail';S.adminOk=true;S.tab='menu';render()"); pd.click('main [data-gdopen]'); pd.wait_for_timeout(100)
+        pd.fill('#gdq', 'shift'); pd.mouse.click(5, 400); pd.wait_for_timeout(150)
+        check('GD6 Manage links to the guides, and a typed search doesn’t stop a tap outside from closing them', not pd.is_visible('#gd') and pd.locator('main [data-gdopen]').count() == 1)
+        # every bold button or label a guide names must still exist in the app (or be another guide's title): renaming a button fails this
+        src = open(html, encoding='utf-8').read(); gi = src.find('var GDS=['); gj = src.find('var GDQ=', gi)
+        blk = src[gi:gj]; rest = src[:gi] + src[gj:]; titles = re.findall(r",t:'([^']+)'", blk)
+        lost = [x for x in sorted(set(re.findall(r'<b>(.*?)</b>', blk))) if x not in rest and x not in titles]
+        bad_go = pd.evaluate("GDS.filter(function(g){return g.go&&!GDN[g.go]}).map(function(g){return g.id})")
+        check('GD7 every button a guide names still exists, and every “Go to” has a place', gi > 0 and not lost and not bad_go, str(lost + bad_go))
+        check('GD8 no script errors (App guides)', not ed, '; '.join(ed[:3]))
 
         # J. phone layout
         pg3, e3 = page(**p.devices['iPhone 13'])
