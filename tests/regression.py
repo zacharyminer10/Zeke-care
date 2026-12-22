@@ -52,6 +52,97 @@ def setup(pg, url, name='Owner', pin='1111'):
     # one-time tab tips (1.28) start after the owner's tour; tests turn them off unless they test them (ON tests)
     pg.evaluate("S.people.forEach(function(p){delete p.tips});save()")
 
+def reminder_tests(b, U):
+    """SR. reminders and check-offs you can rely on (1.30.1). The clock really runs here, so the app's own timers are what is tested."""
+    import datetime as _dt
+    ctxs = []
+    def board(h, m, tasks, day=22, **S):
+        c = b.new_context(viewport={'width': 1080, 'height': 810}, timezone_id='UTC', service_workers='block'); ctxs.append(c)
+        pg = c.new_page(); pg.set_default_timeout(5000); pg.errs = []; pg.on('pageerror', lambda e: pg.errs.append(str(e)))
+        pg.clock.install(time=_dt.datetime(2026, 12, day, h, m, tzinfo=_dt.timezone.utc)); pg.goto(U + 'index.html'); pg.clock.run_for(1000)
+        pg.fill('#frn', 'Olive'); pg.fill('#frp', '1111'); pg.click('#frok'); pg.clock.run_for(1500)
+        pg.evaluate("""([ts,st])=>{endTour();document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));
+          S.disc=S.disc||{who:'Olive',ts:Date.now()};S.notifAsked=true;S.setup=false;S.people.forEach(p=>{p.toured=true;delete p.tips});S.tab='today';
+          ts.forEach(t=>S.tasks.push(Object.assign({name:'x',periods:[],every:0,needs:[]},t)));Object.assign(S,st);
+          window.__ch=[];window.__c0=chime;chime=function(){__ch.push(new Date().toISOString().slice(11,16))};careSync();save();render()}""", [tasks, S])
+        pg.clock.run_for(400); pg.evaluate("document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'))")
+        return pg
+    mins = lambda pg, n: pg.clock.run_for(int(n * 60000))
+    due = lambda pg: pg.inner_text('#duel') if pg.is_visible('#due') else ''
+    top = lambda pg, sel: pg.evaluate("s=>{var e=document.querySelector(s),r=e.getBoundingClientRect(),t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!t&&e.contains(t)}", sel)
+
+    pg = board(0, 30, [{'id': 1, 'name': 'Night feed', 'at': ['02:00']}])
+    mins(pg, 89); ah = pg.is_visible('#ah'); mins(pg, 2)
+    check('SR1 "Still here?" on the screen: the 2 AM reminder still chimes and opens on top of it', ah and 'Night feed' in due(pg) and top(pg, '#due .card') and pg.evaluate('__ch.length') > 0, str([ah, due(pg)]))
+    check('SR2 no script errors', not pg.errs, str(pg.errs[:2]))
+    pg = board(13, 50, [{'id': 1, 'name': 'Two PM med', 'at': ['14:00']}]); pg.evaluate('openWho()')
+    mins(pg, 11); a = 'Two PM med' in due(pg) and top(pg, '#due .card')
+    pg = board(13, 59, [{'id': 1, 'name': 'Two PM med', 'at': ['14:00']}]); pg.evaluate("openWho();S.last=Date.now()+58000"); mins(pg, 1.05); w = pg.is_visible('#due'); mins(pg, .7)
+    check('SR3 a pop-up left open does not hold a reminder back; it only waits while someone is tapping', a and not w and 'Two PM med' in due(pg), str([a, w, due(pg)]))
+    pg = board(13, 50, [{'id': 1, 'name': 'Two PM med', 'at': ['14:00']}]); mins(pg, 9); pg.evaluate("fillEm();$('modal').classList.add('show');S.last=Date.now()")
+    mins(pg, 2); w = pg.is_visible('#due'); mins(pg, 6)
+    check('SR4 the Emergency page is not covered while in use, but the reminder comes if it is left open', not w and 'Two PM med' in due(pg))
+
+    pg = board(13, 58, [{'id': 1, 'name': 'Two PM med', 'at': ['14:00']}, {'id': 2, 'name': 'Three PM feed', 'at': ['15:00']}], idle=0)
+    mins(pg, 61); n = pg.evaluate("__ch.filter(t=>t>='15:00').length"); mins(pg, 5); d = due(pg)
+    check('SR5 a new reminder chimes while an unanswered one is still up', n == 0 and pg.evaluate("__ch.filter(t=>t>='15:00').length") >= 2, str(pg.evaluate('__ch')))
+    check('SR6 the unanswered one stays listed, above the new one', 'Two PM med' in d and 'Three PM feed' in d and d.index('Two') < d.index('Three'), d)
+
+    pg = board(6, 28, [{'id': 1, 'name': 'Early med', 'at': ['06:30']}], idle=0)
+    mins(pg, 37); d = due(pg); pg.click('#duel [data-dued]'); pg.clock.run_for(1500)
+    st = pg.evaluate("[S.dayKey,Object.keys(S.cdone).length,(S.prevDay.cdone['1@06:30']||{}).who,S.log[0].d]")
+    check('SR7 Mark done after the new day starts checks off the day the dose belongs to, not the new one', 'before the new day started' in d and st[0] == '2026-12-22' and st[1] == 0 and st[2] == 'Olive' and 'late' in st[3], str([d, st]))
+    pg.clock.fast_forward(int(23.3 * 3600000)); mins(pg, 9)
+    check('SR8 and the next morning’s dose still reminds', 'Early med' in due(pg) and 'before the new day' not in due(pg), str([due(pg), pg.evaluate('new Date().toISOString()')]))
+    pg = board(6, 50, [{'id': 1, 'name': 'Wash', 'cares': True, 'cw': [], 'at': []}], idle=0, cares=[{'id': 'c1', 't': '06:52'}], dayMode='both')
+    mins(pg, 15); d = due(pg); pg.click('#duel [data-ducc]'); pg.clock.run_for(500)
+    check('SR9 cares left on the reminder over the new day open on last night’s list', 'before the new day started' in d and pg.locator('main [data-pv="c|1@06:52"]').count() == 1, d + pg.inner_text('main')[:300] + str(pg.evaluate('[S.viewPrev,S.viewP,S.tab]')))
+
+    pg = board(8, 5, [{'id': 1, 'name': 'Med', 'at': ['08:00']}], idle=0, adminOk=True); pg.evaluate("S.alerted={};togCt('1@08:00',true)"); pg.clock.run_for(1500)
+    pg.evaluate('openTE(1)'); pg.click('#te [data-atp="1|0"]'); pg.evaluate("var o=TP.o;tpClose();o.ok('08:30')"); pg.clock.run_for(300)
+    q = pg.inner_text('#cf') if pg.is_visible('#cf') else ''; pg.mouse.click(5, 5); stay = pg.is_visible('#cf'); pg.click('#cfok'); mins(pg, 40)
+    check('SR10 changing the time of a dose already given today keeps it checked off, and asks', 'already done' in q and stay and pg.evaluate("!!S.cdone['1@08:30']&&!S.cdone['1@08:00']") and not pg.is_visible('#due'), str([q, stay, due(pg)]))
+    pg.evaluate("document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));openTE(1)"); pg.click('#te [data-atp="1|0"]'); pg.evaluate("var o=TP.o;tpClose();o.ok('10:00')"); pg.clock.run_for(300); pg.click('#cfalt'); mins(pg, 76)
+    check('SR11 "Still due today" brings it back as another dose', 'Med' in due(pg) and pg.evaluate("!S.cdone['1@10:00']"), str([due(pg), pg.evaluate('new Date().toISOString()')]))
+    pg = board(8, 5, [{'id': 1, 'name': 'Med', 'at': ['08:00', '20:00']}], idle=0, adminOk=True); pg.evaluate("togCt('1@08:00',true);T(1).at=['20:00'];openTE(1)"); pg.clock.run_for(300)
+    pg.click('#te [data-ata="1"]'); pg.evaluate("var o=TP.o;tpClose();o.ok('08:30')"); pg.clock.run_for(300)
+    check('SR12 removing the time and adding a new one asks too', pg.is_visible('#cf') and pg.evaluate("!!S.cdone['1@08:30']"))
+
+    pg = board(13, 59, [{'id': 1, 'name': 'Two PM med', 'at': ['14:00']}], idle=0)
+    seen, notes = [], []
+    for i in range(7):
+        mins(pg, 2 if i == 0 else 16); seen.append(pg.is_visible('#due'))
+        if seen[-1]: notes.append(pg.inner_text('#duen')); pg.click('#dueok')
+        mins(pg, .1)
+    check('SR13 "OK, I’ve seen it" brings it back every 15 minutes, 4 times, then stops', seen == [True] * 5 + [False] * 2 and 'comes back in 15 minutes' in notes[0] and 'last reminder' in notes[-1], str([seen, notes]))
+    pg = board(13, 59, [{'id': 1, 'name': 'Two PM med', 'at': ['14:00']}], idle=0); mins(pg, 2); pg.click('#dueok'); pg.evaluate("togCt('1@14:00',true)"); mins(pg, 20); a = pg.is_visible('#due')
+    pg.evaluate("togCt('1@14:00',false)"); mins(pg, 20)
+    check('SR14 no repeat once it is done; an undone check-off reminds again', not a and 'Two PM med' in due(pg), str([a, due(pg)]))
+    pg = board(13, 59, [{'id': 1, 'name': 'Window task', 'at': ['14:00'], 'wm': True, 'win': {'14:00': '15:00'}}], idle=0); mins(pg, 2); pg.click('#dueok'); mins(pg, 50); a = pg.is_visible('#due'); mins(pg, 10)
+    check('SR15 a task with a window comes back when the window closes, not before', not a and 'Window task' in due(pg) and 'Was due by 3 PM' in due(pg), due(pg))
+    pg = board(13, 59, [{'id': 1, 'name': 'Two PM med', 'at': ['14:00']}], idle=0); mins(pg, 2); pg.reload(); pg.clock.run_for(5000)
+    check('SR16 a reminder nobody answered is still there after the app reopens', 'Two PM med' in due(pg))
+    pg = board(13, 59, [{'id': 1, 'name': 'Two PM med', 'at': ['14:00']}], idle=0); mins(pg, 2); pg.click('#dueok')
+    r = pg.evaluate("nfPlan().filter(x=>/^r:/.test(x.key)).map(x=>Math.round((x.ts-Date.now())/60000)+' '+x.title)")
+    check('SR17 iOS reminders include the repeat', r == ['15 Two PM med'], str(r))
+
+    ok = []
+    for at, tm in [(['07:00'], '7 AM'), (['07:15'], '7:15 AM')]:
+        pg = board(6, 44, [{'id': 1, 'name': 'First med', 'at': at, 'pre': 30}], idle=0); pg.evaluate("S.cdone['1@%s']={who:'Olive',time:'x'}" % at[0]); mins(pg, 4); d = due(pg)
+        if d: pg.click('#duel [data-duok]')
+        mins(pg, 11 if tm == '7 AM' else 15); ok.append('Coming up at ' + tm in d and not pg.is_visible('#due')); mins(pg, 16); ok.append('Due at ' + tm in due(pg))
+    check('SR18 a heads-up comes before tasks at or just after the new day starts, once, then the due reminder', all(ok), str(ok))
+    pg = board(6, 44, [{'id': 1, 'name': 'Wash', 'cares': True, 'cw': [], 'at': [], 'pre': 15}], idle=0, cares=[{'id': 'c1', 't': '07:00'}], dayMode='both'); mins(pg, 2)
+    check('SR19 the same for cares', '7 AM cares' in due(pg) and 'Coming up' in due(pg), due(pg))
+
+    pg = board(8, 5, [{'id': 1, 'name': 'Flush', 'at': ['08:00', '12:00'], 'needs': [{'sid': 90, 'use': 2}]}], idle=0, stock=[{'id': 90, 'name': 'Syringe', 'qty': 1, 'low': 0}])
+    q = pg.evaluate("(()=>{var o=[],n=()=>o.push(S.stock[0].qty);togCt('1@08:00',false);n();togCt('1@08:00',false);n();S.stock[0].qty=5;togCt('1@08:00',false);n();togCt('1@12:00',false);n();togCt('1@08:00',false);togCt('1@12:00',false);n();return o})()")
+    check('SR20 undo puts back exactly the supplies that were taken', q == [0, 1, 3, 1, 5], str(q))
+    ok = pg.evaluate("(()=>{var st=JSON.parse(JSON.stringify(snap(true).state));st.took={1:[{90:'<b>'}],2:'x'};st.duePrev=[{key:'<b>',ref:3,day:'x'},7];st.alerted={a:{n:'x',t:'<b>',x:{ref:3}},b:1};return stateSafe(st)&&JSON.stringify([st.took,st.duePrev,st.alerted])})()")
+    check('SR21 a backup with broken values for these is cleaned up', ok == '[{"1":[{"90":0}]},[],{"a":{"n":0,"t":0},"b":1}]', str(ok))
+    check('SR22 no script errors (reminders)', not any(p2.errs for c in ctxs for p2 in c.pages if hasattr(p2, 'errs')))
+    for c in ctxs: c.close()
+
 def main():
     prev = None
     if '--prev' in sys.argv: prev = open(sys.argv[sys.argv.index('--prev') + 1]).read()
@@ -1566,6 +1657,7 @@ def main():
         bad = pg3.evaluate("['today','week','library','stock','log','menu','edit','periods','people','admin','typ','data','show'].filter(function(t){S.adminOk=true;S.tab=t;render();return document.documentElement.scrollWidth>innerWidth})")
         check('J1 nothing wider than a phone screen', not bad, str(bad))
         check('J2 no script errors (phone)', not e3, '; '.join(e3[:3]))
+        reminder_tests(b, U)
         b.close()
     srv.shutdown()
     fails = [r for r in results if not r[1]]

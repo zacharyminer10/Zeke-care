@@ -828,7 +828,7 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 <div class="modal" id="arr"><div class="card" style="max-width:520px"><p class="pmk">Check in a delivery</p><h2 id="arrt" style="margin-top:0"></h2><div id="arrb"></div><p class="note" id="arre" style="color:var(--bad)" aria-live="polite"></p><div class="ordf"><button data-cl="arr">Cancel</button><button id="arrok" class="tpok" style="font-size:17px">Arrived · add to Inventory</button></div></div></div>
 <div class="modal" id="ns"><div class="card" style="max-width:400px"><h2>New supply</h2><p class="note" style="margin-top:0" id="nsfor"></p><input type="text" id="nsn" maxlength="60" placeholder="Supply name" aria-label="Supply name" style="width:100%"><div class="row" style="border:0;padding:10px 0 0"><label class="c">On hand now <input type="number" id="nsq" min="0" inputmode="numeric" placeholder="#" style="width:80px"></label><label class="c">Reorder at <input type="number" id="nsl" min="0" inputmode="numeric" placeholder="#" style="width:70px"></label></div><p class="note" style="margin:6px 0 0">Both are optional. Leave them blank if you haven’t counted yet; you can count it later on the Supplies screen.</p><p class="note" id="nse" style="color:var(--bad)" aria-live="polite"></p><div style="display:flex;gap:8px"><button data-cl="ns">Cancel</button><button id="nsok" class="tpok" style="font-size:17px">Add and link</button></div></div></div>
 <div class="modal" id="ah"><div class="card" style="max-width:420px"><h2 id="ahq">Still here?</h2><p id="ahm" style="margin:0 0 16px;line-height:1.45"></p><div style="display:flex;gap:8px"><button id="ahs">Switch person</button><button id="ahy" class="tpok" style="font-size:17px">Yes, it’s me</button></div></div></div>
-<div class="modal" id="due"><div class="card" style="max-width:520px;border-color:var(--due);box-shadow:0 0 0 2px var(--due)"><p class="note" style="margin:0 0 2px;color:var(--due)">Reminder</p><h2 id="dueh">Due now</h2><div class="elist" id="duel" style="margin:8px 0 14px"></div><button id="dueok" style="width:100%">OK, I’ve seen it</button></div></div>
+<div class="modal" id="due"><div class="card" style="max-width:520px;border-color:var(--due);box-shadow:0 0 0 2px var(--due)"><p class="note" style="margin:0 0 2px;color:var(--due)">Reminder</p><h2 id="dueh">Due now</h2><div class="elist" id="duel" style="margin:8px 0 14px"></div><button id="dueok" style="width:100%">OK, I’ve seen it</button><p class="note" id="duen" style="margin:10px 0 0;text-align:center"></p></div></div>
 <div class="modal" id="sh"><div class="card" style="max-width:460px" id="shb"></div></div>
 <div class="modal" id="tb"><div class="card" style="max-width:460px"><h2 id="tbt">Add to the typical day</h2>
 <label for="tbn" class="note" style="display:block;margin:0 0 4px">What happens</label><input type="text" id="tbn" maxlength="40" placeholder="For example: Nap" style="width:100%">
@@ -1016,6 +1016,12 @@ function careApply(times){var old=careList(),nc=careMap(times),mv={};old.forEach
 function careRekey(mv){if(!Object.keys(mv).length)return;['cdone','cmv','cshift'].forEach(function(m){var o=S[m];if(!o)return;var add={};
   Object.keys(o).forEach(function(k){var a=k.split('@'),t=T(+a[0]),to=mv[a[1]];if(!to||!t||!t.cares)return;add[a[0]+'@'+to]=o[k];delete o[k]});
   Object.keys(add).forEach(function(k){if(!o[k])o[k]=add[k]})})}
+/* a set time changed after today's dose was checked off: the check-off moves to the new time, so the board doesn't ask for the
+   same dose twice; then the person is asked, in case the new time really is another dose for today */
+function timeMoved(t,from,to){if(!t||t===DRAFT||from===to)return;var a=t.id+'@'+from,b=t.id+'@'+to;if(!S.cdone[a]||S.cdone[b])return;hideUndo();S.cdone[b]=S.cdone[a];delete S.cdone[a];var d=S.cdone[b];
+  askChoice('Is today’s '+fmtT(to)+' already done?','“'+t.name+'” was checked off today at '+d.time+' by '+d.who+', for '+fmtT(from)+'. If '+fmtT(to)+' is the same one, it stays checked off. If it’s an extra one, the board asks for it today.','Already done',function(){},'Still due today',function(){if(S.cdone[b]!==d)return;S.cdone[a]=d;delete S.cdone[b];lg('Changed',t.name+' at '+fmtT(to)+' is still due today',{tid:t.id});render()},true)}
+/* the time was removed and a new one added instead: same question */
+function timeAdded(t,v){var g=Object.keys(S.cdone).filter(function(k){var a=k.split('@');return +a[0]===t.id&&(t.at||[]).indexOf(a[1])<0})[0];if(g)timeMoved(t,g.split('@')[1],v)}
 function careMap(times){var old=careList(),ts=times.slice().sort(function(a,b){return offMin(mins(a))-offMin(mins(b))});
   var nc=ts.map(function(t){var k=old.filter(function(c){return c.t===t})[0];return{id:k?k.id:null,t:t}}),used=nc.map(function(c){return c.id}),spare=old.filter(function(c){return used.indexOf(c.id)<0}).map(function(c){return c.id});
   nc.forEach(function(c){if(!c.id)c.id=spare.shift()||'c'+(S.nid++)});return nc}
@@ -1239,7 +1245,11 @@ function deferTile(s,p){var m=s.m,t=s.t,k=t.id+'|'+m.from,dn=S.done[k],diff=Math
   return'<div class="trow"><button class="task '+(dn?'done':'')+'" data-k="'+k+'"'+(dn?'':' data-lpd="'+k+'"')+(!dn&&diff>=(t.grace||60)?' data-st8="over"':!dn&&diff>=0?' data-st8="due"':'')+'><span class="box">'+(dn?'✓':'')+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(dn?'':'Moved by '+esc(m.who)+(m.reason?' · '+esc(m.reason.toLowerCase()):''))+'</span></span>'+tg+'</button></div>'}
 function tn(id){var t=T(id);return t?t.name:'a task'}
 function pn(id){if(id==='tomorrow')return 'tomorrow';if(String(id).indexOf('prev:')===0)return pn(id.slice(5))+', carried over';var p=S.periods.filter(function(x){return x.id===id})[0];return p?p.name:id}
-function use(id,d){var t=T(id);if(!t||!t.needs)return;t.needs.forEach(function(n){if(!n.use)return;S.stock.forEach(function(i){if(i.id===n.sid)i.qty=Math.max(0,i.qty-n.use*(d||1))})})}
+/* S.took[task id] = what each recent check-off really took (a count stops at 0), so an undo puts back exactly that */
+function use(id,d){var t=T(id);if(!t||!t.needs)return;S.took=S.took||{};var st=S.took[t.id]||(S.took[t.id]=[]),back=(d||1)<0?st.pop():null,rec={};
+  if(back){S.stock.forEach(function(i){if(back[i.id])i.qty+=back[i.id]});return}
+  t.needs.forEach(function(n){if(!n.use)return;S.stock.forEach(function(i){if(i.id!==n.sid)return;var q=i.qty;i.qty=Math.max(0,q-n.use*(d||1));if(q>i.qty)rec[i.id]=(rec[i.id]||0)+q-i.qty})});
+  if((d||1)>0){st.push(rec);if(st.length>30)st.shift()}}
 function ivDue(t){var td=bizDay();return t.done?(t.due||addDays(td,t.every)):addDays(td,t.every-t.last)}
 function dayDiff(a,b){return Math.round((Date.parse(b)-Date.parse(a))/864e5)}
 function setDue(t,k){if(t.done){var tm=addDays(bizDay(),1);if(k<tm)k=tm;if(!monthDue(t)&&k===addDays(bizDay(),t.every))delete t.due;else t.due=k;lgc(t.name+': next due '+dlabel(k),t.id);return}var d=Math.max(0,dayDiff(bizDay(),k));t.last=t.every-d;lgc(t.name+': next due '+dlabel(addDays(bizDay(),d)),t.id)}
@@ -1367,7 +1377,7 @@ function saveNT(){var t=DRAFT;if(!t)return;var ni=document.querySelector('#te [d
   if(el){el.classList.add('flashtile');try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}}
   if(ctx==='first')showHint('That’s your task. Tap it when it’s done; hold it for more options.');
   else if(!el)showHint('“'+t.name+'” added. '+(f==='once'&&t.date!==bizDay()?'It shows up on '+dlabel(t.date)+'.':'It isn’t on today’s board. Find it in Manage → All tasks.'))}
-function teSetF(fid,fv){if(fv==='clock'){var ft=T(fid);openTP({title:'First time for this task',sub:ft.name||'New task',ok:function(v){setFreq(fid,'clock');ft.at=[v];lgc(ft.name+': now at set times ('+fmtT(v)+')',fid);flashAt(fid,v)},cancel:render});return}
+function teSetF(fid,fv){if(fv==='clock'){var ft=T(fid);openTP({title:'First time for this task',sub:ft.name||'New task',ok:function(v){setFreq(fid,'clock');ft.at=[v];lgc(ft.name+': now at set times ('+fmtT(v)+')',fid);flashAt(fid,v);timeAdded(ft,v)},cancel:render});return}
   setFreq(fid,fv);lgc(T(fid).name+': now '+(FQ.filter(function(o){return o[0]===fq(T(fid))})[0]||['',''])[1].toLowerCase(),fid);render()}
 function stock(){var ad=can('stock'),srt=S.ssort==='qty'?'qty':'az',items=S.stock.slice().sort(function(a,b){var la=isLow(a),lb=isLow(b);if(la!==lb)return la?-1:1;if(srt==='qty'&&!!a.nc!==!!b.nc)return a.nc?1:-1;if(srt==='qty'&&a.qty!==b.qty)return a.qty-b.qty;return a.name.localeCompare(b.name)});
   var nlow=S.stock.filter(function(i){return isLow(i)}).length;
@@ -1513,7 +1523,7 @@ function maybeReset(d){var k=bizDay(d);if(!S.dayKey){S.dayKey=k;return false}
   /* saved as a later day than the clock says (the date was set wrong once): otherwise the board would wait, unchanged, until that date came round */
   var behind=k<S.dayKey&&Date.parse(S.dayKey)-Date.parse(k)>=2*864e5;if(!behind)delete CLK.behind;
   if(behind&&(S.since&&k<bizDay(new Date(S.since))||!clockSure('behind')))return false;
-  if(behind){rsNote('The board was on '+dlabel(S.dayKey)+', later than this device’s date ('+dlabel(k)+'). It now starts today afresh.');S.dayKey=k;S.prevDay=null;S.done={};S.cdone={};S.cnt={};S.cxo={};S.cmv={};S.cshift={};S.moves=[];S.alerted={};return true}
+  if(behind){rsNote('The board was on '+dlabel(S.dayKey)+', later than this device’s date ('+dlabel(k)+'). It now starts today afresh.');S.dayKey=k;S.prevDay=null;S.duePrev=[];S.done={};S.cdone={};S.cnt={};S.cxo={};S.cmv={};S.cshift={};S.moves=[];S.alerted={};return true}
   if(k<=S.dayKey)return false;
   var n=Math.max(1,Math.round((Date.parse(k)-Date.parse(S.dayKey))/864e5)),cm={moves:[],skip:{}},miss=[],lbl=dlabel(S.dayKey);
   if(n>400&&!clockSure('jump'))return false;delete CLK.jump;
@@ -1523,12 +1533,12 @@ function maybeReset(d){var k=bizDay(d);if(!S.dayKey){S.dayKey=k;return false}
   /* closed for whole days: say so, so the Log doesn't read as if nothing was due on them */
   if(n>1)S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:'EZAide wasn’t opened on '+dlabel(addDays(S.prevKey,1))+(n>2?' to '+dlabel(addDays(k,-1)):'')+', so tasks on '+(n>2?'those days':'that day')+' weren’t tracked'});
   miss.reverse().forEach(function(d){S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:d+' · '+lbl})});
-  S.done={};S.cdone={};S.cnt={};S.cxo={};S.cmv={};S.cshift={};S.moves=cm.moves;S.alerted={};if(cm.moves.length)S.log.unshift({ts:new Date(),who:'System',a:'Changed',d:cm.moves.length+' pushed task'+(cm.moves.length>1?'s':'')+' carried over to the new day: '+cm.moves.map(function(m){return tn(m.tid)+' at '+fmt(new Date(m.ts))}).join(', ')});S.tasks=S.tasks.filter(function(t){return t&&!(t.once&&t.done)&&!(t.appt&&t.date<k)});
+  S.done={};S.cdone={};S.cnt={};S.cxo={};S.cmv={};S.cshift={};S.moves=cm.moves;dueCarry(k,n);if(cm.moves.length)S.log.unshift({ts:new Date(),who:'System',a:'Changed',d:cm.moves.length+' pushed task'+(cm.moves.length>1?'s':'')+' carried over to the new day: '+cm.moves.map(function(m){return tn(m.tid)+' at '+fmt(new Date(m.ts))}).join(', ')});S.tasks=S.tasks.filter(function(t){return t&&!(t.once&&t.done)&&!(t.appt&&t.date<k)});
   S.tasks.forEach(function(t){try{if(t.every>0){var lf=t.every-t.last,dk=addDays(S.prevKey,lf);if(!t.done&&lf<=0&&t.missedFor!==dk){S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:t.name+(dk===S.prevKey?'':' (due '+dlabel(dk)+')')+' · '+lbl,tid:t.id});t.missedFor=dk}t.last=t.done?(t.due?t.every-dayDiff(k,t.due):n):t.last+n;t.done=null;delete t.due;delete t.dueWas}}catch(e){rsErr(t.name+' (every few days)',e)}});
   return true}
 function setResetAt(v){if(v===S.resetAt)return;var was=S.resetAt;S.resetAt=v;if(bizDay()>S.dayKey)maybeReset();lgc('New day now starts at '+fmtT(v)+' (was '+fmtT(was)+')')}
 function signOut(){NCB=null;DRAFT=null;NTX=null;S.viewP=null;S.who='';S.adminOk=false;S.pend=null;S.pin={for:'',buf:''};hideUndo();['pin','pm','nu','st','wp','tp','emed','cf','ti','nt','ge','ts','il','te','qc','ns','op','ah','due','ord','arr'].forEach(function(id){$(id).classList.remove('show')});if(['edit','periods','cares','people','admin','typ','data','show','menu'].indexOf(S.tab)>-1)S.tab='today';render()}
-function idleCheck(){if(S.who&&S.idle>0&&Date.now()-S.last>S.idle*60000&&!$('ah').classList.contains('show'))askHere()}
+function idleCheck(){if(S.who&&S.idle>0&&Date.now()-S.last>S.idle*60000&&!$('ah').classList.contains('show')&&!$('due').classList.contains('show'))askHere()}
 function needWho(){if(S.who)return false;if(!S.people.length){openFR();return true}openWho();return true}
 function openNew(){$('nun').value='';$('nue').textContent='';$('nu').classList.add('show');setTimeout(function(){try{$('nun').focus()}catch(x){}},50)}
 function drawPin(msg){var d='';for(var i=0;i<4;i++)d+=i<S.pin.buf.length?'●':'○';$('pind').textContent=d;$('pinm').textContent=msg||''}
@@ -1646,8 +1656,8 @@ document.addEventListener('click',function(e){
   if(b.dataset.ate){var ze=b.dataset.ate.split('|'),te=T(ze[0]),xs=te&&te.at[+ze[1]];if(!xs)return;openTP({title:'Window ends',sub:te.name+' · from '+fmtT(xs),val:winEnd(te,xs)||hmAdd(xs,180),check:function(v){return v===xs?'Pick a time after '+fmtT(xs)+'.':''},ok:function(v){te.win=te.win||{};var ov=te.win[xs];te.win[xs]=v;if(ov!==v)lgc(te.name+': window from '+fmtT(xs)+' now ends at '+fmtT(v),te.id);render()}});return}
   if(b.dataset.pre){var zp=b.dataset.pre.split('|'),tp=T(zp[0]),pv=+zp[1];if(!tp||preOf(tp)===pv)return;tp.pre=pv;lgc(tp.name+': heads-up '+(pv?preLbl(pv)+' early':'off'),tp.id);render();return}
   if(b.dataset.cwin){S.cwin=b.dataset.cwin==='1';lg('Changed','Cares turn overdue '+(S.cwin?'at the next cares':'1 hour after'));render();return}
-  if(b.dataset.ata){var tk=T(b.dataset.ata);openTP({title:tk.wm?'Window starts':'Add a time',sub:tk.name,taken:tk.at.slice(),ok:function(v){tk.at.push(v);tk.at.sort();if(tk.wm){tk.win=tk.win||{};if(!hmOk(tk.win[v]))tk.win[v]=hmAdd(v,180)}lgc(tk.name+': added '+fmtT(v),tk.id);flashAt(tk.id,v)}});return}
-  if(b.dataset.atp){var z2=b.dataset.atp.split('|'),tq=T(z2[0]),ix=+z2[1];openTP({title:'Change time',sub:tq.name,val:tq.at[ix],taken:tq.at.filter(function(_,j){return j!==ix}),ok:function(v){var ov=tq.at[ix];tq.at[ix]=v;tq.at.sort();if(tq.win&&ov!==v&&tq.win[ov]){tq.win[v]=tq.win[ov];delete tq.win[ov]}if(ov!==v)lgc(tq.name+': '+fmtT(ov)+' changed to '+fmtT(v),tq.id);flashAt(tq.id,v)}});return}
+  if(b.dataset.ata){var tk=T(b.dataset.ata);openTP({title:tk.wm?'Window starts':'Add a time',sub:tk.name,taken:tk.at.slice(),ok:function(v){tk.at.push(v);tk.at.sort();if(tk.wm){tk.win=tk.win||{};if(!hmOk(tk.win[v]))tk.win[v]=hmAdd(v,180)}lgc(tk.name+': added '+fmtT(v),tk.id);flashAt(tk.id,v);timeAdded(tk,v)}});return}
+  if(b.dataset.atp){var z2=b.dataset.atp.split('|'),tq=T(z2[0]),ix=+z2[1];openTP({title:'Change time',sub:tq.name,val:tq.at[ix],taken:tq.at.filter(function(_,j){return j!==ix}),ok:function(v){var ov=tq.at[ix];tq.at[ix]=v;tq.at.sort();if(tq.win&&ov!==v&&tq.win[ov]){tq.win[v]=tq.win[ov];delete tq.win[ov]}if(ov!==v)lgc(tq.name+': '+fmtT(ov)+' changed to '+fmtT(v),tq.id);flashAt(tq.id,v);timeMoved(tq,ov,v)}});return}
   if(b.id==='apmore'){apptList();return}
   if(b.dataset.appt){var at0=T(b.dataset.appt);if(!at0)return;apptSheet(at0);return}
   if(b.dataset.apedit){var ae=T(b.dataset.apedit);$('ti').classList.remove('show');if(ae&&canEditT())openTE(ae.id);return}
@@ -1755,7 +1765,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.ccw){var ccx=b.dataset.ccw.split('|'),tc=T(ccx[0]);if(!tc||!can('sched'))return;var cids=careList().map(function(c){return c.id}),ccur=tc.cw&&tc.cw.length?tc.cw.slice():cids.slice();
     if(ccx[1]==='all')ccur=cids.slice();else{var cix=ccur.indexOf(ccx[1]);if(cix>-1){if(ccur.length===1){showHint('Pick at least one cares.');return}ccur.splice(cix,1)}else ccur.push(ccx[1])}
     tc.cw=ccur.length>=cids.length?[]:ccur;tc.at=careTimesOf(tc);if(tc!==DRAFT)lgc(tc.name+': '+sumT0(tc).toLowerCase(),tc.id);render();return}
-  if(b.dataset.ducc){var dcc=b.dataset.ducc.split('|');S.alerted[dcc[1]]=1;S.cxo=S.cxo||{};S.cxo[dcc[0]]=true;drawDue();S.tab='today';S.viewP=null;S.viewPrev=false;render();var dce=document.querySelector('main [data-cc="'+dcc[0]+'"]');if(dce)try{dce.scrollIntoView({block:'center'})}catch(x){}return}
+  if(b.dataset.ducc){var dcc=b.dataset.ducc.split('|');var dci=DUE.shown.filter(function(x){return x.key===dcc[1]})[0];if(dci)alSeen(dci);else S.alerted[dcc[1]]=1;if(dcc[2]){PVO[dcc[0]]=true;drawDue();S.tab='today';S.viewP=null;S.viewPrev=true;S.viewFrom=nowP().id;render();return}S.cxo=S.cxo||{};S.cxo[dcc[0]]=true;drawDue();S.tab='today';S.viewP=null;S.viewPrev=false;render();var dce=document.querySelector('main [data-cc="'+dcc[0]+'"]');if(dce)try{dce.scrollIntoView({block:'center'})}catch(x){}return}
   if(b.dataset.shn!==undefined){SH.n=+b.dataset.shn;if(SH.n===1&&SH.b==='21:00')SH.b='21:00';drawShifts();return}
   if(b.dataset.shp){var k=b.dataset.shp;openTP({title:k==='a'?'Day starts at':SH.n===2?'Night starts at':'Day ends at',val:SH[k],ok:function(v){SH[k]=v;drawShifts()}});return}
   if(b.id==='shok'){saveShifts();return}
@@ -1962,6 +1972,8 @@ function nfPlan(now){now=now||Date.now();var end=now+NFDAYS*864e5,out=[],k0=S.da
       if(cpr[x])add('pc:'+x+':'+key,at(key,ex)-cpr[x]*60000,nm?fmtT(x)+' cares coming up':'EZAide',nm?'In '+preLbl(cpr[x])+': '+cd[x].join(', '):'Cares coming up at '+fmtT(x))})});
   S.tasks.forEach(function(t){if(t.once&&!t.done&&t.time&&t.date)add('o:'+t.id+':'+t.date,onceTs(t),nm?t.name:'EZAide',(nm?'Due at ':'Task due at ')+fmtT(t.time))});
   (S.moves||[]).forEach(function(m){if(m.to!=='at'||S.done[m.tid+'|'+m.from]||!T(m.tid))return;add('m:'+m.tid+'|'+m.from+':'+m.ts,m.ts,nm?tn(m.tid):'EZAide',(nm?'Due at ':'Task due at ')+fmt(new Date(m.ts)))});
+  /* seen but not done: the repeat comes from iOS if the app is closed by then */
+  dueItems().forEach(function(x){var a=alOf(x.key);if(a&&a.t&&x.kind!=='pre')add('r:'+x.key+':'+a.t,a.t,nm?x.name:'EZAide',nm?'Not checked off yet · due at '+x.when:'Task not checked off yet')});
   out.sort(function(a,b){return a.ts-b.ts});out=out.slice(0,NFMAX);
   if(out.length)out.push({key:'w:last',ts:out[out.length-1].ts+60000,title:'Open EZAide to keep reminders coming',body:'This was the last reminder lined up. Open EZAide once a day and it sets up the next ones.'});
   return out}
@@ -2139,37 +2151,73 @@ document.addEventListener('pointerdown',function(){try{if(!AC){var C=window.Audi
 /* due chime (Zach picked "C", 2026-12-16): high-low-high, played twice (about 2.5 s); each note has a quiet octave on top so it carries */
 function chime(){if(!AC||S.dueMode!=='sound')return;try{var t0=AC.currentTime,tone=function(f,s,len,vol){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0+s);g.gain.exponentialRampToValueAtTime(vol,t0+s+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t0+s+len);o.connect(g);g.connect(AC.destination);o.start(t0+s);o.stop(t0+s+len+0.02)};
   [0,1.3].forEach(function(r){[[880,0],[660,0.36],[880,0.72]].forEach(function(n){tone(n[0],r+n[1],0.42,0.55);tone(n[0]*2,r+n[1],0.3,0.12)})})}catch(e){}}
-function dueItems(){var now=Date.now(),nm=new Date().getHours()*60+new Date().getMinutes(),out=[],win=60;
+/* S.alerted[key] = 1: finished with (done, or repeated enough). {n,t,x}: shown and not answered (t 0), or "OK, I've seen it"
+   was tapped and it comes back at t; n = repeats so far, x = the item itself (needed after the new day starts). */
+var REMMIN=15,REMMAX=4;
+function alOf(k){var a=(S.alerted||{})[k];return a&&typeof a==='object'?a:null}
+function hushed(k){var a=(S.alerted||{})[k];return !!a&&(typeof a!=='object'||a.t>Date.now())}
+/* seen but not done: again in 15 minutes (for a window, when it closes), at most 4 times; a heads-up doesn't repeat */
+function alSeen(x){var a=alOf(x.key)||{n:0};S.alerted[x.key]=x.kind==='pre'||a.n>=REMMAX?1:{n:a.n+1,t:Date.now()+Math.max(REMMIN,x.left||0)*60000,x:x}}
+/* a check-off was undone: it isn't done after all, so its reminder comes back too */
+function dueAgain(q){var k='c:'+q+':'+S.dayKey,a=q.split('@');if((S.alerted||{})[k])S.alerted[k]={n:0,t:Date.now()+REMMIN*60000,x:{key:k,name:tn(+a[0]),when:fmtT(a[1]),ord:ordTxt(T(+a[0])),kind:'ct',ref:q}}}
+/* at the daily reset, after S.prevDay is set: reminders not dealt with stay up, tied to the day they belong to (Mark done then
+   checks off that day, never the new one). Heads-ups already shown for the new day aren't shown twice. */
+function dueCarry(k,n){var al=S.alerted||{},keep={},old=[];Object.keys(al).forEach(function(q){var a=al[q];if(q.slice(-k.length-1)===':'+k){keep[q]=a;return}
+    if(n===1&&S.prevDay&&a&&typeof a==='object'&&a.x&&a.x.kind!=='pre'&&!a.x.day){var x={};Object.keys(a.x).forEach(function(f){x[f]=a.x[f]});x.day=S.prevDay.key;x.until='';x.left=0;old.push(x);keep[q]={n:a.n,t:a.t,x:x}}});
+  S.duePrev=old;S.alerted=keep}
+function duePrevItems(){if(!(S.duePrev||[]).length||!prevOK())return[];var P=S.prevDay,pc=null;return S.duePrev.filter(function(x){var t;if(x.day!==P.key)return false;
+  if(x.kind==='cc'){pc=pc||prevModel().missed;var l=pc.filter(function(m){return m.kind==='c'&&m.t.cares&&m.key.split('@')[1]===x.ref});x.ord=l.map(function(m){return m.t.name}).join(', ');return l.length>0}
+  t=T(x.kind==='o'?x.ref:+x.ref.split(/[@|]/)[0]);return !!t&&!(x.kind==='o'?t.done:x.kind==='ct'?(P.cdone||{})[x.ref]:(P.done||{})[x.ref])})}
+function dueItems(){var now=Date.now(),nm=new Date().getHours()*60+new Date().getMinutes(),out=[],win=60,nk=addDays(S.dayKey,1);
+  /* minutes until x when it falls just after the new day starts (else 0): its heads-up is due before the reset */
+  var toNext=function(t,x){var pr=preOf(t),dn=(mins(x)-nm+1440)%1440;return pr&&dn>0&&dn<=pr&&offMin(nm)+dn>=1440&&slotOn(t,x,nk)?dn:0},cn={};
+  S.tasks.forEach(function(t){(t.at||[]).forEach(function(x){var dn=toNext(t,x);if(!dn)return;if(t.cares){(cn[x]||(cn[x]={d:dn,n:[],r:[]})).n.push(t.name);var rt=readyTxt(t);if(rt)cn[x].r.push(rt)}
+    else out.push({key:'p:'+t.id+'@'+x+':'+nk,name:t.name,when:fmtT(x),soon:dn,ord:ordTxt(t),ready:readyTxt(t),kind:'pre',ref:t.id+'@'+x})})});
+  Object.keys(cn).forEach(function(x){out.push({key:'pc:'+x+':'+x+':'+nk,name:fmtT(x)+' cares',when:fmtT(x),soon:cn[x].d,ord:cn[x].n.join(', '),ready:cn[x].r.join(', '),kind:'pre',ref:x})});
   S.tasks.forEach(function(t){
     (t.at||[]).forEach(function(x){var q=t.id+'@'+x;if(t.cares||S.cdone[q]||!slotOn(t,x))return;var d=slotDiff(x,nm);
       var we=winEnd(t,x),pr=preOf(t);
-      if(d>=0&&d<Math.max(win,slotGrace(t,x)))out.push({key:'c:'+q+':'+S.dayKey,name:t.name,when:fmtT(x),until:we?fmtT(we):'',ord:ordTxt(t),kind:'ct',ref:q});
+      if(d>=0&&(d<Math.max(win,slotGrace(t,x))||alOf('c:'+q+':'+S.dayKey)))out.push({key:'c:'+q+':'+S.dayKey,name:t.name,when:fmtT(x),until:we?fmtT(we):'',left:we?slotGrace(t,x)-d:0,ord:ordTxt(t),kind:'ct',ref:q});
       else if(pr&&d<0&&-d<=pr)out.push({key:'p:'+q+':'+S.dayKey,name:t.name,when:fmtT(x),soon:-d,ord:ordTxt(t),ready:readyTxt(t),kind:'pre',ref:q})});
-    if(t.once&&!t.done&&t.time&&t.date===bizDay()){var ts=onceTs(t),d2=(now-ts)/60000;if(d2>=0&&d2<win)out.push({key:'o:'+t.id+':'+t.date,name:t.name,when:fmtT(t.time),kind:'o',ref:String(t.id)})}});
-  var cd={},co=[],cp={},cpo=[],cmv=S.cmv||{},cpush=function(x,t){var ex=(S.cshift||{})[x]?S.cshift[x].to:x,d=slotDiff(ex,nm),pr=preOf(t);if(d>=0&&d<Math.max(win,slotGrace(t,x))){if(!cd[x]){cd[x]=[];co.push(x)}cd[x].push(t.name)}
+    if(t.once&&!t.done&&t.time&&t.date===bizDay()){var ts=onceTs(t),d2=(now-ts)/60000;if(d2>=0&&(d2<win||alOf('o:'+t.id+':'+t.date)))out.push({key:'o:'+t.id+':'+t.date,name:t.name,when:fmtT(t.time),kind:'o',ref:String(t.id)})}});
+  var cd={},co=[],cp={},cpo=[],cmv=S.cmv||{},cpush=function(x,t){var ex=(S.cshift||{})[x]?S.cshift[x].to:x,d=slotDiff(ex,nm),pr=preOf(t);if(d>=0&&(d<Math.max(win,slotGrace(t,x))||alOf('cc:'+x+':'+ex+':'+S.dayKey))){if(!cd[x]){cd[x]=[];co.push(x)}cd[x].push(t.name)}
     else if(pr&&d<0&&-d<=pr){if(!cp[x]){cp[x]={n:[],r:[],d:-d,ex:ex};cpo.push(x)}cp[x].n.push(t.name);var rt=readyTxt(t);if(rt)cp[x].r.push(rt)}};
   S.tasks.forEach(function(t){if(!t.cares)return;(t.at||[]).forEach(function(x){var k=t.id+'@'+x;if(S.cdone[k]||cmv[k]||!slotOn(t,x))return;cpush(x,t)})});
   Object.keys(cmv).forEach(function(k){var t=T(+k.split('@')[0]),y=cmv[k].to;if(!t||!t.cares||S.cdone[t.id+'@'+y]||cmv[t.id+'@'+y]||(t.at||[]).indexOf(y)>-1)return;cpush(y,t)});
-  co.forEach(function(x){var ex=(S.cshift||{})[x]?S.cshift[x].to:x,ct=T(+((S.tasks.filter(function(t){return t.cares&&(t.at||[]).indexOf(x)>-1})[0]||{}).id)),we=ct?winEnd(ct,x):null;out.push({key:'cc:'+x+':'+ex+':'+S.dayKey,name:fmtT(x)+' cares',when:fmtT(ex),until:we?fmtT(we):'',ord:cd[x].join(', '),kind:'cc',ref:x})});
+  co.forEach(function(x){var ex=(S.cshift||{})[x]?S.cshift[x].to:x,ct=T(+((S.tasks.filter(function(t){return t.cares&&(t.at||[]).indexOf(x)>-1})[0]||{}).id)),we=ct?winEnd(ct,x):null;out.push({key:'cc:'+x+':'+ex+':'+S.dayKey,name:fmtT(x)+' cares',when:fmtT(ex),until:we?fmtT(we):'',left:we?slotGrace(ct,x)-slotDiff(ex,nm):0,ord:cd[x].join(', '),kind:'cc',ref:x})});
   cpo.forEach(function(x){var c=cp[x];out.push({key:'pc:'+x+':'+c.ex+':'+S.dayKey,name:fmtT(x)+' cares',when:fmtT(c.ex),soon:c.d,ord:c.n.join(', '),ready:c.r.join(', '),kind:'pre',ref:x})});
-  S.moves.forEach(function(m){if(m.to!=='at')return;var k=m.tid+'|'+m.from,d3=(now-m.ts)/60000;if(S.done[k]||!T(m.tid))return;if(d3>=0&&d3<win)out.push({key:'m:'+k+':'+m.ts,name:tn(m.tid),when:fmt(new Date(m.ts)),kind:'k',ref:k})});
-  return out}
-function otherModal(){return [].some.call(document.querySelectorAll('.modal.show'),function(m){return m.id!=='due'})}
-function checkDue(){if(!S.people.length||S.dueMode==='off')return;S.alerted=S.alerted||{};
-  var open=$('due').classList.contains('show'),items=dueItems().filter(function(x){return !S.alerted[x.key]});
-  if(open){DUE.shown=items.length?items:DUE.shown.filter(function(x){return !S.alerted[x.key]});drawDue();return}
-  if(!items.length||otherModal())return;DUE.shown=items;DUE.rings=0;drawDue();$('due').classList.add('show');ring()}
-function ring(){clearTimeout(DUE.rt);if(!$('due').classList.contains('show'))return;chime();DUE.rings++;if(DUE.rings<5)DUE.rt=setTimeout(ring,120000)}
-function drawDue(){var it=DUE.shown.filter(function(x){return !S.alerted[x.key]});if(!it.length){ackDue();return}
+  S.moves.forEach(function(m){if(m.to!=='at')return;var k=m.tid+'|'+m.from,d3=(now-m.ts)/60000;if(S.done[k]||!T(m.tid))return;if(d3>=0&&(d3<win||alOf('m:'+k+':'+m.ts)))out.push({key:'m:'+k+':'+m.ts,name:tn(m.tid),when:fmt(new Date(m.ts)),kind:'k',ref:k})});
+  return out.concat(duePrevItems())}
+/* A reminder opens on top of whatever is on the screen: "Still here?" or a pop-up someone left open must never keep it back.
+   It only waits a moment while someone is tapping, so it can't land under their finger (10 s without a tap; 5 min for the
+   Emergency page, a tour, or a form with something typed in it). */
+function otherModal(){return [].filter.call(document.querySelectorAll('.modal.show'),function(m){return m.id!=='due'&&m.id!=='ah'})}
+function dueWait(){var ms=otherModal();if(!ms.length)return false;
+  return Date.now()-S.last<(ms.some(function(m){return m.id==='modal'||m.id==='tour'||mDirty(m)})||TOUR?300000:10000)}
+function checkDue(){if(PRAC&&Date.now()-S.last>300000)endTour();if(!S.people.length||S.dueMode==='off')return;S.alerted=S.alerted||{};
+  var open=$('due').classList.contains('show'),had=DUE.shown.map(function(x){return x.key}),items=dueItems().filter(function(x){return !hushed(x.key)});
+  if(!items.length){if(open)closeDue();return}
+  var fresh=items.some(function(x){return had.indexOf(x.key)<0}),wait=dueWait();if(!open&&wait)return;
+  /* what's already on the pop-up keeps its place; new ones go below it */
+  var at=function(x){var i=had.indexOf(x.key);return i<0?999:i};items=items.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return at(a.x)-at(b.x)||a.i-b.i}).map(function(o){return o.x});
+  items.forEach(function(x){var a=alOf(x.key);S.alerted[x.key]={n:a?a.n:0,t:0,x:x}});DUE.shown=items;drawDue();
+  if(open&&!fresh)return;$('due').classList.add('show');if(open&&!wait)$('due').style.zIndex=++MZ;DUE.rings=0;save();ring()}
+/* unanswered: every 2 minutes at first, then every 15 */
+function ring(){clearTimeout(DUE.rt);if(!$('due').classList.contains('show'))return;chime();DUE.rings++;if(DUE.rings<5+REMMAX)DUE.rt=setTimeout(ring,DUE.rings<5?120000:REMMIN*60000)}
+function drawDue(){var it=DUE.shown.filter(function(x){return !hushed(x.key)});DUE.shown=it;if(!it.length){closeDue();return}
   var allPre=it.every(function(x){return x.kind==='pre'});
+  var nw=it.filter(function(x){return x.kind!=='pre'}),lst=nw.every(function(x){return(alOf(x.key)||{n:0}).n>=REMMAX});$('duen').textContent=!nw.length?'':lst?'This is the last reminder. '+(nw.length>1?'They stay':'It stays')+' on the board until checked off.':nw.some(function(x){return x.left>REMMIN})?'If it’s not checked off, you’ll be reminded again.':'If it’s not checked off, this comes back in '+REMMIN+' minutes.';
   var anyPre=it.some(function(x){return x.kind==='pre'});
   $('dueh').textContent=allPre?(it.length===1?'Coming up at '+it[0].when:it.length+' things coming up'):anyPre?it.length+' reminders':it.length===1?'Due now':it.length+' things are due';
   $('duel').innerHTML=it.map(function(x){if(x.kind==='pre')return'<div class="srow"><span class="sname" style="font-size:19px">'+esc(x.name)+'<span class="meta">Coming up at '+esc(x.when)+' · '+esc(soonTxt(x.soon))+(x.ord?' · <b style="color:var(--tx)">'+esc(x.ord)+'</b>':'')+(x.ready?'<br>Have ready: '+esc(x.ready):'')+'</span></span><button class="tpok" data-duok="'+esc(x.key)+'" style="flex:none;font-size:16px;padding:8px 16px">Got it</button></div>';
-    return'<div class="srow"><span class="sname" style="font-size:19px">'+esc(x.name)+'<span class="meta">'+(x.until?'Any time from '+esc(x.when)+' until '+esc(x.until):'Due at '+esc(x.when))+(x.ord?' · <b style="color:var(--tx)">'+esc(x.ord)+'</b>':'')+'</span></span>'+(x.kind==='cc'?'<button class="tpok" data-ducc="'+esc(x.ref)+'|'+esc(x.key)+'" style="flex:none;font-size:16px;padding:8px 16px">Open</button>':'<button class="tpok" data-dued="'+esc(x.key)+'" style="flex:none;font-size:16px;padding:8px 16px">Mark done</button>')+'</div>'}).join('')}
+    return'<div class="srow"><span class="sname" style="font-size:19px">'+esc(x.name)+'<span class="meta">'+(x.until?(x.left>0?'Any time from '+esc(x.when)+' until '+esc(x.until):'Was due by '+esc(x.until)):'Due at '+esc(x.when)+(x.day?' '+dueDayTxt(x)+' · before the new day started':''))+(x.ord?' · <b style="color:var(--tx)">'+esc(x.ord)+'</b>':'')+'</span></span>'+(x.kind==='cc'?'<button class="tpok" data-ducc="'+esc(x.ref)+'|'+esc(x.key)+(x.day?'|prev':'')+'" style="flex:none;font-size:16px;padding:8px 16px">Open</button>':'<button class="tpok" data-dued="'+esc(x.key)+'" style="flex:none;font-size:16px;padding:8px 16px">Mark done</button>')+'</div>'}).join('')}
 function duePend(){var p=DUE.pend;DUE.pend=null;if(p&&S.who&&Date.now()-p.ts<600000&&$('due').classList.contains('show'))dueDone(p.k)}
-function ackDue(){DUE.pend=null;(DUE.shown||[]).forEach(function(x){S.alerted[x.key]=1});DUE.shown=[];clearTimeout(DUE.rt);$('due').classList.remove('show');save()}
+function closeDue(){DUE.pend=null;DUE.shown=[];clearTimeout(DUE.rt);$('due').classList.remove('show');save()}
+function ackDue(){(DUE.shown||[]).forEach(alSeen);closeDue()}
+function dueDayTxt(x){var tm=x.kind==='ct'?x.ref.split('@')[1]:x.kind==='cc'?x.ref:'',c=tm?calKey(x.day,tm):'';return !c?'':c===ymdS(new Date())?'today':'on '+dlabel(c)}
 function dueDone(key){if(!S.who){DUE.pend={k:key,ts:Date.now()};needWho();return}DUE.pend=null;var x=DUE.shown.filter(function(y){return y.key===key})[0];if(!x)return;
-  if(x.kind==='ct'&&!S.cdone[x.ref])togCt(x.ref,true);else if(x.kind==='k'&&!S.done[x.ref])togK(x.ref,true);else if(x.kind==='o'){var t=T(x.ref);if(t&&!t.done)togO(x.ref,true)}
+  if(x.day&&x.kind!=='o')togPrev((x.kind==='ct'?'c|':'r|')+x.ref);
+  else if(x.kind==='ct'&&!S.cdone[x.ref])togCt(x.ref,true);else if(x.kind==='k'&&!S.done[x.ref])togK(x.ref,true);else if(x.kind==='o'){var t=T(x.ref);if(t&&!t.done)togO(x.ref,true)}
   S.alerted[key]=1;drawDue()}
 /* ---- 1.10: log storage (IndexedDB), paging, retention, CSV, storage use ---- */
 var LDB=null,LDBOK=false,LREPL=false,IDBUP={log:0,media:0};/* IDBUP: the Log and photos have been read back from the device databases (or can't be) */
@@ -2540,7 +2588,7 @@ function tryClose(m){if(KEEP.indexOf(m.id)>-1)return;
   if(m.id==='te'&&teBlocked())return;
   if(m.id==='tp'){tpClose(true);return}
   if(m.id==='due'){ackDue();return}
-  if(m.id==='cf')CF=null;
+  if(m.id==='cf'){if(CFMUST)return;CF=null}
   if(m.id==='pin')S.pin={for:'',buf:''};
   m.classList.remove('show')}
 /* ---- 1.5: supplies per task, how-to library ---- */
@@ -2762,7 +2810,7 @@ function togK(k,ui){var tid=+k.split('|')[0],lbl=tn(tid)+' ('+pn(k.split('|')[1]
 function togI(id,ui){var t=T(id);if(!t)return;var od=!t.done&&t.every>0&&t.every-t.last<0?ivDue(t):null;t.done=t.done?null:{who:S.who,time:fmt(new Date()),pid:nowP().id};if(t.done){if(od)t.dueWas=od;else delete t.dueWas;delete t.due;var md=monthDue(t);if(md)t.due=md}else{delete t.due;delete t.dueWas}if(t.done)popEl('[data-i="'+t.id+'"]');use(t.id,t.done?1:-1);lg(t.done?'Completed':'Undid',t.name,{tid:t.id});if(ui){if(t.done)showUndo('Checked off: '+t.name,function(){togI(id,false)});else hideUndo()}if(ui&&t.done)settle('[data-i="'+t.id+'"]');else render()}
 function togO(id,ui){var t=T(id);if(!t)return;t.done=t.done?null:{who:S.who,time:fmt(new Date()),pid:nowP().id};if(t.done)popEl('[data-o="'+t.id+'"]');use(t.id,t.done?1:-1);lg(t.done?'Completed':'Undid',t.name+' (one-time)',{tid:t.id});if(ui){if(t.done)showUndo('Checked off: '+t.name,function(){togO(id,false)});else hideUndo()}if(ui&&t.done)settle('[data-o="'+t.id+'"]');else render()}
 function togCt(q,ui){var qi=+q.split('@')[0],lbl=tn(qi)+' at '+fmtT(q.split('@')[1]);
-  if(S.cdone[q]){delete S.cdone[q];use(qi,-1);lg('Undid',lbl,{tid:qi});if(ui)hideUndo()}else{var lt=perEnded(perAt(mins(q.split('@')[1])));S.cdone[q]={who:S.who,time:fmt(new Date())};if(lt)S.cdone[q].late=true;use(qi);lg('Completed',lbl+(lt?' · late':''),{tid:qi});popEl('[data-ct="'+q+'"]');if(ui)showUndo('Checked off: '+lbl,function(){togCt(q,false)})}var tq=T(qi),qx=q.split('@')[1];if(ui&&S.cdone[q]&&tq&&tq.cares){if(careDoneAt(qx)){if(S.cxo)delete S.cxo[qx];settleCard(qx,q)}else render()}else if(ui&&S.cdone[q])settle('[data-ct="'+q+'"]');else render()}
+  if(S.cdone[q]){delete S.cdone[q];dueAgain(q);use(qi,-1);lg('Undid',lbl,{tid:qi});if(ui)hideUndo()}else{var lt=perEnded(perAt(mins(q.split('@')[1])));S.cdone[q]={who:S.who,time:fmt(new Date())};if(lt)S.cdone[q].late=true;use(qi);lg('Completed',lbl+(lt?' · late':''),{tid:qi});popEl('[data-ct="'+q+'"]');if(ui)showUndo('Checked off: '+lbl,function(){togCt(q,false)})}var tq=T(qi),qx=q.split('@')[1];if(ui&&S.cdone[q]&&tq&&tq.cares){if(careDoneAt(qx)){if(S.cxo)delete S.cxo[qx];settleCard(qx,q)}else render()}else if(ui&&S.cdone[q])settle('[data-ct="'+q+'"]');else render()}
 function addC(id){var c=S.cnt[id]||(S.cnt[id]={n:0});c.n++;popEl('[data-c="'+id+'"]');c.last=fmt(new Date());c.who=S.who;use(+id);lg('Logged',tn(id),{tid:id});showUndo('Logged: '+tn(id)+' ('+c.n+')',function(){decC(id)});var ct=T(id);if(ct&&c.n===ct.times)settle('[data-c="'+id+'"]',c.n+'/'+ct.times);else render()}
 function decC(id){var c2=S.cnt[id];if(c2&&c2.n>0){c2.n--;use(+id,-1);lg('Undid',tn(id),{tid:id});if(!c2.n)c2.last=''}render()}
 /* ---- as needed ---- */
@@ -2780,8 +2828,10 @@ function undoPrn(id){var t=T(id);if(!t||!t.hist||!t.hist.length)return;t.hist.po
 /* ---- confirm, backup reminder, keep awake ---- */
 var CF=null,CF2=null;
 /* A pop-up with two answers plus Cancel (1.30): alt is the second answer, shown to the left of the main one. */
-function askChoice(title,msg,ok,fn,alt,altFn){askConfirm(title,msg,ok,fn,true);CF2=altFn;$('cfalt').textContent=alt;$('cfalt').style.display=''}
-function askConfirm(title,msg,ok,fn,safe){CF=fn;CF2=null;$('cfalt').style.display='none';$('cft').textContent=title;$('cfx').textContent='Cancel';$('cfm').textContent=msg;$('cfok').textContent=ok;$('cfok').className='cfok'+(safe?' go':'');$('cf').classList.add('show')}
+/* must = one of the two answers is needed: no Cancel, and a tap outside doesn't close it */
+var CFMUST=false;
+function askChoice(title,msg,ok,fn,alt,altFn,must){askConfirm(title,msg,ok,fn,true);CF2=altFn;CFMUST=!!must;$('cfx').style.display=must?'none':'';$('cfalt').textContent=alt;$('cfalt').style.display=''}
+function askConfirm(title,msg,ok,fn,safe){CF=fn;CF2=null;CFMUST=false;$('cfx').style.display='';$('cfalt').style.display='none';$('cft').textContent=title;$('cfx').textContent='Cancel';$('cfm').textContent=msg;$('cfok').textContent=ok;$('cfok').className='cfok'+(safe?' go':'');$('cf').classList.add('show')}
 function bkBanner(){var now=Date.now(),mo=30*864e5;
   if(!isOwner()||S.bkOff||!S.tasks.length||(S.bkSnooze&&now<S.bkSnooze))return'';
   if(S.lastBackup&&now-S.lastBackup<mo)return'';if(!S.lastBackup&&now-(S.since||now)<7*864e5)return'';
@@ -2867,6 +2917,9 @@ function stateSafe(o){var ok=function(a){return(Array.isArray(a)?a:[]).filter(fu
   (o.guides||[]).concat(o.ideas||[]).forEach(function(x){x.pics=(Array.isArray(x.pics)?x.pics:[]).filter(idOk)});
   if(o.moves)o.moves=(Array.isArray(o.moves)?o.moves:[]).filter(function(m){return m&&idOk(m.tid)&&idOk(m.from)&&idOk(m.to)});
   ['done','cdone','cnt','cmv','cshift','alerted'].forEach(function(k){if(o[k]!=null&&(typeof o[k]!=='object'||Array.isArray(o[k])))o[k]={}});
+  if(o.took!=null){var tk={};if(typeof o.took==='object'&&!Array.isArray(o.took))Object.keys(o.took).forEach(function(k){if(Array.isArray(o.took[k]))tk[k]=o.took[k].map(function(r){var c={};Object.keys(r&&typeof r==='object'?r:{}).forEach(function(q){c[q]=Math.max(0,numOk(r[q],0))});return c})});o.took=tk}
+  Object.keys(o.alerted||{}).forEach(function(k){var a=o.alerted[k];if(!a||typeof a!=='object')return;var x=a.x,y=x&&typeof x==='object'&&typeof x.key==='string'&&typeof x.ref==='string'&&(x.day==null||ymdOk(x.day));o.alerted[k]={n:numOk(a.n,0),t:numOk(a.t,0),x:y?x:undefined}});
+  if(o.duePrev!=null)o.duePrev=(Array.isArray(o.duePrev)?o.duePrev:[]).filter(function(x){return x&&typeof x==='object'&&typeof x.key==='string'&&typeof x.ref==='string'&&ymdOk(x.day)});
   Object.keys(o.cnt||{}).forEach(function(k){var c=o.cnt[k];if(!c||typeof c!=='object')delete o.cnt[k];else c.n=numOk(c.n,0)});
   if(!Array.isArray(o.people))return false;o.people=o.people.filter(function(p){return p&&typeof p.name==='string'&&p.name});if(!o.people.length)return false;
   o.people.forEach(function(p){if(p.tips!=null&&(typeof p.tips!=='object'||Array.isArray(p.tips)))p.tips={}});
