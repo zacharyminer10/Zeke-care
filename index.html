@@ -48,6 +48,27 @@
   --photobg:rgba(0,0,0,.92);
   --photofg:#fff;
   --photobtn:rgba(255,255,255,.15);
+  /* person colors in the Log (name tags only) */
+  --pc0:#8fb4ee;
+  --pc0b:#1c2a40;
+  --pc1:#b8cf6a;
+  --pc1b:#2a3216;
+  --pc2:#e5a3e8;
+  --pc2b:#33203d;
+  --pc3:#6fcde0;
+  --pc3b:#15323a;
+  --pc4:#d9b38f;
+  --pc4b:#3a2b1f;
+  --pc5:#c3a3f0;
+  --pc5b:#2c2240;
+  --pc6:#f2a3b9;
+  --pc6b:#3b1f29;
+  --pc7:#a9adf7;
+  --pc7b:#25264a;
+  --pc8:#b3c0d1;
+  --pc8b:#2a323d;
+  --pc9:#dccf72;
+  --pc9b:#33301a;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
@@ -78,7 +99,27 @@
   --onbad:#fff;
   --sosbg:#fbe3e0;
   --sosln:#e3a39b;
-  --sosfg:#a3261b
+  --sosfg:#a3261b;
+  --pc0:#2350a0;
+  --pc0b:#e1ebfa;
+  --pc1:#556314;
+  --pc1b:#eef2d6;
+  --pc2:#94308f;
+  --pc2b:#f8e4f7;
+  --pc3:#0e6677;
+  --pc3b:#dcf1f5;
+  --pc4:#7a5230;
+  --pc4b:#f3e9de;
+  --pc5:#6a3fb0;
+  --pc5b:#eee6fa;
+  --pc6:#a02a52;
+  --pc6b:#fbe4ec;
+  --pc7:#3f44b0;
+  --pc7b:#e7e8fb;
+  --pc8:#43536a;
+  --pc8b:#e4e9f0;
+  --pc9:#665a00;
+  --pc9b:#f3efd2
 }
 *{box-sizing:border-box}
 html{touch-action:manipulation}
@@ -533,6 +574,7 @@ input[type=date]:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 #st .tchip{min-height:36px;padding:4px 14px}
 #st .tchip:disabled{opacity:.55}
 .tag.bad{background:var(--badbg);color:var(--badfg)}
+.tag.pc0{background:var(--pc0b);color:var(--pc0)}.tag.pc1{background:var(--pc1b);color:var(--pc1)}.tag.pc2{background:var(--pc2b);color:var(--pc2)}.tag.pc3{background:var(--pc3b);color:var(--pc3)}.tag.pc4{background:var(--pc4b);color:var(--pc4)}.tag.pc5{background:var(--pc5b);color:var(--pc5)}.tag.pc6{background:var(--pc6b);color:var(--pc6)}.tag.pc7{background:var(--pc7b);color:var(--pc7)}.tag.pc8{background:var(--pc8b);color:var(--pc8)}.tag.pc9{background:var(--pc9b);color:var(--pc9)}
 .mgwrap{max-width:760px;margin:0 auto}
 .mghead{margin-bottom:4px}
 .mgwho{display:flex;align-items:center;gap:12px;font-size:17px}
@@ -756,6 +798,23 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 .wki small,.wkh small,.wkm{font-size:12px}
 /* Header: date beside the title when there is room */
 @media (min-width:1000px){.ttl{flex-direction:row;align-items:baseline;gap:14px}.ttl .clock{margin:0}}
+/* ---- App guides (⚙ Settings → App guides) ---- */
+.gdc{max-width:600px;min-height:min(640px,calc(100vh - 48px))}
+#gdq{display:block;width:100%;margin:8px 0 0;min-height:44px;font-size:16px}
+.gdrow .mgtx{font-size:16px}
+.gdrow .mgtx small{font-size:14px}
+.gdmg{margin-top:24px}
+.gdback{background:transparent;border:0;color:var(--acc);padding:8px 0;min-height:44px;font-size:16px;font-weight:500}
+.gdh{font-size:22px;font-weight:600;margin:4px 0 8px;line-height:1.25}
+.gdwho{margin:0 0 4px}
+.gdwho .tag{display:inline-block;white-space:normal;font-size:12px;font-weight:600;padding:4px 8px;border-radius:8px}
+.gdst{margin:12px 0 0;padding-left:24px;font-size:16px;line-height:1.5}
+.gdst li{margin:0 0 8px;padding-left:4px}
+.gdn{margin:0;padding:12px 16px 12px 32px;background:var(--panel2);border-radius:12px;font-size:14px;line-height:1.45}
+.gdn li{margin:4px 0}
+.gdgo{display:block;width:100%;margin-top:24px;min-height:48px;font-size:16px}
+.gdask{margin-top:24px}
+.gdnone{margin:16px 4px}
 </style>
 </head>
 <body>
@@ -785,10 +844,12 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 <input type="file" id="rsf" accept=".json,application/json" style="display:none">
 <p class="note" id="stmsg" aria-live="polite"></p>
 <p class="stsec">Help</p><div class="grp">
+ <button id="gdopen" class="gact">App guides: how to use the app</button>
  <button id="tourre" class="gact">Show me around again</button>
  <button id="tipre" class="gact">Show tips again</button>
  <div class="grow"><span id="stver"></span><button id="chkup" class="gsm">Check for updates</button></div>
 </div></div></div>
+<div class="modal" id="gd"><div class="card stc gdc"><div class="sthead"><h2>App guides</h2><button id="gdx" class="tpok">Done</button></div><div id="gdb"></div></div></div>
 <div class="modal" id="wp"><div class="card"><h2>Who’s here?</h2><p class="note">Pick your name, then enter your code.</p><p class="note" id="wpm" style="color:var(--ok)" aria-live="polite"></p><div class="pmb" id="wpl"></div><button id="wpx">Cancel</button></div></div>
 <div class="modal" id="nu"><div class="card"><h2>New user</h2><p class="note">Enter your name. You’ll choose your own 4-digit code next.</p><input type="text" id="nun" placeholder="Your name" maxlength="24" aria-label="Your name" style="width:100%;margin-bottom:8px"><p class="note" id="nue" style="color:var(--bad)" aria-live="polite"></p><div style="display:flex;gap:8px"><button id="nuok">Next</button><button id="nux">Cancel</button></div></div></div>
 <div class="modal" id="pin"><div class="card"><h2 id="pint"></h2><p class="dots" id="pind"></p><p class="note" id="pinm" aria-live="polite"></p><div class="pad" id="pad"></div><button id="pinx">Cancel</button><button id="pinforgot" hidden style="width:100%;margin-top:8px;background:transparent;border-color:transparent;color:var(--acc)">Forgot your code?</button></div></div>
@@ -828,7 +889,7 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 <div class="modal" id="arr"><div class="card" style="max-width:520px"><p class="pmk">Check in a delivery</p><h2 id="arrt" style="margin-top:0"></h2><div id="arrb"></div><p class="note" id="arre" style="color:var(--bad)" aria-live="polite"></p><div class="ordf"><button data-cl="arr">Cancel</button><button id="arrok" class="tpok" style="font-size:17px">Arrived · add to Inventory</button></div></div></div>
 <div class="modal" id="ns"><div class="card" style="max-width:400px"><h2>New supply</h2><p class="note" style="margin-top:0" id="nsfor"></p><input type="text" id="nsn" maxlength="60" placeholder="Supply name" aria-label="Supply name" style="width:100%"><div class="row" style="border:0;padding:10px 0 0"><label class="c">On hand now <input type="number" id="nsq" min="0" inputmode="numeric" placeholder="#" style="width:80px"></label><label class="c">Reorder at <input type="number" id="nsl" min="0" inputmode="numeric" placeholder="#" style="width:70px"></label></div><p class="note" style="margin:6px 0 0">Both are optional. Leave them blank if you haven’t counted yet; you can count it later on the Supplies screen.</p><p class="note" id="nse" style="color:var(--bad)" aria-live="polite"></p><div style="display:flex;gap:8px"><button data-cl="ns">Cancel</button><button id="nsok" class="tpok" style="font-size:17px">Add and link</button></div></div></div>
 <div class="modal" id="ah"><div class="card" style="max-width:420px"><h2 id="ahq">Still here?</h2><p id="ahm" style="margin:0 0 16px;line-height:1.45"></p><div style="display:flex;gap:8px"><button id="ahs">Switch person</button><button id="ahy" class="tpok" style="font-size:17px">Yes, it’s me</button></div></div></div>
-<div class="modal" id="due"><div class="card" style="max-width:520px;border-color:var(--due);box-shadow:0 0 0 2px var(--due)"><p class="note" style="margin:0 0 2px;color:var(--due)">Reminder</p><h2 id="dueh">Due now</h2><div class="elist" id="duel" style="margin:8px 0 14px"></div><button id="dueok" style="width:100%">OK, I’ve seen it</button></div></div>
+<div class="modal" id="due"><div class="card" style="max-width:520px;border-color:var(--due);box-shadow:0 0 0 2px var(--due)"><p class="note" style="margin:0 0 2px;color:var(--due)">Reminder</p><h2 id="dueh">Due now</h2><div class="elist" id="duel" style="margin:8px 0 14px"></div><button id="dueok" style="width:100%">OK, I’ve seen it</button><p class="note" id="duen" style="margin:10px 0 0;text-align:center"></p></div></div>
 <div class="modal" id="sh"><div class="card" style="max-width:460px" id="shb"></div></div>
 <div class="modal" id="tb"><div class="card" style="max-width:460px"><h2 id="tbt">Add to the typical day</h2>
 <label for="tbn" class="note" style="display:block;margin:0 0 4px">What happens</label><input type="text" id="tbn" maxlength="40" placeholder="For example: Nap" style="width:100%">
@@ -859,7 +920,7 @@ var ED={id:'store',store:true,
     {k:'ot',t:'Texture touch',m:5,s:'Gather a few safe fabrics: soft, bumpy, smooth\nLet them feel each one\nSay how each one feels'}]};
 /* ==== END EDITION ==== */
 if(ED.store)storeDom();
-var VER='1.30';
+var VER='1.31';
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var S={
   tab:'today',who:'',people:[],pend:null,pin:{for:'',buf:''},reason:'',
@@ -1019,6 +1080,12 @@ function careApply(times){var old=careList(),nc=careMap(times),mv={};old.forEach
 function careRekey(mv){if(!Object.keys(mv).length)return;['cdone','cmv','cshift'].forEach(function(m){var o=S[m];if(!o)return;var add={};
   Object.keys(o).forEach(function(k){var a=k.split('@'),t=T(+a[0]),to=mv[a[1]];if(!to||!t||!t.cares)return;add[a[0]+'@'+to]=o[k];delete o[k]});
   Object.keys(add).forEach(function(k){if(!o[k])o[k]=add[k]})})}
+/* a set time changed after today's dose was checked off: the check-off moves to the new time, so the board doesn't ask for the
+   same dose twice; then the person is asked, in case the new time really is another dose for today */
+function timeMoved(t,from,to){if(!t||t===DRAFT||from===to)return;var a=t.id+'@'+from,b=t.id+'@'+to;if(!S.cdone[a]||S.cdone[b])return;hideUndo();S.cdone[b]=S.cdone[a];delete S.cdone[a];var d=S.cdone[b];
+  askChoice('Is today’s '+fmtT(to)+' already done?','“'+t.name+'” was checked off today at '+d.time+' by '+d.who+', for '+fmtT(from)+'. If '+fmtT(to)+' is the same one, it stays checked off. If it’s an extra one, the board asks for it today.','Already done',function(){},'Still due today',function(){if(S.cdone[b]!==d)return;S.cdone[a]=d;delete S.cdone[b];lg('Changed',t.name+' at '+fmtT(to)+' is still due today',{tid:t.id});render()},true)}
+/* the time was removed and a new one added instead: same question */
+function timeAdded(t,v){var g=Object.keys(S.cdone).filter(function(k){var a=k.split('@');return +a[0]===t.id&&(t.at||[]).indexOf(a[1])<0})[0];if(g)timeMoved(t,g.split('@')[1],v)}
 function careMap(times){var old=careList(),ts=times.slice().sort(function(a,b){return offMin(mins(a))-offMin(mins(b))});
   var nc=ts.map(function(t){var k=old.filter(function(c){return c.t===t})[0];return{id:k?k.id:null,t:t}}),used=nc.map(function(c){return c.id}),spare=old.filter(function(c){return used.indexOf(c.id)<0}).map(function(c){return c.id});
   nc.forEach(function(c){if(!c.id)c.id=spare.shift()||'c'+(S.nid++)});return nc}
@@ -1242,7 +1309,11 @@ function deferTile(s,p){var m=s.m,t=s.t,k=t.id+'|'+m.from,dn=S.done[k],diff=Math
   return'<div class="trow"><button class="task '+(dn?'done':'')+'" data-k="'+k+'"'+(dn?'':' data-lpd="'+k+'"')+(!dn&&diff>=(t.grace||60)?' data-st8="over"':!dn&&diff>=0?' data-st8="due"':'')+'><span class="box">'+(dn?'✓':'')+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(dn?'':'Moved by '+esc(m.who)+(m.reason?' · '+esc(m.reason.toLowerCase()):''))+'</span></span>'+tg+'</button></div>'}
 function tn(id){var t=T(id);return t?t.name:'a task'}
 function pn(id){if(id==='tomorrow')return 'tomorrow';if(String(id).indexOf('prev:')===0)return pn(id.slice(5))+', carried over';var p=S.periods.filter(function(x){return x.id===id})[0];return p?p.name:id}
-function use(id,d){var t=T(id);if(!t||!t.needs)return;t.needs.forEach(function(n){if(!n.use)return;S.stock.forEach(function(i){if(i.id===n.sid)i.qty=Math.max(0,i.qty-n.use*(d||1))})})}
+/* S.took[task id] = what each recent check-off really took (a count stops at 0), so an undo puts back exactly that */
+function use(id,d){var t=T(id);if(!t||!t.needs)return;S.took=S.took||{};var st=S.took[t.id]||(S.took[t.id]=[]),back=(d||1)<0?st.pop():null,rec={};
+  if(back){S.stock.forEach(function(i){if(back[i.id])i.qty+=back[i.id]});return}
+  t.needs.forEach(function(n){if(!n.use)return;S.stock.forEach(function(i){if(i.id!==n.sid)return;var q=i.qty;i.qty=Math.max(0,q-n.use*(d||1));if(q>i.qty)rec[i.id]=(rec[i.id]||0)+q-i.qty})});
+  if((d||1)>0){st.push(rec);if(st.length>30)st.shift()}}
 function ivDue(t){var td=bizDay();return t.done?(t.due||addDays(td,t.every)):addDays(td,t.every-t.last)}
 function dayDiff(a,b){return Math.round((Date.parse(b)-Date.parse(a))/864e5)}
 function setDue(t,k){if(t.done){var tm=addDays(bizDay(),1);if(k<tm)k=tm;if(!monthDue(t)&&k===addDays(bizDay(),t.every))delete t.due;else t.due=k;lgc(t.name+': next due '+dlabel(k),t.id);return}var d=Math.max(0,dayDiff(bizDay(),k));t.last=t.every-d;lgc(t.name+': next due '+dlabel(addDays(bizDay(),d)),t.id)}
@@ -1370,7 +1441,7 @@ function saveNT(){var t=DRAFT;if(!t)return;var ni=document.querySelector('#te [d
   if(el){el.classList.add('flashtile');try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}}
   if(ctx==='first')showHint('That’s your task. Tap it when it’s done; hold it for more options.');
   else if(!el)showHint('“'+t.name+'” added. '+(f==='once'&&t.date!==bizDay()?'It shows up on '+dlabel(t.date)+'.':'It isn’t on today’s board. Find it in Manage → All tasks.'))}
-function teSetF(fid,fv){if(fv==='clock'){var ft=T(fid);openTP({title:'First time for this task',sub:ft.name||'New task',ok:function(v){setFreq(fid,'clock');ft.at=[v];lgc(ft.name+': now at set times ('+fmtT(v)+')',fid);flashAt(fid,v)},cancel:render});return}
+function teSetF(fid,fv){if(fv==='clock'){var ft=T(fid);openTP({title:'First time for this task',sub:ft.name||'New task',ok:function(v){setFreq(fid,'clock');ft.at=[v];lgc(ft.name+': now at set times ('+fmtT(v)+')',fid);flashAt(fid,v);timeAdded(ft,v)},cancel:render});return}
   setFreq(fid,fv);lgc(T(fid).name+': now '+(FQ.filter(function(o){return o[0]===fq(T(fid))})[0]||['',''])[1].toLowerCase(),fid);render()}
 function stock(){var ad=can('stock'),srt=S.ssort==='qty'?'qty':'az',items=S.stock.slice().sort(function(a,b){var la=isLow(a),lb=isLow(b);if(la!==lb)return la?-1:1;if(srt==='qty'&&!!a.nc!==!!b.nc)return a.nc?1:-1;if(srt==='qty'&&a.qty!==b.qty)return a.qty-b.qty;return a.name.localeCompare(b.name)});
   var nlow=S.stock.filter(function(i){return isLow(i)}).length;
@@ -1420,6 +1491,7 @@ function menu(){var p=me(),items=[];
   G.forEach(function(g){var its=items.filter(function(i){return g[1].indexOf(i[0])>-1});if(!its.length)return;
     h+='<p class="stsec">'+g[0]+'</p><div class="grp">'+its.map(function(i){return'<button class="mgrow" '+(i[0]==='emedit'?'id="emedit"':i[0]==='ical'?'id="icalset"':'data-t="'+i[0]+'"')+'><span class="mgic'+(i[0]==='emedit'?' mgem':'')+'">'+(MICO[i[0]]||ICO.week)+'</span><span class="mgtx">'+i[1]+'<small>'+i[2]+'</small></span><span class="chev" aria-hidden="true">›</span></button>'}).join('')+'</div>'});
   if(sg)h+='<p class="stfoot" style="margin-top:14px">'+(can('stock')&&can('guides')?'Supplies and how-to guides are':can('stock')?'Supplies are':'How-to guides are')+' added and changed right on '+(can('stock')&&can('guides')?'their tabs':'the '+(can('stock')?'Supplies':'How-to')+' tab')+' while Manage is unlocked.</p>';
+  h+='<div class="grp gdmg"><button class="gact" data-gdopen="1">App guides: how each part of Manage works</button></div>';
   return h+'</div>';
 }
 /* ---- 1.14: days of the week + one plan for the board and This week ---- */
@@ -1516,7 +1588,7 @@ function maybeReset(d){var k=bizDay(d);if(!S.dayKey){S.dayKey=k;return false}
   /* saved as a later day than the clock says (the date was set wrong once): otherwise the board would wait, unchanged, until that date came round */
   var behind=k<S.dayKey&&Date.parse(S.dayKey)-Date.parse(k)>=2*864e5;if(!behind)delete CLK.behind;
   if(behind&&(S.since&&k<bizDay(new Date(S.since))||!clockSure('behind')))return false;
-  if(behind){rsNote('The board was on '+dlabel(S.dayKey)+', later than this device’s date ('+dlabel(k)+'). It now starts today afresh.');S.dayKey=k;S.prevDay=null;S.done={};S.cdone={};S.cnt={};S.cxo={};S.cmv={};S.cshift={};S.moves=[];S.alerted={};return true}
+  if(behind){rsNote('The board was on '+dlabel(S.dayKey)+', later than this device’s date ('+dlabel(k)+'). It now starts today afresh.');S.dayKey=k;S.prevDay=null;S.duePrev=[];S.done={};S.cdone={};S.cnt={};S.cxo={};S.cmv={};S.cshift={};S.moves=[];S.alerted={};return true}
   if(k<=S.dayKey)return false;
   var n=Math.max(1,Math.round((Date.parse(k)-Date.parse(S.dayKey))/864e5)),cm={moves:[],skip:{}},miss=[],lbl=dlabel(S.dayKey);
   if(n>400&&!clockSure('jump'))return false;delete CLK.jump;
@@ -1526,12 +1598,12 @@ function maybeReset(d){var k=bizDay(d);if(!S.dayKey){S.dayKey=k;return false}
   /* closed for whole days: say so, so the Log doesn't read as if nothing was due on them */
   if(n>1)S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:'EZAide wasn’t opened on '+dlabel(addDays(S.prevKey,1))+(n>2?' to '+dlabel(addDays(k,-1)):'')+', so tasks on '+(n>2?'those days':'that day')+' weren’t tracked'});
   miss.reverse().forEach(function(d){S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:d+' · '+lbl})});
-  S.done={};S.cdone={};S.cnt={};S.cxo={};S.cmv={};S.cshift={};S.moves=cm.moves;S.alerted={};if(cm.moves.length)S.log.unshift({ts:new Date(),who:'System',a:'Changed',d:cm.moves.length+' pushed task'+(cm.moves.length>1?'s':'')+' carried over to the new day: '+cm.moves.map(function(m){return tn(m.tid)+' at '+fmt(new Date(m.ts))}).join(', ')});S.tasks=S.tasks.filter(function(t){return t&&!(t.once&&t.done)&&!(t.appt&&t.date<k)});
+  S.done={};S.cdone={};S.cnt={};S.cxo={};S.cmv={};S.cshift={};S.moves=cm.moves;dueCarry(k,n);if(cm.moves.length)S.log.unshift({ts:new Date(),who:'System',a:'Changed',d:cm.moves.length+' pushed task'+(cm.moves.length>1?'s':'')+' carried over to the new day: '+cm.moves.map(function(m){return tn(m.tid)+' at '+fmt(new Date(m.ts))}).join(', ')});S.tasks=S.tasks.filter(function(t){return t&&!(t.once&&t.done)&&!(t.appt&&t.date<k)});
   S.tasks.forEach(function(t){try{if(t.every>0){var lf=t.every-t.last,dk=addDays(S.prevKey,lf);if(!t.done&&lf<=0&&t.missedFor!==dk){S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:t.name+(dk===S.prevKey?'':' (due '+dlabel(dk)+')')+' · '+lbl,tid:t.id});t.missedFor=dk}t.last=t.done?(t.due?t.every-dayDiff(k,t.due):n):t.last+n;t.done=null;delete t.due;delete t.dueWas}}catch(e){rsErr(t.name+' (every few days)',e)}});
   return true}
 function setResetAt(v){if(v===S.resetAt)return;var was=S.resetAt;S.resetAt=v;if(bizDay()>S.dayKey)maybeReset();lgc('New day now starts at '+fmtT(v)+' (was '+fmtT(was)+')')}
 function signOut(){NCB=null;DRAFT=null;NTX=null;S.viewP=null;S.who='';S.adminOk=false;S.pend=null;S.pin={for:'',buf:''};hideUndo();['pin','pm','nu','st','wp','tp','emed','cf','ti','nt','ge','ts','il','te','qc','ns','op','ah','due','ord','arr'].forEach(function(id){$(id).classList.remove('show')});if(['edit','periods','cares','people','admin','typ','data','show','menu'].indexOf(S.tab)>-1)S.tab='today';render()}
-function idleCheck(){if(S.who&&S.idle>0&&Date.now()-S.last>S.idle*60000&&!$('ah').classList.contains('show'))askHere()}
+function idleCheck(){if(S.who&&S.idle>0&&Date.now()-S.last>S.idle*60000&&!$('ah').classList.contains('show')&&!$('due').classList.contains('show'))askHere()}
 function needWho(){if(S.who)return false;if(!S.people.length){openFR();return true}openWho();return true}
 function openNew(){$('nun').value='';$('nue').textContent='';$('nu').classList.add('show');setTimeout(function(){try{$('nun').focus()}catch(x){}},50)}
 function drawPin(msg){var d='';for(var i=0;i<4;i++)d+=i<S.pin.buf.length?'●':'○';$('pind').textContent=d;$('pinm').textContent=msg||''}
@@ -1649,8 +1721,8 @@ document.addEventListener('click',function(e){
   if(b.dataset.ate){var ze=b.dataset.ate.split('|'),te=T(ze[0]),xs=te&&te.at[+ze[1]];if(!xs)return;openTP({title:'Window ends',sub:te.name+' · from '+fmtT(xs),val:winEnd(te,xs)||hmAdd(xs,180),check:function(v){return v===xs?'Pick a time after '+fmtT(xs)+'.':''},ok:function(v){te.win=te.win||{};var ov=te.win[xs];te.win[xs]=v;if(ov!==v)lgc(te.name+': window from '+fmtT(xs)+' now ends at '+fmtT(v),te.id);render()}});return}
   if(b.dataset.pre){var zp=b.dataset.pre.split('|'),tp=T(zp[0]),pv=+zp[1];if(!tp||preOf(tp)===pv)return;tp.pre=pv;lgc(tp.name+': heads-up '+(pv?preLbl(pv)+' early':'off'),tp.id);render();return}
   if(b.dataset.cwin){S.cwin=b.dataset.cwin==='1';lg('Changed','Cares turn overdue '+(S.cwin?'at the next cares':'1 hour after'));render();return}
-  if(b.dataset.ata){var tk=T(b.dataset.ata);openTP({title:tk.wm?'Window starts':'Add a time',sub:tk.name,taken:tk.at.slice(),ok:function(v){tk.at.push(v);tk.at.sort();if(tk.wm){tk.win=tk.win||{};if(!hmOk(tk.win[v]))tk.win[v]=hmAdd(v,180)}lgc(tk.name+': added '+fmtT(v),tk.id);flashAt(tk.id,v)}});return}
-  if(b.dataset.atp){var z2=b.dataset.atp.split('|'),tq=T(z2[0]),ix=+z2[1];openTP({title:'Change time',sub:tq.name,val:tq.at[ix],taken:tq.at.filter(function(_,j){return j!==ix}),ok:function(v){var ov=tq.at[ix];tq.at[ix]=v;tq.at.sort();if(tq.win&&ov!==v&&tq.win[ov]){tq.win[v]=tq.win[ov];delete tq.win[ov]}if(ov!==v)lgc(tq.name+': '+fmtT(ov)+' changed to '+fmtT(v),tq.id);flashAt(tq.id,v)}});return}
+  if(b.dataset.ata){var tk=T(b.dataset.ata);openTP({title:tk.wm?'Window starts':'Add a time',sub:tk.name,taken:tk.at.slice(),ok:function(v){tk.at.push(v);tk.at.sort();if(tk.wm){tk.win=tk.win||{};if(!hmOk(tk.win[v]))tk.win[v]=hmAdd(v,180)}lgc(tk.name+': added '+fmtT(v),tk.id);flashAt(tk.id,v);timeAdded(tk,v)}});return}
+  if(b.dataset.atp){var z2=b.dataset.atp.split('|'),tq=T(z2[0]),ix=+z2[1];openTP({title:'Change time',sub:tq.name,val:tq.at[ix],taken:tq.at.filter(function(_,j){return j!==ix}),ok:function(v){var ov=tq.at[ix];tq.at[ix]=v;tq.at.sort();if(tq.win&&ov!==v&&tq.win[ov]){tq.win[v]=tq.win[ov];delete tq.win[ov]}if(ov!==v)lgc(tq.name+': '+fmtT(ov)+' changed to '+fmtT(v),tq.id);flashAt(tq.id,v);timeMoved(tq,ov,v)}});return}
   if(b.id==='apmore'){apptList();return}
   if(b.dataset.appt){var at0=T(b.dataset.appt);if(!at0)return;apptSheet(at0);return}
   if(b.dataset.apedit){var ae=T(b.dataset.apedit);$('ti').classList.remove('show');if(ae&&canEditT())openTE(ae.id);return}
@@ -1692,6 +1764,10 @@ document.addEventListener('click',function(e){
   if(b.id==='tournext'){tourStep(1);return}
   if(b.id==='tourback'){tourStep(-1);return}
   if(b.id==='tourskip'){endTour();return}
+  if(b.id==='gdopen'||b.dataset.gdopen){$('st').classList.remove('show');openGD();return}
+  if(b.id==='gdx'){$('gd').classList.remove('show');return}
+  if(b.dataset.gdi!==undefined){GDI=b.dataset.gdi||null;gdDraw();return}
+  if(b.dataset.gdgo){gdGo(b.dataset.gdgo);return}
   if(b.id==='tourre'){$('st').classList.remove('show');openTour();return}
   if(b.id==='tipok'){tipHide();return}
   if(b.id==='tipre'){var tp=me();if(!tp){showHint('Sign in first, then tips will show for you.');return}tp.tips={};save();$('st').classList.remove('show');showHint('Tips will show again the first time you open each tab.');return}
@@ -1758,7 +1834,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.ccw){var ccx=b.dataset.ccw.split('|'),tc=T(ccx[0]);if(!tc||!can('sched'))return;var cids=careList().map(function(c){return c.id}),ccur=tc.cw&&tc.cw.length?tc.cw.slice():cids.slice();
     if(ccx[1]==='all')ccur=cids.slice();else{var cix=ccur.indexOf(ccx[1]);if(cix>-1){if(ccur.length===1){showHint('Pick at least one cares.');return}ccur.splice(cix,1)}else ccur.push(ccx[1])}
     tc.cw=ccur.length>=cids.length?[]:ccur;tc.at=careTimesOf(tc);if(tc!==DRAFT)lgc(tc.name+': '+sumT0(tc).toLowerCase(),tc.id);render();return}
-  if(b.dataset.ducc){var dcc=b.dataset.ducc.split('|');S.alerted[dcc[1]]=1;S.cxo=S.cxo||{};S.cxo[dcc[0]]=true;drawDue();S.tab='today';S.viewP=null;S.viewPrev=false;render();var dce=document.querySelector('main [data-cc="'+dcc[0]+'"]');if(dce)try{dce.scrollIntoView({block:'center'})}catch(x){}return}
+  if(b.dataset.ducc){var dcc=b.dataset.ducc.split('|');var dci=DUE.shown.filter(function(x){return x.key===dcc[1]})[0];if(dci)alSeen(dci);else S.alerted[dcc[1]]=1;if(dcc[2]){PVO[dcc[0]]=true;drawDue();S.tab='today';S.viewP=null;S.viewPrev=true;S.viewFrom=nowP().id;render();return}S.cxo=S.cxo||{};S.cxo[dcc[0]]=true;drawDue();S.tab='today';S.viewP=null;S.viewPrev=false;render();var dce=document.querySelector('main [data-cc="'+dcc[0]+'"]');if(dce)try{dce.scrollIntoView({block:'center'})}catch(x){}return}
   if(b.dataset.shn!==undefined){SH.n=+b.dataset.shn;if(SH.n===1&&SH.b==='21:00')SH.b='21:00';drawShifts();return}
   if(b.dataset.shp){var k=b.dataset.shp;openTP({title:k==='a'?'Day starts at':SH.n===2?'Night starts at':'Day ends at',val:SH[k],ok:function(v){SH[k]=v;drawShifts()}});return}
   if(b.id==='shok'){saveShifts();return}
@@ -1965,6 +2041,8 @@ function nfPlan(now){now=now||Date.now();var end=now+NFDAYS*864e5,out=[],k0=S.da
       if(cpr[x])add('pc:'+x+':'+key,at(key,ex)-cpr[x]*60000,nm?fmtT(x)+' cares coming up':'EZAide',nm?'In '+preLbl(cpr[x])+': '+cd[x].join(', '):'Cares coming up at '+fmtT(x))})});
   S.tasks.forEach(function(t){if(t.once&&!t.done&&t.time&&t.date)add('o:'+t.id+':'+t.date,onceTs(t),nm?t.name:'EZAide',(nm?'Due at ':'Task due at ')+fmtT(t.time))});
   (S.moves||[]).forEach(function(m){if(m.to!=='at'||S.done[m.tid+'|'+m.from]||!T(m.tid))return;add('m:'+m.tid+'|'+m.from+':'+m.ts,m.ts,nm?tn(m.tid):'EZAide',(nm?'Due at ':'Task due at ')+fmt(new Date(m.ts)))});
+  /* seen but not done: the repeat comes from iOS if the app is closed by then */
+  dueItems().forEach(function(x){var a=alOf(x.key);if(a&&a.t&&x.kind!=='pre')add('r:'+x.key+':'+a.t,a.t,nm?x.name:'EZAide',nm?'Not checked off yet · due at '+x.when:'Task not checked off yet')});
   out.sort(function(a,b){return a.ts-b.ts});out=out.slice(0,NFMAX);
   if(out.length)out.push({key:'w:last',ts:out[out.length-1].ts+60000,title:'Open EZAide to keep reminders coming',body:'This was the last reminder lined up. Open EZAide once a day and it sets up the next ones.'});
   return out}
@@ -2035,7 +2113,7 @@ function storeDom(){var q=function(id){return document.getElementById(id)};docum
   q('clock').insertAdjacentHTML('afterend','<span class="trl" id="trl" hidden></span>');
   q('tipre').insertAdjacentHTML('afterend','<button id="abt" class="gact">About &amp; disclaimer</button>');
   q('frp').insertAdjacentHTML('afterend','<p class="note" style="margin-top:6px">You’ll use this to sign in each time. Everyone who uses the board gets their own.</p>');q('frh').setAttribute('aria-label','Your code hint');
-  q('rc').insertAdjacentHTML('afterend','<div class="modal" id="na"><div class="card" style="max-width:440px"><h2>Want an alert when it’s due?</h2><p style="line-height:1.45;margin:0 0 14px">EZAide can send a notification at the set time, even if the app is closed. You can change which alerts you get any time in Admin settings.</p><div style="display:flex;gap:8px;align-items:center"><button id="nano" style="background:transparent;border-color:transparent;color:var(--mut)">Not now</button><span style="flex:1"></span><button id="nayes" class="tpok" style="flex:none;font-size:16px;padding:8px 20px">Turn on alerts</button></div></div></div>'+
+  q('rc').insertAdjacentHTML('afterend','<div class="modal" id="na"><div class="card" style="max-width:440px"><h2>Want an alert when it’s due?</h2><p style="line-height:1.45;margin:0 0 14px">EZAide can send a notification at the set time, even if the app is closed. You can change which alerts you get any time in ⚙ Settings.</p><div style="display:flex;gap:8px;align-items:center"><button id="nano" style="background:transparent;border-color:transparent;color:var(--mut)">Not now</button><span style="flex:1"></span><button id="nayes" class="tpok" style="flex:none;font-size:16px;padding:8px 20px">Turn on alerts</button></div></div></div>'+
     '<div class="modal" id="dc"><div class="card" style="max-width:520px"><h2>Before you start</h2><p style="line-height:1.45;margin:0 0 10px">EZAide is a checklist and tracking aid for caregivers. It is not a medical device and does not give medical advice, diagnose, or treat any condition.</p><ul style="margin:0 0 12px;padding-left:20px;line-height:1.45"><li>Always follow the instructions from your care team and the labels on prescriptions and supplies. If EZAide ever differs from them, they are right.</li><li>Reminders can be missed if the device is off, muted, out of battery, or notifications are turned off. Don’t rely on the app as your only reminder for medications or feeds.</li><li>Your information is stored only on this device. Back it up regularly from Manage → Backups and data.</li><li><b>In an emergency, call 911.</b></li></ul><label style="display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;cursor:pointer;line-height:1.4"><input type="checkbox" id="dcck" style="width:22px;height:22px;flex:none;margin-top:1px"><span>I understand EZAide is a tracking aid, not a substitute for medical care or professional judgment.</span></label><button id="dcok" class="tpok" style="width:100%;font-size:17px" disabled>Continue</button></div></div>')}
 /* ---- 1.13: opened in Safari instead of the Home Screen app ---- */
 function inSafariTab(){try{var ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -2142,37 +2220,73 @@ document.addEventListener('pointerdown',function(){try{if(!AC){var C=window.Audi
 /* due chime (Zach picked "C", 2026-12-16): high-low-high, played twice (about 2.5 s); each note has a quiet octave on top so it carries */
 function chime(){if(!AC||S.dueMode!=='sound')return;try{var t0=AC.currentTime,tone=function(f,s,len,vol){var o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t0+s);g.gain.exponentialRampToValueAtTime(vol,t0+s+0.03);g.gain.exponentialRampToValueAtTime(0.0001,t0+s+len);o.connect(g);g.connect(AC.destination);o.start(t0+s);o.stop(t0+s+len+0.02)};
   [0,1.3].forEach(function(r){[[880,0],[660,0.36],[880,0.72]].forEach(function(n){tone(n[0],r+n[1],0.42,0.55);tone(n[0]*2,r+n[1],0.3,0.12)})})}catch(e){}}
-function dueItems(){var now=Date.now(),nm=new Date().getHours()*60+new Date().getMinutes(),out=[],win=60;
+/* S.alerted[key] = 1: finished with (done, or repeated enough). {n,t,x}: shown and not answered (t 0), or "OK, I've seen it"
+   was tapped and it comes back at t; n = repeats so far, x = the item itself (needed after the new day starts). */
+var REMMIN=15,REMMAX=4;
+function alOf(k){var a=(S.alerted||{})[k];return a&&typeof a==='object'?a:null}
+function hushed(k){var a=(S.alerted||{})[k];return !!a&&(typeof a!=='object'||a.t>Date.now())}
+/* seen but not done: again in 15 minutes (for a window, when it closes), at most 4 times; a heads-up doesn't repeat */
+function alSeen(x){var a=alOf(x.key)||{n:0};S.alerted[x.key]=x.kind==='pre'||a.n>=REMMAX?1:{n:a.n+1,t:Date.now()+Math.max(REMMIN,x.left||0)*60000,x:x}}
+/* a check-off was undone: it isn't done after all, so its reminder comes back too */
+function dueAgain(q){var k='c:'+q+':'+S.dayKey,a=q.split('@');if((S.alerted||{})[k])S.alerted[k]={n:0,t:Date.now()+REMMIN*60000,x:{key:k,name:tn(+a[0]),when:fmtT(a[1]),ord:ordTxt(T(+a[0])),kind:'ct',ref:q}}}
+/* at the daily reset, after S.prevDay is set: reminders not dealt with stay up, tied to the day they belong to (Mark done then
+   checks off that day, never the new one). Heads-ups already shown for the new day aren't shown twice. */
+function dueCarry(k,n){var al=S.alerted||{},keep={},old=[];Object.keys(al).forEach(function(q){var a=al[q];if(q.slice(-k.length-1)===':'+k){keep[q]=a;return}
+    if(n===1&&S.prevDay&&a&&typeof a==='object'&&a.x&&a.x.kind!=='pre'&&!a.x.day){var x={};Object.keys(a.x).forEach(function(f){x[f]=a.x[f]});x.day=S.prevDay.key;x.until='';x.left=0;old.push(x);keep[q]={n:a.n,t:a.t,x:x}}});
+  S.duePrev=old;S.alerted=keep}
+function duePrevItems(){if(!(S.duePrev||[]).length||!prevOK())return[];var P=S.prevDay,pc=null;return S.duePrev.filter(function(x){var t;if(x.day!==P.key)return false;
+  if(x.kind==='cc'){pc=pc||prevModel().missed;var l=pc.filter(function(m){return m.kind==='c'&&m.t.cares&&m.key.split('@')[1]===x.ref});x.ord=l.map(function(m){return m.t.name}).join(', ');return l.length>0}
+  t=T(x.kind==='o'?x.ref:+x.ref.split(/[@|]/)[0]);return !!t&&!(x.kind==='o'?t.done:x.kind==='ct'?(P.cdone||{})[x.ref]:(P.done||{})[x.ref])})}
+function dueItems(){var now=Date.now(),nm=new Date().getHours()*60+new Date().getMinutes(),out=[],win=60,nk=addDays(S.dayKey,1);
+  /* minutes until x when it falls just after the new day starts (else 0): its heads-up is due before the reset */
+  var toNext=function(t,x){var pr=preOf(t),dn=(mins(x)-nm+1440)%1440;return pr&&dn>0&&dn<=pr&&offMin(nm)+dn>=1440&&slotOn(t,x,nk)?dn:0},cn={};
+  S.tasks.forEach(function(t){(t.at||[]).forEach(function(x){var dn=toNext(t,x);if(!dn)return;if(t.cares){(cn[x]||(cn[x]={d:dn,n:[],r:[]})).n.push(t.name);var rt=readyTxt(t);if(rt)cn[x].r.push(rt)}
+    else out.push({key:'p:'+t.id+'@'+x+':'+nk,name:t.name,when:fmtT(x),soon:dn,ord:ordTxt(t),ready:readyTxt(t),kind:'pre',ref:t.id+'@'+x})})});
+  Object.keys(cn).forEach(function(x){out.push({key:'pc:'+x+':'+x+':'+nk,name:fmtT(x)+' cares',when:fmtT(x),soon:cn[x].d,ord:cn[x].n.join(', '),ready:cn[x].r.join(', '),kind:'pre',ref:x})});
   S.tasks.forEach(function(t){
     (t.at||[]).forEach(function(x){var q=t.id+'@'+x;if(t.cares||S.cdone[q]||!slotOn(t,x))return;var d=slotDiff(x,nm);
       var we=winEnd(t,x),pr=preOf(t);
-      if(d>=0&&d<Math.max(win,slotGrace(t,x)))out.push({key:'c:'+q+':'+S.dayKey,name:t.name,when:fmtT(x),until:we?fmtT(we):'',ord:ordTxt(t),kind:'ct',ref:q});
+      if(d>=0&&(d<Math.max(win,slotGrace(t,x))||alOf('c:'+q+':'+S.dayKey)))out.push({key:'c:'+q+':'+S.dayKey,name:t.name,when:fmtT(x),until:we?fmtT(we):'',left:we?slotGrace(t,x)-d:0,ord:ordTxt(t),kind:'ct',ref:q});
       else if(pr&&d<0&&-d<=pr)out.push({key:'p:'+q+':'+S.dayKey,name:t.name,when:fmtT(x),soon:-d,ord:ordTxt(t),ready:readyTxt(t),kind:'pre',ref:q})});
-    if(t.once&&!t.done&&t.time&&t.date===bizDay()){var ts=onceTs(t),d2=(now-ts)/60000;if(d2>=0&&d2<win)out.push({key:'o:'+t.id+':'+t.date,name:t.name,when:fmtT(t.time),kind:'o',ref:String(t.id)})}});
-  var cd={},co=[],cp={},cpo=[],cmv=S.cmv||{},cpush=function(x,t){var ex=(S.cshift||{})[x]?S.cshift[x].to:x,d=slotDiff(ex,nm),pr=preOf(t);if(d>=0&&d<Math.max(win,slotGrace(t,x))){if(!cd[x]){cd[x]=[];co.push(x)}cd[x].push(t.name)}
+    if(t.once&&!t.done&&t.time&&t.date===bizDay()){var ts=onceTs(t),d2=(now-ts)/60000;if(d2>=0&&(d2<win||alOf('o:'+t.id+':'+t.date)))out.push({key:'o:'+t.id+':'+t.date,name:t.name,when:fmtT(t.time),kind:'o',ref:String(t.id)})}});
+  var cd={},co=[],cp={},cpo=[],cmv=S.cmv||{},cpush=function(x,t){var ex=(S.cshift||{})[x]?S.cshift[x].to:x,d=slotDiff(ex,nm),pr=preOf(t);if(d>=0&&(d<Math.max(win,slotGrace(t,x))||alOf('cc:'+x+':'+ex+':'+S.dayKey))){if(!cd[x]){cd[x]=[];co.push(x)}cd[x].push(t.name)}
     else if(pr&&d<0&&-d<=pr){if(!cp[x]){cp[x]={n:[],r:[],d:-d,ex:ex};cpo.push(x)}cp[x].n.push(t.name);var rt=readyTxt(t);if(rt)cp[x].r.push(rt)}};
   S.tasks.forEach(function(t){if(!t.cares)return;(t.at||[]).forEach(function(x){var k=t.id+'@'+x;if(S.cdone[k]||cmv[k]||!slotOn(t,x))return;cpush(x,t)})});
   Object.keys(cmv).forEach(function(k){var t=T(+k.split('@')[0]),y=cmv[k].to;if(!t||!t.cares||S.cdone[t.id+'@'+y]||cmv[t.id+'@'+y]||(t.at||[]).indexOf(y)>-1)return;cpush(y,t)});
-  co.forEach(function(x){var ex=(S.cshift||{})[x]?S.cshift[x].to:x,ct=T(+((S.tasks.filter(function(t){return t.cares&&(t.at||[]).indexOf(x)>-1})[0]||{}).id)),we=ct?winEnd(ct,x):null;out.push({key:'cc:'+x+':'+ex+':'+S.dayKey,name:fmtT(x)+' cares',when:fmtT(ex),until:we?fmtT(we):'',ord:cd[x].join(', '),kind:'cc',ref:x})});
+  co.forEach(function(x){var ex=(S.cshift||{})[x]?S.cshift[x].to:x,ct=T(+((S.tasks.filter(function(t){return t.cares&&(t.at||[]).indexOf(x)>-1})[0]||{}).id)),we=ct?winEnd(ct,x):null;out.push({key:'cc:'+x+':'+ex+':'+S.dayKey,name:fmtT(x)+' cares',when:fmtT(ex),until:we?fmtT(we):'',left:we?slotGrace(ct,x)-slotDiff(ex,nm):0,ord:cd[x].join(', '),kind:'cc',ref:x})});
   cpo.forEach(function(x){var c=cp[x];out.push({key:'pc:'+x+':'+c.ex+':'+S.dayKey,name:fmtT(x)+' cares',when:fmtT(c.ex),soon:c.d,ord:c.n.join(', '),ready:c.r.join(', '),kind:'pre',ref:x})});
-  S.moves.forEach(function(m){if(m.to!=='at')return;var k=m.tid+'|'+m.from,d3=(now-m.ts)/60000;if(S.done[k]||!T(m.tid))return;if(d3>=0&&d3<win)out.push({key:'m:'+k+':'+m.ts,name:tn(m.tid),when:fmt(new Date(m.ts)),kind:'k',ref:k})});
-  return out}
-function otherModal(){return [].some.call(document.querySelectorAll('.modal.show'),function(m){return m.id!=='due'})}
-function checkDue(){if(!S.people.length||S.dueMode==='off')return;S.alerted=S.alerted||{};
-  var open=$('due').classList.contains('show'),items=dueItems().filter(function(x){return !S.alerted[x.key]});
-  if(open){DUE.shown=items.length?items:DUE.shown.filter(function(x){return !S.alerted[x.key]});drawDue();return}
-  if(!items.length||otherModal())return;DUE.shown=items;DUE.rings=0;drawDue();$('due').classList.add('show');ring()}
-function ring(){clearTimeout(DUE.rt);if(!$('due').classList.contains('show'))return;chime();DUE.rings++;if(DUE.rings<5)DUE.rt=setTimeout(ring,120000)}
-function drawDue(){var it=DUE.shown.filter(function(x){return !S.alerted[x.key]});if(!it.length){ackDue();return}
+  S.moves.forEach(function(m){if(m.to!=='at')return;var k=m.tid+'|'+m.from,d3=(now-m.ts)/60000;if(S.done[k]||!T(m.tid))return;if(d3>=0&&(d3<win||alOf('m:'+k+':'+m.ts)))out.push({key:'m:'+k+':'+m.ts,name:tn(m.tid),when:fmt(new Date(m.ts)),kind:'k',ref:k})});
+  return out.concat(duePrevItems())}
+/* A reminder opens on top of whatever is on the screen: "Still here?" or a pop-up someone left open must never keep it back.
+   It only waits a moment while someone is tapping, so it can't land under their finger (10 s without a tap; 5 min for the
+   Emergency page, a tour, or a form with something typed in it). */
+function otherModal(){return [].filter.call(document.querySelectorAll('.modal.show'),function(m){return m.id!=='due'&&m.id!=='ah'})}
+function dueWait(){var ms=otherModal();if(!ms.length)return false;
+  return Date.now()-S.last<(ms.some(function(m){return m.id==='modal'||m.id==='tour'||m.id!=='gd'&&mDirty(m)})||TOUR?300000:10000)}
+function checkDue(){if(PRAC&&Date.now()-S.last>300000)endTour();if(!S.people.length||S.dueMode==='off')return;S.alerted=S.alerted||{};
+  var open=$('due').classList.contains('show'),had=DUE.shown.map(function(x){return x.key}),items=dueItems().filter(function(x){return !hushed(x.key)});
+  if(!items.length){if(open)closeDue();return}
+  var fresh=items.some(function(x){return had.indexOf(x.key)<0}),wait=dueWait();if(!open&&wait)return;
+  /* what's already on the pop-up keeps its place; new ones go below it */
+  var at=function(x){var i=had.indexOf(x.key);return i<0?999:i};items=items.map(function(x,i){return{x:x,i:i}}).sort(function(a,b){return at(a.x)-at(b.x)||a.i-b.i}).map(function(o){return o.x});
+  items.forEach(function(x){var a=alOf(x.key);S.alerted[x.key]={n:a?a.n:0,t:0,x:x}});DUE.shown=items;drawDue();
+  if(open&&!fresh)return;$('due').classList.add('show');if(open&&!wait)$('due').style.zIndex=++MZ;DUE.rings=0;save();ring()}
+/* unanswered: every 2 minutes at first, then every 15 */
+function ring(){clearTimeout(DUE.rt);if(!$('due').classList.contains('show'))return;chime();DUE.rings++;if(DUE.rings<5+REMMAX)DUE.rt=setTimeout(ring,DUE.rings<5?120000:REMMIN*60000)}
+function drawDue(){var it=DUE.shown.filter(function(x){return !hushed(x.key)});DUE.shown=it;if(!it.length){closeDue();return}
   var allPre=it.every(function(x){return x.kind==='pre'});
+  var nw=it.filter(function(x){return x.kind!=='pre'}),lst=nw.every(function(x){return(alOf(x.key)||{n:0}).n>=REMMAX});$('duen').textContent=!nw.length?'':lst?'This is the last reminder. '+(nw.length>1?'They stay':'It stays')+' on the board until checked off.':nw.some(function(x){return x.left>REMMIN})?'If it’s not checked off, you’ll be reminded again.':'If it’s not checked off, this comes back in '+REMMIN+' minutes.';
   var anyPre=it.some(function(x){return x.kind==='pre'});
   $('dueh').textContent=allPre?(it.length===1?'Coming up at '+it[0].when:it.length+' things coming up'):anyPre?it.length+' reminders':it.length===1?'Due now':it.length+' things are due';
   $('duel').innerHTML=it.map(function(x){if(x.kind==='pre')return'<div class="srow"><span class="sname" style="font-size:19px">'+esc(x.name)+'<span class="meta">Coming up at '+esc(x.when)+' · '+esc(soonTxt(x.soon))+(x.ord?' · <b style="color:var(--tx)">'+esc(x.ord)+'</b>':'')+(x.ready?'<br>Have ready: '+esc(x.ready):'')+'</span></span><button class="tpok" data-duok="'+esc(x.key)+'" style="flex:none;font-size:16px;padding:8px 16px">Got it</button></div>';
-    return'<div class="srow"><span class="sname" style="font-size:19px">'+esc(x.name)+'<span class="meta">'+(x.until?'Any time from '+esc(x.when)+' until '+esc(x.until):'Due at '+esc(x.when))+(x.ord?' · <b style="color:var(--tx)">'+esc(x.ord)+'</b>':'')+'</span></span>'+(x.kind==='cc'?'<button class="tpok" data-ducc="'+esc(x.ref)+'|'+esc(x.key)+'" style="flex:none;font-size:16px;padding:8px 16px">Open</button>':'<button class="tpok" data-dued="'+esc(x.key)+'" style="flex:none;font-size:16px;padding:8px 16px">Mark done</button>')+'</div>'}).join('')}
+    return'<div class="srow"><span class="sname" style="font-size:19px">'+esc(x.name)+'<span class="meta">'+(x.until?(x.left>0?'Any time from '+esc(x.when)+' until '+esc(x.until):'Was due by '+esc(x.until)):'Due at '+esc(x.when)+(x.day?' '+dueDayTxt(x)+' · before the new day started':''))+(x.ord?' · <b style="color:var(--tx)">'+esc(x.ord)+'</b>':'')+'</span></span>'+(x.kind==='cc'?'<button class="tpok" data-ducc="'+esc(x.ref)+'|'+esc(x.key)+(x.day?'|prev':'')+'" style="flex:none;font-size:16px;padding:8px 16px">Open</button>':'<button class="tpok" data-dued="'+esc(x.key)+'" style="flex:none;font-size:16px;padding:8px 16px">Mark done</button>')+'</div>'}).join('')}
 function duePend(){var p=DUE.pend;DUE.pend=null;if(p&&S.who&&Date.now()-p.ts<600000&&$('due').classList.contains('show'))dueDone(p.k)}
-function ackDue(){DUE.pend=null;(DUE.shown||[]).forEach(function(x){S.alerted[x.key]=1});DUE.shown=[];clearTimeout(DUE.rt);$('due').classList.remove('show');save()}
+function closeDue(){DUE.pend=null;DUE.shown=[];clearTimeout(DUE.rt);$('due').classList.remove('show');save()}
+function ackDue(){(DUE.shown||[]).forEach(alSeen);closeDue()}
+function dueDayTxt(x){var tm=x.kind==='ct'?x.ref.split('@')[1]:x.kind==='cc'?x.ref:'',c=tm?calKey(x.day,tm):'';return !c?'':c===ymdS(new Date())?'today':'on '+dlabel(c)}
 function dueDone(key){if(!S.who){DUE.pend={k:key,ts:Date.now()};needWho();return}DUE.pend=null;var x=DUE.shown.filter(function(y){return y.key===key})[0];if(!x)return;
-  if(x.kind==='ct'&&!S.cdone[x.ref])togCt(x.ref,true);else if(x.kind==='k'&&!S.done[x.ref])togK(x.ref,true);else if(x.kind==='o'){var t=T(x.ref);if(t&&!t.done)togO(x.ref,true)}
+  if(x.day&&x.kind!=='o')togPrev((x.kind==='ct'?'c|':'r|')+x.ref);
+  else if(x.kind==='ct'&&!S.cdone[x.ref])togCt(x.ref,true);else if(x.kind==='k'&&!S.done[x.ref])togK(x.ref,true);else if(x.kind==='o'){var t=T(x.ref);if(t&&!t.done)togO(x.ref,true)}
   S.alerted[key]=1;drawDue()}
 /* ---- 1.10: log storage (IndexedDB), paging, retention, CSV, storage use ---- */
 var LDB=null,LDBOK=false,LREPL=false,IDBUP={log:0,media:0};/* IDBUP: the Log and photos have been read back from the device databases (or can't be) */
@@ -2305,7 +2419,7 @@ function people(){var mine=S.who,nown=owners().length;
     h2+='</span>';
     if(r==='manager'){var pm=p.perms||{};h2+='<span class="permbox"><span class="note" style="margin:0 0 4px;width:100%">'+esc(p.name)+' can:</span>'+PERMS.map(function(k){return'<label class="c chk"><input type="checkbox" data-pperm="'+i+'|'+k[0]+'"'+(pm[k[0]]?' checked':'')+'>'+k[1]+'</label>'}).join('')+'</span>'}
     return h2+'</div>'}).join('')+'</div>';
-  h+='<p class="note"><b>Owner</b>: everything, including people, roles, and Admin settings. <b>Manager</b>: only what’s checked. <b>Caregiver</b>: check off, push, add one-time tasks, count supplies, read guides, and view the Log. People who add themselves from Who’s here start as Caregiver.</p>';
+  h+='<p class="note"><b>Owner</b>: everything, including people, roles, and Owner tools. <b>Manager</b>: only what’s checked. <b>Caregiver</b>: check off, push, add one-time tasks, count supplies, read guides, and view the Log. People who add themselves from Who’s here start as Caregiver.</p>';
   return h+'</div>'}
 function addPerson(){var nm=$('newpn').value.trim(),r=$('newpr').value;if(!nm){$('ppe').textContent='Enter a name.';$('newpn').focus();return}
   if(S.people.some(function(p){return p.name.toLowerCase()===nm.toLowerCase()})){$('ppe').textContent='That name is already on the board.';return}
@@ -2373,6 +2487,12 @@ function saveRC(){var a=$('rcn').value.trim(),b=$('rcn2').value.trim(),p=S.peopl
   if(hintBad($('rch').value,a)){$('rce').textContent='The hint can’t include the code itself.';return}
   p.pin=a;p.mustReset=false;p.hint=$('rch').value.trim();S.who=p.name;lg('Changed',p.name+'’s code reset with the recovery key');$('rc').classList.remove('show');S.adminOk=true;S.last=Date.now();S.tab='menu';render();showKey()}
 /* log */
+/* each person keeps one color for their name in the Log (p.lc); a new person gets the least-used color */
+var PCN=10;/* keep in step with lcOk and the --pc tokens */
+function lcOk(n){return typeof n==='number'&&n>=0&&n<10&&n%1===0}
+function pColor(name){var p=S.people.filter(function(x){return x.name===name})[0];if(!p)return'fin';
+  if(!lcOk(p.lc)){var u=[];for(var i=0;i<PCN;i++)u.push(0);S.people.forEach(function(x){if(lcOk(x.lc))u[x.lc]++});S.people.forEach(function(x){if(lcOk(x.lc))return;var b=0;for(var j=1;j<PCN;j++)if(u[j]<u[b])b=j;x.lc=b;u[b]++})}
+  return'pc'+p.lc}
 function lg(a,d,x){if(x&&x.tid!=null&&(a==='Completed'||a==='Logged')){var ot=ordTxt(T(x.tid));if(ot)d=(d||'')+' · '+ot}S.log.unshift({ts:new Date(),who:S.who,a:a,d:d||'',tid:x&&x.tid!=null?+x.tid:undefined,sid:x&&x.sid!=null?+x.sid:undefined})}
 function lgc(d,tid){if(DRAFT&&tid!=null&&DRAFT.id==tid)return;lg('Changed',d,tid!=null?{tid:tid}:null)}
 function logMatch(r,sel){if(!sel)return true;var k=sel.charAt(0),id=+sel.slice(2);
@@ -2394,7 +2514,7 @@ function logv(){
   var day='';
   rows.forEach(function(r){var dd=new Date(r.ts).toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});if(dd!==day){day=dd;h+='<p class="note lday" style="margin:14px 0 4px"><b>'+dd+'</b></p>'}
     var ms=r.a==='Missed',cg=CHG.indexOf(r.a)>-1;
-    h+='<div class="row lrow"><span style="min-width:74px;color:var(--mut)">'+fmt(new Date(r.ts))+'</span><span class="tag'+(ms?'':' ok')+'" style="min-width:56px;text-align:center">'+esc(r.who)+'</span><span style="flex:1;min-width:180px"><b'+(ms?' style="color:var(--due)"':cg?' style="color:var(--acc)"':'')+'>'+esc(r.a)+'</b> '+esc(r.d)+'</span></div>'});
+    h+='<div class="row lrow"><span style="min-width:74px;color:var(--mut)">'+fmt(new Date(r.ts))+'</span><span class="tag'+(ms?'':' '+pColor(r.who))+'" style="min-width:56px;text-align:center">'+esc(r.who)+'</span><span style="flex:1;min-width:180px"><b'+(ms?' style="color:var(--due)"':cg?' style="color:var(--acc)"':'')+'>'+esc(r.a)+'</b> '+esc(r.d)+'</span></div>'});
   if(more)h+='<button id="logmore" style="margin-top:12px">'+(filt?'Show more':'Show older entries (30 more days)')+'</button>';
   return h+'</div>'}
 function applyLogQ(){if(!S._lqf)return;S._lqf=false;var q=$('logq');if(!q)return;q.focus();var n=q.value.length;try{q.setSelectionRange(n,n)}catch(e){}}
@@ -2447,6 +2567,121 @@ function tourCards(n,role){role=role||'caregiver';
   return c}
 function tourRole(){var p=me();return p&&p.role||'caregiver'}
 function maybeTour(){var p=me();if(p&&!p.toured)openTour()}
+/* ---- App guides (1.31): short how-tos for using the app itself, open to everyone from ⚙ Settings → App guides (and from Manage).
+   Not the How-to tab (that's the family's own care guides). Each guide: g = group (day: everyone, run: setting up the board),
+   who = who can do it (none: everyone; staff: owners and managers; owner; or a manager permission: sched/stock/guides/emer),
+   go = where "Go to" takes you (run guides open Manage first), s = steps, n = good to know. Text is fixed (no user data), so it is drawn as HTML. ---- */
+var GDS=[
+ {id:'signin',g:'day',t:'Sign in and switch people',d:'Your own code, so every check-off shows who did it',go:'who',
+  s:['Tap the name at the top right (it says <b>Who’s here?</b> when nobody is signed in).','Pick your name and enter your 4-digit code.','To hand over, tap your name and pick the next person. <b>Sign out</b> is at the bottom of the same list.'],
+  n:['New here? Tap <b>Add new user</b> in that list. An owner or manager enters their code first, then you choose your own.','Forgot your code? Tap <b>Forgot your code?</b> on the number pad. An owner can reset it in Manage → People and roles.','After a while with no taps, the board asks <b>Still here?</b> It never signs anyone out. Change when it asks in ⚙ Settings.']},
+ {id:'check',g:'day',t:'Check off a task',d:'One tap when it’s done, and how to undo a mistake',go:'today',
+  s:['On <b>Today</b>, tap the task as soon as it’s done. Your name and the time are saved with it.','Tapped the wrong one? Tap <b>Undo</b> on the bar that pops up at the bottom.','Noticed later? Tap the checked-off task and choose <b>Undo this check-off</b>.'],
+  n:['Tasks done a few times a day show a count, like 1/3. Tap once each time.','Every check-off and undo is kept in the Log, so nothing is lost.','A task with a set time shows <b>Due now</b>, then <b>Overdue</b> if it’s missed.']},
+ {id:'remind',g:'day',t:'Answer a reminder',d:'What to tap when something is due',go:'today',
+  s:['When something is due, a reminder opens on top of the board and chimes.','Done it? Tap <b>Mark done</b>. For cares, tap <b>Open</b> to see the tasks and check them off.','Not yet? Tap <b>OK, I’ve seen it</b>. The reminder comes back in 15 minutes, up to 4 times, until it’s checked off.'],
+  n:['Several things due at once stay on one list, and each new one chimes.','If you change the time of something already checked off today, the board asks if it’s <b>Already done</b> or <b>Still due today</b>.','Reminders only work while the board is open, and the chime won’t play if the iPad is muted. Keep another alarm for anything that can’t be missed.']},
+ {id:'move',g:'day',t:'Move a task or say why it wasn’t done',d:'Later today, another shift, tomorrow, or skip it',go:'today',
+  s:['Press and hold the task on Today.','Pick a reason if there is one, like “Waiting on supplies.”','Choose when: in 1, 2 or 4 hours, a time you pick, another shift, <b>Push to tomorrow</b>, or <b>Skip it today</b>.'],
+  n:['This is just for today. The task’s regular schedule doesn’t change.','Tasks with a set time stay at their time. Owners and managers can change the time by editing the task.','Moves and reasons show up in the Log.']},
+ {id:'once',g:'day',t:'Add a one-time task',d:'Something extra that needs doing today or another day',go:'today',
+  s:['On Today, tap <b>+ Add task</b>.','Type what needs doing.','Pick the day. Tap <b>Pick a time</b> only if it has to be done at a set time.','Tap <b>Add task</b>. It shows on the board on that day.'],
+  n:['Caregivers can add one-time tasks. Owners and managers can also add tasks that repeat (see <b>Add or change a repeating task</b>).']},
+ {id:'howto',g:'day',t:'Follow a how-to and see the supplies',d:'Steps, photos and what you’ll need for a task',go:'library',
+  s:['On Today, a task with a guide or supplies has a small button beside it. Tap it to see the steps and what you’ll need.','To see every guide, open the <b>How-to</b> tab and tap one.'],
+  n:['The How-to tab also has <b>Ideas for something to do</b> when there’s time. Tap one, then <b>Did this</b> when you’ve done it.','Writing guides is for owners, and managers who are allowed (see <b>Write a how-to guide</b>).']},
+ {id:'count',g:'day',t:'Count supplies',d:'Keep the counts right so you know what’s running low',go:'stock',
+  s:['Open the <b>Supplies</b> tab.','Tap <b>−</b> or <b>+</b> to change a count, or tap the number to type it.','Low supplies stay at the top and show in red. The number on the Supplies tab says how many are low.'],
+  n:['Supplies used by a task go down on their own when the task is checked off.','When a delivery comes, tap <b>Check in</b> on the order under <b>On order</b>. Anyone signed in can do this.','Counting up something that’s on order? The board asks if the order arrived.']},
+ {id:'notes',g:'day',t:'Leave and read notes',d:'Pass on anything the next person should know',go:'notes',
+  s:['To read notes, tap <b>Notes</b> at the top. A number on it means new notes for you.','To write one, tap <b>Leave a note</b> on Today (or in the list under your name).','Choose who it’s for: <b>Whoever signs in next</b>, <b>Everyone</b>, or one person. Then <b>Save note</b>.'],
+  n:['Everyone can read every note, and each one is kept in the Log.']},
+ {id:'week',g:'day',t:'See what’s coming up',d:'The week ahead, appointments and the usual routine',go:'week',
+  s:['Open the <b>This week</b> tab to see each day’s shifts and how many tasks they have.','Tap a day (or <b>See the day ›</b>) to see everything on it.'],
+  n:['Appointments show at the top of the day they’re on.','If the family uses Typical day, switch between <b>Tasks</b> and <b>Typical day</b> at the top of This week.']},
+ {id:'log',g:'day',t:'Look something up in the Log',d:'Who did what and when, missed tasks, notes',go:'log',
+  s:['Open the <b>Log</b> tab. The newest entries are at the top.','Narrow it down with <b>Dates</b>, <b>Task or supply</b>, <b>Person</b> and <b>Show</b> (for example <b>Missed only</b> or <b>Notes</b>).','Tap <b>Clear filters</b> to see everything again.'],
+  n:['Owners and managers can tap <b>Download spreadsheet</b> to save the Log as a file.']},
+ {id:'sos',g:'day',t:'In an emergency',d:'Numbers, what to tell 911, and the plan',go:'sos',
+  s:['Tap the red <b>Emergency</b> button at the top right. It’s on every screen.','Call the numbers listed, read out <b>What to tell 911</b>, and follow the plan.'],
+  n:['An owner fills this in from Manage → Emergency info (see <b>Fill in emergency info</b>).']},
+ {id:'ipad',g:'day',t:'Alerts, light or dark, and keeping the screen on',d:'Settings for this iPad',go:'settings',
+  s:['Tap ⚙ at the top right.','<b>Appearance</b>: Dark or Light.','<b>Keep the screen on</b>: On stops the iPad going to sleep while the board is open.','<b>When a timed task is due</b>: Chime, Banner, or Off.'],
+  n:['These settings are only for this iPad. They don’t change the board for anyone else.']},
+ {id:'update',g:'day',web:1,t:'Get the newest version',d:'Check for updates and install them',go:'settings',
+  s:['Tap ⚙ at the top right.','Tap <b>Check for updates</b>.','If one is ready, tap <b>Update now</b>. The board reloads with everything still there.']},
+ {id:'tour',g:'day',t:'Take the tour again',d:'The short walk-through and the tips on each tab',go:'settings',
+  s:['Tap ⚙ at the top right.','Tap <b>Show me around again</b> for the tour. It uses a practice board, so nothing real is checked off.','Tap <b>Show tips again</b> to see the tip on each tab the next time you open it.']},
+ {id:'lock',g:'run',who:'staff',t:'Open and lock Manage',d:'Where the board is set up',go:'menu',
+  s:['Sign in as yourself, then tap the <b>Manage</b> tab.','Enter your code. Manage stays open while you’re signed in.','When you’re done, tap <b>Lock</b>.'],
+  n:['Caregivers see Manage with a lock. Owners decide what each manager can change.']},
+ {id:'task',g:'run',who:'sched',t:'Add or change a repeating task',d:'Meds, feeds, cares, chores: how often and when',go:'edit',
+  s:['Open Manage → <b>All tasks</b> and tap <b>+ Add task</b>, or tap a task to change it.','Type the name, then choose <b>How often</b>: at cares, once per shift, at set times, times per day, every few days, weeks or months, as needed, one time, or an appointment.','For set times, choose <b>Exact time</b> or <b>Any time in a window</b>, and the days of the week it’s on.','For meds and feeds, fill in <b>Amount and instructions</b> exactly as ordered.','Under <b>More options</b>, add the supplies it uses, things to have ready, and a how-to.'],
+  n:['A <b>Heads-up before it starts</b> chimes 5 to 60 minutes early and lists what to have ready.','On Today, press and hold a task and tap <b>✎ Edit this task</b> to jump straight to it.','<b>Remove task</b> is at the bottom of the task.']},
+ {id:'appt',g:'run',who:'sched',t:'Add an appointment',d:'Doctor visits, therapy, deliveries',go:'edit',
+  s:['Tap <b>+ Add task</b> and choose <b>Appointment</b> under How often.','Pick the day and time, and add where it is and who’s going.','It shows at the top of Today on the day, and on This week.'],
+  n:['There’s nothing to check off. It leaves the board the next day.','Keep appointments in Google or iCloud Calendar? Link it instead (see <b>Link a calendar</b>).']},
+ {id:'ical',g:'run',who:'sched',t:'Link a calendar',d:'Show appointments from Google or iCloud Calendar',go:'menu',
+  s:['Open Manage → <b>Appointments calendar</b>.','Get the calendar’s private link. Google: on a computer, Settings → the calendar → Integrate calendar → <b>Secret address in iCal format</b>. iCloud: share the calendar as a public calendar and copy its link.','Paste the link and tap <b>Agree and link calendar</b>.'],
+  n:['Appointments with a time in the next 60 days show. All-day events don’t.','Change appointments in the calendar, not on the board. It checks for changes about every 30 minutes.','Anyone with the link can read the calendar, so keep it private.']},
+ {id:'shifts',g:'run',who:'owner',t:'Set shifts and when a new day starts',d:'Shift names and hours',go:'periods',
+  s:['Open Manage → <b>Shifts</b>.','Rename a shift or change its hours. Tap <b>Add a shift</b> for another one.','Set <b>New day starts at</b>. That’s when check-offs reset, usually the start of the first shift.'],
+  n:['Moving when one shift starts or ends also moves the one next to it, so there are no gaps.','When someone signs in during the 30 minutes before the next shift, the board asks if they’re starting it early.']},
+ {id:'cares',g:'run',who:'owner',t:'Set up cares times',d:'Group tasks that are done together, like every 3 hours',go:'cares',
+  s:['Open Manage → <b>Cares times</b>.','Add each time with <b>+ Add a cares time</b>, then tap <b>Turn on cares</b>.','In each task, choose <b>At cares</b> under How often. Untick a time for things only done at some cares.'],
+  n:['On Today, each cares is one card with its tasks inside.','Choose whether a cares turns overdue an hour after its time or at the next cares.']},
+ {id:'typ',g:'run',who:'sched',t:'Write a typical day',d:'The usual routine: naps, therapy, school, bedtime',go:'typ',
+  s:['Open Manage → <b>Typical day</b> and turn it on.','Pick a day of the week and tap <b>+ Add</b>, or tap an empty hour.','Each item picks its days, so Bedtime can be every day and School just weekdays. <b>Copy to other days</b> saves typing.'],
+  n:['Everyone sees it on This week → <b>Typical day</b>.']},
+ {id:'people',g:'run',who:'owner',t:'Add people and choose what they can do',d:'Owners, managers and caregivers',go:'people',
+  s:['Open Manage → <b>People and roles</b>.','Type a name, choose a role and tap <b>Add person</b>.','For a manager, tick what they can do: tasks and schedules, supplies, how-to guides, emergency info.'],
+  n:['<b>Owner</b> can do everything. <b>Manager</b>: only what’s ticked. <b>Caregiver</b>: check off, move, add one-time tasks, count supplies, read guides and the Log.','A new owner or manager gets a one-time code from you and picks their own at first sign-in.','<b>Reset code</b> makes someone pick a new code the next time they sign in.']},
+ {id:'supplies',g:'run',who:'stock',t:'Add supplies and log orders',d:'New supplies, linking them to tasks, deliveries',go:'stock',
+  s:['Open Manage, then the <b>Supplies</b> tab.','Tap <b>+ New supply</b>, with how many you have and when to reorder.','Tap a supply, then <b>Link to tasks</b>, so it counts down when those tasks are done.','Ordered more? Tap <b>+ Log an order</b> with the date it should arrive.'],
+  n:['When it arrives, anyone signed in can tap <b>Check in</b>. Nothing is added until then.']},
+ {id:'guides',g:'run',who:'guides',t:'Write a how-to guide',d:'Steps and photos for a care task',go:'library',
+  s:['Open Manage, then the <b>How-to</b> tab, and tap <b>+ New guide</b>.','Give it a title and write the steps, one per line.','Add photos or a video link if they help.','Tick the tasks it belongs to, then <b>Save</b>.'],
+  n:['Those tasks then show the how-to button on Today.']},
+ {id:'emer',g:'run',who:'emer',t:'Fill in emergency info',d:'What the Emergency button shows',go:'menu',
+  s:['Open Manage → <b>Emergency info</b>.','Fill in who you’re caring for, the top message, the phone numbers, what to tell 911, and the plan (one step per line).','Save it, then tap <b>Emergency</b> to check how it looks.']},
+ {id:'show',g:'run',who:'owner',t:'Choose what shows on Today',d:'Supplies, how-tos and the setup checklist',go:'show',
+  s:['Open Manage → <b>What shows on Today</b>.','Show or hide supply warnings and the how-to button on tasks.'],
+  n:['Hiding them doesn’t stop anything: counts still go down and guides stay in the How-to tab.','<b>Show checklist</b> brings back the setup checklist.']},
+ {id:'backup',g:'run',who:'owner',t:'Back up and restore',d:'Keep a copy of the board somewhere safe',go:'data',
+  s:['Open Manage → <b>Backups and data</b>.','Tap <b>Save a backup</b> and keep the file somewhere private, like iCloud Drive.','To bring a board back, tap <b>Restore from a backup…</b> and pick the file.'],
+  n:['This iPad holds the only copy of the board, so back up often. The board reminds you monthly.','A backup includes everyone’s codes, so don’t share it.','<b>Keep the log for</b> sets how long the Log keeps entries.']},
+ {id:'owner',g:'run',who:'owner',t:'Recovery key and starting fresh',d:'If an owner’s code is forgotten',go:'admin',
+  s:['Open Manage → <b>Owner tools</b>.','Create a <b>Recovery key</b> and keep it safe. It resets a forgotten owner code.','Add a <b>code hint</b> that only you will understand.'],
+  n:['<b>Start fresh</b> erases everything on this iPad. Save a backup first.']}];
+var GDQ='',GDI=null,GDN={today:'Today',week:'This week',library:'How-to',stock:'Supplies',log:'Log',menu:'Manage',edit:'All tasks',periods:'Shifts',cares:'Cares times',typ:'Typical day',people:'People and roles',data:'Backups and data',show:'What shows on Today',admin:'Owner tools',who:'Who’s here',notes:'Notes',settings:'Settings',sos:'Emergency'},
+  GDP={sched:'tasks and schedules',stock:'supplies',guides:'how-to guides',emer:'emergency info'};
+function gdWho(g){return!g.who?'':g.who==='owner'?'Owners':g.who==='staff'?'Owners and managers':'Owners, and managers who can change '+GDP[g.who]}
+/* by role, not by S.adminOk: whether this person could do it once Manage is open */
+function gdCan(g){var p=me();if(!g.who)return true;if(!p)return false;if(p.role==='owner')return true;return p.role==='manager'&&(g.who==='staff'||!!(p.perms&&p.perms[g.who]))}
+function gdAll(){return GDS.filter(function(g){return!(g.web&&NAT)})}
+function openGD(id){GDQ='';GDI=id||null;gdDraw();$('gd').classList.add('show')}
+function gdDraw(){var b=$('gdb');if(!b)return;b.innerHTML=GDI?gdOne(GDI):'<input type="search" id="gdq" placeholder="Search the guides" aria-label="Search the guides" autocomplete="off" value="'+esc(GDQ)+'"><div id="gdl">'+gdList()+'</div>';
+  var q=$('gdq');if(q)q.oninput=function(){GDQ=this.value;$('gdl').innerHTML=gdList()};var c=$('gd').querySelector('.card');if(c)c.scrollTop=0}
+function gdList(){var q=GDQ.trim().toLowerCase(),h='',any=false;
+  [['day','Everyday','For everyone on the board.'],['run','Setting up the board','Owners do these, and managers when an owner allows it. Anyone can read how.']].forEach(function(gr){
+    var gs=gdAll().filter(function(g){return g.g===gr[0]&&(!q||(g.t+' '+g.d+' '+g.s.join(' ')+' '+(g.n||[]).join(' ')).replace(/<[^>]+>/g,'').toLowerCase().indexOf(q)>-1)});if(!gs.length)return;any=true;
+    h+='<p class="stsec">'+gr[1]+'</p><div class="grp">'+gs.map(function(g){return'<button class="mgrow gdrow" data-gdi="'+g.id+'"><span class="mgtx">'+g.t+'<small>'+g.d+'</small></span><span class="chev" aria-hidden="true">›</span></button>'}).join('')+'</div><p class="stfoot">'+gr[2]+'</p>'});
+  return any?h:'<p class="note gdnone">No guides match “'+esc(GDQ.trim())+'”. Try another word, like “supplies” or “code”.</p>'}
+function gdOne(id){var g=GDS.filter(function(x){return x.id===id})[0];if(!g)return gdList();var w=gdWho(g),ok=gdCan(g);
+  var h='<button class="gdback" data-gdi="">‹ All guides</button><h3 class="gdh">'+g.t+'</h3>';
+  if(w)h+='<p class="gdwho"><span class="tag fin">'+w+'</span></p>';
+  h+='<ol class="gdst">'+g.s.map(function(x){return'<li>'+x+'</li>'}).join('')+'</ol>';
+  if(g.n&&g.n.length)h+='<p class="stsec">Good to know</p><ul class="gdn">'+g.n.map(function(x){return'<li>'+x+'</li>'}).join('')+'</ul>';
+  if(g.go&&ok)h+='<button class="addbtn gdgo" data-gdgo="'+g.id+'">Go to '+GDN[g.go]+'</button>';
+  else if(g.go)h+='<p class="note gdask">'+(S.who?'Your role can’t do this. Ask an owner if something needs changing.':'Sign in first. '+w+' can do this.')+'</p>';
+  return h}
+function gdGo(id){var g=GDS.filter(function(x){return x.id===id})[0],t=g&&g.go;if(!t)return;$('gd').classList.remove('show');$('st').classList.remove('show');
+  if(t==='who'){openWho();return}
+  if(t==='notes'){if(needWho())return;notesList();return}
+  if(t==='settings'){fillSt();$('st').classList.add('show');return}
+  if(t==='sos'){fillEm();$('modal').classList.add('show');return}
+  if(t==='menu'||AREA[t]||g.g==='run'){if(!S.adminOk){unlock(t);return}goArea(t);window.scrollTo(0,0);return}
+  S.tab=t;render();window.scrollTo(0,0)}
 /* the practice board: helpers' tours run on made-up tasks, so a tap during the tour never checks off a real feed and an
    empty board still has something to point at. The real board is put aside untouched and nothing is saved meanwhile. */
 function pracBoard(){var pid=S.periods.map(function(p){return p.id}),d=new Date(),m=Math.ceil((d.getHours()*60+d.getMinutes()+20)/5)*5%1440,hm=('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2);
@@ -2538,12 +2773,12 @@ document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var m
 document.addEventListener('click',function(e){var m=e.target;if(!m.classList||!m.classList.contains('modal')||!m.classList.contains('show')||MDOWN!==m)return;tryClose(m)});
 /* typing in a form and brushing the dimmed area no longer throws away what was typed: use Cancel to close it */
 function tryClose(m){if(KEEP.indexOf(m.id)>-1)return;
-  if(m.id!=='te'&&m.id!=='pin'&&mDirty(m)){var c=m.querySelector('.card');if(c){c.classList.remove('nudge');void c.offsetWidth;c.classList.add('nudge')}return}
+  if(m.id!=='te'&&m.id!=='pin'&&m.id!=='gd'&&mDirty(m)){var c=m.querySelector('.card');if(c){c.classList.remove('nudge');void c.offsetWidth;c.classList.add('nudge')}return}
   if(m.id==='te'&&DRAFT&&S.teId===DRAFT.id){tapOutNT();return}
   if(m.id==='te'&&teBlocked())return;
   if(m.id==='tp'){tpClose(true);return}
   if(m.id==='due'){ackDue();return}
-  if(m.id==='cf')CF=null;
+  if(m.id==='cf'){if(CFMUST)return;CF=null}
   if(m.id==='pin')S.pin={for:'',buf:''};
   m.classList.remove('show')}
 /* ---- 1.5: supplies per task, how-to library ---- */
@@ -2765,7 +3000,7 @@ function togK(k,ui){var tid=+k.split('|')[0],lbl=tn(tid)+' ('+pn(k.split('|')[1]
 function togI(id,ui){var t=T(id);if(!t)return;var od=!t.done&&t.every>0&&t.every-t.last<0?ivDue(t):null;t.done=t.done?null:{who:S.who,time:fmt(new Date()),pid:nowP().id};if(t.done){if(od)t.dueWas=od;else delete t.dueWas;delete t.due;var md=monthDue(t);if(md)t.due=md}else{delete t.due;delete t.dueWas}if(t.done)popEl('[data-i="'+t.id+'"]');use(t.id,t.done?1:-1);lg(t.done?'Completed':'Undid',t.name,{tid:t.id});if(ui){if(t.done)showUndo('Checked off: '+t.name,function(){togI(id,false)});else hideUndo()}if(ui&&t.done)settle('[data-i="'+t.id+'"]');else render()}
 function togO(id,ui){var t=T(id);if(!t)return;t.done=t.done?null:{who:S.who,time:fmt(new Date()),pid:nowP().id};if(t.done)popEl('[data-o="'+t.id+'"]');use(t.id,t.done?1:-1);lg(t.done?'Completed':'Undid',t.name+' (one-time)',{tid:t.id});if(ui){if(t.done)showUndo('Checked off: '+t.name,function(){togO(id,false)});else hideUndo()}if(ui&&t.done)settle('[data-o="'+t.id+'"]');else render()}
 function togCt(q,ui){var qi=+q.split('@')[0],lbl=tn(qi)+' at '+fmtT(q.split('@')[1]);
-  if(S.cdone[q]){delete S.cdone[q];use(qi,-1);lg('Undid',lbl,{tid:qi});if(ui)hideUndo()}else{var lt=perEnded(perAt(mins(q.split('@')[1])));S.cdone[q]={who:S.who,time:fmt(new Date())};if(lt)S.cdone[q].late=true;use(qi);lg('Completed',lbl+(lt?' · late':''),{tid:qi});popEl('[data-ct="'+q+'"]');if(ui)showUndo('Checked off: '+lbl,function(){togCt(q,false)})}var tq=T(qi),qx=q.split('@')[1];if(ui&&S.cdone[q]&&tq&&tq.cares){if(careDoneAt(qx)){if(S.cxo)delete S.cxo[qx];settleCard(qx,q)}else render()}else if(ui&&S.cdone[q])settle('[data-ct="'+q+'"]');else render()}
+  if(S.cdone[q]){delete S.cdone[q];dueAgain(q);use(qi,-1);lg('Undid',lbl,{tid:qi});if(ui)hideUndo()}else{var lt=perEnded(perAt(mins(q.split('@')[1])));S.cdone[q]={who:S.who,time:fmt(new Date())};if(lt)S.cdone[q].late=true;use(qi);lg('Completed',lbl+(lt?' · late':''),{tid:qi});popEl('[data-ct="'+q+'"]');if(ui)showUndo('Checked off: '+lbl,function(){togCt(q,false)})}var tq=T(qi),qx=q.split('@')[1];if(ui&&S.cdone[q]&&tq&&tq.cares){if(careDoneAt(qx)){if(S.cxo)delete S.cxo[qx];settleCard(qx,q)}else render()}else if(ui&&S.cdone[q])settle('[data-ct="'+q+'"]');else render()}
 function addC(id){var c=S.cnt[id]||(S.cnt[id]={n:0});c.n++;popEl('[data-c="'+id+'"]');c.last=fmt(new Date());c.who=S.who;use(+id);lg('Logged',tn(id),{tid:id});showUndo('Logged: '+tn(id)+' ('+c.n+')',function(){decC(id)});var ct=T(id);if(ct&&c.n===ct.times)settle('[data-c="'+id+'"]',c.n+'/'+ct.times);else render()}
 function decC(id){var c2=S.cnt[id];if(c2&&c2.n>0){c2.n--;use(+id,-1);lg('Undid',tn(id),{tid:id});if(!c2.n)c2.last=''}render()}
 /* ---- as needed ---- */
@@ -2783,8 +3018,10 @@ function undoPrn(id){var t=T(id);if(!t||!t.hist||!t.hist.length)return;t.hist.po
 /* ---- confirm, backup reminder, keep awake ---- */
 var CF=null,CF2=null;
 /* A pop-up with two answers plus Cancel (1.30): alt is the second answer, shown to the left of the main one. */
-function askChoice(title,msg,ok,fn,alt,altFn){askConfirm(title,msg,ok,fn,true);CF2=altFn;$('cfalt').textContent=alt;$('cfalt').style.display=''}
-function askConfirm(title,msg,ok,fn,safe){CF=fn;CF2=null;$('cfalt').style.display='none';$('cft').textContent=title;$('cfx').textContent='Cancel';$('cfm').textContent=msg;$('cfok').textContent=ok;$('cfok').className='cfok'+(safe?' go':'');$('cf').classList.add('show')}
+/* must = one of the two answers is needed: no Cancel, and a tap outside doesn't close it */
+var CFMUST=false;
+function askChoice(title,msg,ok,fn,alt,altFn,must){askConfirm(title,msg,ok,fn,true);CF2=altFn;CFMUST=!!must;$('cfx').style.display=must?'none':'';$('cfalt').textContent=alt;$('cfalt').style.display=''}
+function askConfirm(title,msg,ok,fn,safe){CF=fn;CF2=null;CFMUST=false;$('cfx').style.display='';$('cfalt').style.display='none';$('cft').textContent=title;$('cfx').textContent='Cancel';$('cfm').textContent=msg;$('cfok').textContent=ok;$('cfok').className='cfok'+(safe?' go':'');$('cf').classList.add('show')}
 function bkBanner(){var now=Date.now(),mo=30*864e5;
   if(!isOwner()||S.bkOff||!S.tasks.length||(S.bkSnooze&&now<S.bkSnooze))return'';
   if(S.lastBackup&&now-S.lastBackup<mo)return'';if(!S.lastBackup&&now-(S.since||now)<7*864e5)return'';
@@ -2870,9 +3107,12 @@ function stateSafe(o){var ok=function(a){return(Array.isArray(a)?a:[]).filter(fu
   (o.guides||[]).concat(o.ideas||[]).forEach(function(x){x.pics=(Array.isArray(x.pics)?x.pics:[]).filter(idOk)});
   if(o.moves)o.moves=(Array.isArray(o.moves)?o.moves:[]).filter(function(m){return m&&idOk(m.tid)&&idOk(m.from)&&idOk(m.to)});
   ['done','cdone','cnt','cmv','cshift','alerted'].forEach(function(k){if(o[k]!=null&&(typeof o[k]!=='object'||Array.isArray(o[k])))o[k]={}});
+  if(o.took!=null){var tk={};if(typeof o.took==='object'&&!Array.isArray(o.took))Object.keys(o.took).forEach(function(k){if(Array.isArray(o.took[k]))tk[k]=o.took[k].map(function(r){var c={};Object.keys(r&&typeof r==='object'?r:{}).forEach(function(q){c[q]=Math.max(0,numOk(r[q],0))});return c})});o.took=tk}
+  Object.keys(o.alerted||{}).forEach(function(k){var a=o.alerted[k];if(!a||typeof a!=='object')return;var x=a.x,y=x&&typeof x==='object'&&typeof x.key==='string'&&typeof x.ref==='string'&&(x.day==null||ymdOk(x.day));o.alerted[k]={n:numOk(a.n,0),t:numOk(a.t,0),x:y?x:undefined}});
+  if(o.duePrev!=null)o.duePrev=(Array.isArray(o.duePrev)?o.duePrev:[]).filter(function(x){return x&&typeof x==='object'&&typeof x.key==='string'&&typeof x.ref==='string'&&ymdOk(x.day)});
   Object.keys(o.cnt||{}).forEach(function(k){var c=o.cnt[k];if(!c||typeof c!=='object')delete o.cnt[k];else c.n=numOk(c.n,0)});
   if(!Array.isArray(o.people))return false;o.people=o.people.filter(function(p){return p&&typeof p.name==='string'&&p.name});if(!o.people.length)return false;
-  o.people.forEach(function(p){if(p.tips!=null&&(typeof p.tips!=='object'||Array.isArray(p.tips)))p.tips={}});
+  o.people.forEach(function(p){if(p.lc!=null&&!lcOk(p.lc))delete p.lc;if(p.tips!=null&&(typeof p.tips!=='object'||Array.isArray(p.tips)))p.tips={}});
   if(o.log!=null&&!Array.isArray(o.log))o.log=[];if(o.emer!=null&&typeof o.emer!=='object')delete o.emer;if(o.emer&&!Array.isArray(o.emer.contacts))o.emer.contacts=[];
   if(o.dayKey!=null&&!ymdOk(o.dayKey))o.dayKey='';if(o.cwin!=null)o.cwin=!!o.cwin;
   if(o.typ!=null){if(typeof o.typ!=='object'||Array.isArray(o.typ))delete o.typ;else typMig(o.typ)}
