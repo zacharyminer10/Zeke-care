@@ -815,6 +815,24 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 .gdgo{display:block;width:100%;margin-top:24px;min-height:48px;font-size:16px}
 .gdask{margin-top:24px}
 .gdnone{margin:16px 4px}
+/* ---- Shift summary, and the meds list on Emergency ---- */
+.sseg{display:flex;margin:0 0 12px}
+.sseg button{flex:1;min-height:44px;font-size:16px}
+.ssl{margin:0;padding:0;list-style:none;background:var(--panel2);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ssl li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:16px}
+.ssl li:last-child{border-bottom:0}
+.ssl .ssn{flex:1 1 200px;overflow-wrap:anywhere}
+.ssl .ssn b{font-weight:600}
+.ssl small{display:block;font-size:14px;color:var(--mut);margin-top:4px}
+.ssl .ssw{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.sshd{margin:0 0 4px;font-size:16px}
+.ssok{margin:12px 0 0;font-size:16px;color:var(--ok);font-weight:600}
+.sspl{margin:0;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
+.eml{-webkit-user-select:text;user-select:text}
+.eml .emd{display:block;font-size:16px;margin-top:4px}
+.eml .emln{flex:1 1 100%}
+.eml .tag{white-space:normal;font-size:14px}
+.emfill{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -882,6 +900,7 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 <div class="toast" id="toast" hidden role="status"><span id="toastt"></span><button id="toastu">Undo</button></div>
 <div class="modal" id="cf"><div class="card" style="max-width:420px"><h2 id="cft"></h2><p id="cfm" style="margin:0 0 16px"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="cfx">Cancel</button><button id="cfalt" style="display:none"></button><button id="cfok" class="cfok"></button></div></div></div>
 <div class="modal" id="ti"><div class="card" style="max-width:600px"><h2 id="tit"></h2><div id="tib"></div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap" id="tif"></div></div></div><div class="modal" id="nt" role="dialog" aria-labelledby="ntt"><div class="card" style="max-width:600px"><h2 id="ntt"></h2><div id="ntb"></div><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap" id="ntf"></div></div></div>
+<div class="modal" id="ss" role="dialog" aria-labelledby="sst"><div class="card" style="max-width:640px"><div class="sthead"><h2 id="sst">Shift summary</h2><button data-cl="ss">Close</button></div><div id="ssb"></div></div></div>
 <div class="modal" id="ge"><div class="card" style="max-width:600px"><h2 id="get"></h2><div id="geb"></div><p class="note" id="gee" style="color:var(--bad)" aria-live="polite"></p><div style="display:flex;gap:8px;flex-wrap:wrap" id="gef"></div></div></div>
 <div class="modal" id="ts"><div class="card" style="max-width:600px"><h2 id="tst"></h2><div id="tsb"></div><div style="display:flex;gap:8px;margin-top:12px"><button data-cl="ts">Cancel</button><button id="tsok" class="tpok" style="font-size:18px">Save</button></div></div></div>
 <div class="modal" id="il"><div class="card" style="max-width:520px"><h2 id="ilt"></h2><p class="note">Check every task that needs this supply. “Uses” is how many come off the count each time that task is checked off. Use 0 for things that are needed but not used up, like scissors.</p><div id="ilb"></div><div style="display:flex;gap:8px"><button data-cl="il">Cancel</button><button id="ilok" class="tpok" style="font-size:18px">Save</button></div></div></div>
@@ -939,7 +958,7 @@ function head(){var TT={today:'Today',week:'This week',library:'How-to',stock:'S
   var nlow=S.stock.filter(function(i){return isLow(i)&&!onOrder(i.id)}).length;
   $('nav').innerHTML='<div class="tabs" role="tablist">'+[['today','Today'],['week','This week'],['library','How-to'],['stock','Supplies'],['log','Log'],['menu','Manage']].map(function(t){var on=S.tab===t[0]||(t[0]==='menu'&&['edit','periods','cares','people','admin','typ','data','show'].indexOf(S.tab)>-1);return'<button role="tab" aria-selected="'+on+'" class="'+(on?'on':'')+'" data-t="'+t[0]+'">'+ICO[t[0]]+'<span>'+t[1]+'</span>'+(t[0]==='stock'&&nlow?'<span class="nbadge" aria-label="'+nlow+' low">'+nlow+'</span>':'')+(t[0]==='menu'&&!S.adminOk?'<span class="tlock" aria-label="locked">'+ICO.lock+'</span>':'')+'</button>'}).join('')+'</div>';
 }
-var ICO={lock:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',note:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h14v11l-4.5 4.5H5z"/><path d="M14.5 20v-4.5H19M8.5 9h7M8.5 12.5h4"/></svg>',today:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg>',week:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',library:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h9.5a3 3 0 013 3V20H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h9.5"/></svg>',stock:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5l9-4 9 4v9l-9 4-9-4z"/><path d="M3 7.5l9 4 9-4M12 11.5v9"/></svg>',log:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',menu:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2.1 1.2M17.7 15.3l2.1 1.2M4.2 16.5l2.1-1.2M17.7 8.7l2.1-1.2"/><circle cx="12" cy="12" r="6.6"/></svg>',sos:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.3"/></svg>',warn:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.3"/></svg>'};
+var ICO={sum:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9 3h6v3H9zM8.5 11h7M8.5 15h4.5"/></svg>',lock:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',note:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h14v11l-4.5 4.5H5z"/><path d="M14.5 20v-4.5H19M8.5 9h7M8.5 12.5h4"/></svg>',today:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg>',week:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',library:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h9.5a3 3 0 013 3V20H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h9.5"/></svg>',stock:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5l9-4 9 4v9l-9 4-9-4z"/><path d="M3 7.5l9 4 9-4M12 11.5v9"/></svg>',log:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',menu:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.2 7.5l2.1 1.2M17.7 15.3l2.1 1.2M4.2 16.5l2.1-1.2M17.7 8.7l2.1-1.2"/><circle cx="12" cy="12" r="6.6"/></svg>',sos:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.3"/></svg>',warn:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.3"/></svg>'};
 function inits(n){var w=String(n).trim().split(/\s+/);return((w[0]||'?').charAt(0)+(w.length>1?w[w.length-1].charAt(0):'')).toUpperCase()}
 /* ---- notes between caregivers (hand-off). S.notes=[{id,from,to,text,ts,read}]: to '' = whoever signs in next (the first
    person other than the writer), or a person's name. Unread notes for the person signing in pop up right after sign-in
@@ -968,7 +987,7 @@ var NLIM=30;
 function notesList(more){NLIM=more?NLIM+30:30;var all=(S.notes||[]).slice().reverse(),a=all.slice(0,NLIM);$('ntt').textContent='Notes';
   var nd='';$('ntb').innerHTML='<p class="note ntinfo">Everyone can read every note. Each one is also kept in the Log with the rest of the board’s history.</p>'+(all.length?'<button class="crlink ntlog" id="ntlog">Search notes in the Log</button>':'')+(a.length?a.map(function(n){var d=new Date(n.ts).toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'});return(d!==nd?(nd=d,'<p class="note ntd"><b>'+d+'</b></p>'):'')+noteHtml(n,true)}).join('')+(all.length>a.length?'<button id="ntmore" style="margin:4px 0 8px">Show older notes ('+(all.length-a.length)+')</button>':''):'<p class="note" style="margin-top:8px">No notes yet. Leave one for the next person at the end of your shift.</p>');
   $('ntf').innerHTML=(S.who?'<button id="ntnew" class="tpok">Leave a note</button>':'')+'<button data-cl="nt">Close</button>';$('nt').classList.add('show')}
-function openWho(){if(!S.people.length){openFR();return}$('wpm').textContent='';$('wpl').innerHTML=S.people.map(function(p){var me0=p.name===S.who;return'<button data-wp="'+esc(p.name)+'" class="wprow'+(me0?' cur':'')+'"><span class="av">'+esc(inits(p.name))+'</span><span class="wpn">'+esc(p.name)+'<small>'+esc(roleName(p.role))+(me0?' · signed in':'')+'</small></span></button>'}).join('')+'<button data-wpn="1" class="wprow add"><span class="av">+</span><span class="wpn">Add new user<small>'+(isStaff()?'Picks their own code':'An owner or manager enters their code first')+'</small></span></button>'+(S.who?'<button data-wnote="1" class="wprow"><span class="av">✎</span><span class="wpn">Leave a note<small>For the next person, or someone by name</small></span></button>'+'<button data-wnotes="1" class="wprow"><span class="av">≡</span><span class="wpn">Notes<small>'+((S.notes||[]).length?(S.notes||[]).length+' note'+((S.notes||[]).length===1?'':'s')+' · '+(S.notes||[]).filter(function(n){return !(n.all?(n.reads||[]).length:n.read)}).length+' not read yet':'None yet')+'</small></span></button>'+'<button data-wso="1" class="wprow out">Sign out '+esc(S.who)+'</button>':'');$('wp').classList.add('show')}
+function openWho(){if(!S.people.length){openFR();return}$('wpm').textContent='';$('wpl').innerHTML=S.people.map(function(p){var me0=p.name===S.who;return'<button data-wp="'+esc(p.name)+'" class="wprow'+(me0?' cur':'')+'"><span class="av">'+esc(inits(p.name))+'</span><span class="wpn">'+esc(p.name)+'<small>'+esc(roleName(p.role))+(me0?' · signed in':'')+'</small></span></button>'}).join('')+'<button data-wpn="1" class="wprow add"><span class="av">+</span><span class="wpn">Add new user<small>'+(isStaff()?'Picks their own code':'An owner or manager enters their code first')+'</small></span></button>'+(S.who?'<button data-wnote="1" class="wprow"><span class="av">✎</span><span class="wpn">Leave a note<small>For the next person, or someone by name</small></span></button>'+'<button data-ssum="1" class="wprow"><span class="av">✓</span><span class="wpn">Shift summary<small>What was done, missed and moved</small></span></button>'+'<button data-wnotes="1" class="wprow"><span class="av">≡</span><span class="wpn">Notes<small>'+((S.notes||[]).length?(S.notes||[]).length+' note'+((S.notes||[]).length===1?'':'s')+' · '+(S.notes||[]).filter(function(n){return !(n.all?(n.reads||[]).length:n.read)}).length+' not read yet':'None yet')+'</small></span></button>'+'<button data-wso="1" class="wprow out">Sign out '+esc(S.who)+'</button>':'');$('wp').classList.add('show')}
 function cntTile(t){var c=S.cnt[t.id]||{n:0},ok=c.n>=t.times;
   return'<div class="trow"><button class="task '+(ok?'done':'')+'" data-c="'+t.id+'" data-lpc="'+t.id+'"><span class="box" style="width:auto;min-width:30px;padding:0 6px">'+c.n+'/'+t.times+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(c.last?'Last: '+esc(c.who)+' at '+c.last:t.times+' times a day')+'</span></span></button></div>'}
 function ivTile(t){var left=t.every-t.last,d=t.done;
@@ -1190,7 +1209,7 @@ function today(){
   var info='';
   if(S.viewPrev){var pm=prevModel(),pst=pm.missed.length;info='<span>'+dlabel(S.prevDay.key)+' · '+fmtT(yp.start)+' to '+fmtT(yp.end)+'</span>'+(pst?'<span class="tag bad">'+pst+' missed</span>':'<span class="tag ok">All done</span>')}
   else{var st=stats(view);info='<span>'+(view.p.start===view.p.end?'All day':fmtT(view.p.start)+' to '+fmtT(view.p.end))+(caresOn()&&view.isNow&&careNext()?' · next cares '+fmtT(careNext()):'')+(view.p.early?' · started by '+esc(view.p.early.who):'')+'</span>'+(st.open===0?'<span class="tag ok">All done</span>':'<span class="tag up">'+st.open+' left</span>'+(st.over?'<span class="tag bad">'+st.over+' overdue</span>':''))+(view.isNow&&!inP(cur,mn)?'<span class="tag up">'+(offMin(mn)<offMin(mins(cur.start))?'Starts at '+fmtT(cur.start):'After hours · new day at '+fmtT(S.resetAt))+'</span>':'')}
-  h+='<div class="shbar"><div class="shl">'+sw+'<span class="shinfo">'+info+'</span></div><div class="shr">'+lowb+(S.who?'<button data-wnote="1" class="notebtn">'+ICO.note+'<span>Leave a note</span></button>':'')+'<button id="otadd" class="addbtn">+ Add task</button></div></div>';
+  h+='<div class="shbar"><div class="shl">'+sw+'<span class="shinfo">'+info+'</span></div><div class="shr">'+lowb+(S.who?'<button data-ssum="1" class="notebtn" aria-label="Shift summary">'+ICO.sum+'<span>Summary</span></button><button data-wnote="1" class="notebtn">'+ICO.note+'<span>Leave a note</span></button>':'')+'<button id="otadd" class="addbtn">+ Add task</button></div></div>';
   if(!S.viewPrev&&view.isNow)h+=typLine();
   var back=function(){return'<button data-shv="cur">Back to '+esc(cur.name)+'</button>'};
   if(S.viewPrev){h+='<div class="vb"><span>Looking back at '+(night(yp)?'last night':esc(yp.name)+' on '+dlabel(S.prevDay.key))+'. Missed tasks can still be checked off; they’re logged as done late.</span>'+back()+'</div>';return addInfo(h+prevPanel())}
@@ -1669,6 +1688,10 @@ document.addEventListener('click',function(e){
   if(b.id==='whob'){openWho();return}
   if(b.dataset.wso){$('wp').classList.remove('show');signOut();return}
   if(b.dataset.wnote){$('wp').classList.remove('show');noteNew('');return}
+  if(b.dataset.ssum){$('wp').classList.remove('show');openSS();return}
+  if(b.dataset.ssv){drawSS(b.dataset.ssv);return}
+  if(b.dataset.ssnote){$('ss').classList.remove('show');noteNew('');return}
+  if(b.dataset.emv){fillEm(b.dataset.emv==='meds');$('modal').querySelector('.card').scrollTop=0;return}
   if(b.dataset.wnotes){$('wp').classList.remove('show');notesList();return}
   if(b.id==='ntnew'){noteNew('');return}
   if(b.id==='ntmore'){notesList(true);return}
@@ -2590,6 +2613,9 @@ var GDS=[
  {id:'count',g:'day',t:'Count supplies',d:'Keep the counts right so you know what’s running low',go:'stock',
   s:['Open the <b>Supplies</b> tab.','Tap <b>−</b> or <b>+</b> to change a count, or tap the number to type it.','Low supplies stay at the top and show in red. The number on the Supplies tab says how many are low.'],
   n:['Supplies used by a task go down on their own when the task is checked off.','When a delivery comes, tap <b>Check in</b> on the order under <b>On order</b>. Anyone signed in can do this.','Counting up something that’s on order? The board asks if the order arrived.']},
+ {id:'shiftsum',g:'day',t:'See what happened on a shift',d:'What was done, missed and moved, in one place',go:'shiftsum',
+  s:['On Today, tap <b>Summary</b> (or <b>Shift summary</b> in the list under your name).','Choose the shift at the top. Anything not done is listed first, then meds and feeds, then everything else.','Leaving? Tap <b>Leave a note</b> at the bottom to add what a checklist can’t say.'],
+  n:['It shows what was checked off on the board. It doesn’t replace talking to each other, or a nurse’s own charting.']},
  {id:'notes',g:'day',t:'Leave and read notes',d:'Pass on anything the next person should know',go:'notes',
   s:['To read notes, tap <b>Notes</b> at the top. A number on it means new notes for you.','To write one, tap <b>Leave a note</b> on Today (or in the list under your name).','Choose who it’s for: <b>Whoever signs in next</b>, <b>Everyone</b>, or one person. Then <b>Save note</b>.'],
   n:['Everyone can read every note, and each one is kept in the Log.']},
@@ -2600,7 +2626,7 @@ var GDS=[
   s:['Open the <b>Log</b> tab. The newest entries are at the top.','Narrow it down with <b>Dates</b>, <b>Task or supply</b>, <b>Person</b> and <b>Show</b> (for example <b>Missed only</b> or <b>Notes</b>).','Tap <b>Clear filters</b> to see everything again.'],
   n:['Owners and managers can tap <b>Download spreadsheet</b> to save the Log as a file.']},
  {id:'sos',g:'day',t:'In an emergency',d:'Numbers, what to tell 911, and the plan',go:'sos',
-  s:['Tap the red <b>Emergency</b> button at the top right. It’s on every screen.','Call the numbers listed, read out <b>What to tell 911</b>, and follow the plan.'],
+  s:['Tap the red <b>Emergency</b> button at the top right. It’s on every screen.','Call the numbers listed, read out <b>What to tell 911</b>, and follow the plan.','When help arrives, tap <b>Meds for paramedics</b> for allergies, meds and feeds, and when each was last checked off.'],
   n:['An owner fills this in from Manage → Emergency info (see <b>Fill in emergency info</b>).']},
  {id:'ipad',g:'day',t:'Alerts, light or dark, and keeping the screen on',d:'Settings for this iPad',go:'settings',
   s:['Tap ⚙ at the top right.','<b>Appearance</b>: Dark or Light.','<b>Keep the screen on</b>: On stops the iPad going to sleep while the board is open.','<b>When a timed task is due</b>: Chime, Banner, or Off.'],
@@ -2640,7 +2666,7 @@ var GDS=[
   s:['Open Manage, then the <b>How-to</b> tab, and tap <b>+ New guide</b>.','Give it a title and write the steps, one per line.','Add photos or a video link if they help.','Tick the tasks it belongs to, then <b>Save</b>.'],
   n:['Those tasks then show the how-to button on Today.']},
  {id:'emer',g:'run',who:'emer',t:'Fill in emergency info',d:'What the Emergency button shows',go:'menu',
-  s:['Open Manage → <b>Emergency info</b>.','Fill in who you’re caring for, the top message, the phone numbers, what to tell 911, and the plan (one step per line).','Save it, then tap <b>Emergency</b> to check how it looks.']},
+  s:['Open Manage → <b>Emergency info</b>.','Fill in who you’re caring for, the top message, allergies, the phone numbers, what to tell 911, and the plan (one step per line).','Save it, then tap <b>Emergency</b> to check how it looks.']},
  {id:'show',g:'run',who:'owner',t:'Choose what shows on Today',d:'Supplies, how-tos and the setup checklist',go:'show',
   s:['Open Manage → <b>What shows on Today</b>.','Show or hide supply warnings and the how-to button on tasks.'],
   n:['Hiding them doesn’t stop anything: counts still go down and guides stay in the How-to tab.','<b>Show checklist</b> brings back the setup checklist.']},
@@ -2650,7 +2676,7 @@ var GDS=[
  {id:'owner',g:'run',who:'owner',t:'Recovery key and starting fresh',d:'If an owner’s code is forgotten',go:'admin',
   s:['Open Manage → <b>Owner tools</b>.','Create a <b>Recovery key</b> and keep it safe. It resets a forgotten owner code.','Add a <b>code hint</b> that only you will understand.'],
   n:['<b>Start fresh</b> erases everything on this iPad. Save a backup first.']}];
-var GDQ='',GDI=null,GDN={today:'Today',week:'This week',library:'How-to',stock:'Supplies',log:'Log',menu:'Manage',edit:'All tasks',periods:'Shifts',cares:'Cares times',typ:'Typical day',people:'People and roles',data:'Backups and data',show:'What shows on Today',admin:'Owner tools',who:'Who’s here',notes:'Notes',settings:'Settings',sos:'Emergency'},
+var GDQ='',GDI=null,GDN={shiftsum:'Shift summary',today:'Today',week:'This week',library:'How-to',stock:'Supplies',log:'Log',menu:'Manage',edit:'All tasks',periods:'Shifts',cares:'Cares times',typ:'Typical day',people:'People and roles',data:'Backups and data',show:'What shows on Today',admin:'Owner tools',who:'Who’s here',notes:'Notes',settings:'Settings',sos:'Emergency'},
   GDP={sched:'tasks and schedules',stock:'supplies',guides:'how-to guides',emer:'emergency info'};
 function gdWho(g){return!g.who?'':g.who==='owner'?'Owners':g.who==='staff'?'Owners and managers':'Owners, and managers who can change '+GDP[g.who]}
 /* by role, not by S.adminOk: whether this person could do it once Manage is open */
@@ -2675,6 +2701,7 @@ function gdOne(id){var g=GDS.filter(function(x){return x.id===id})[0];if(!g)retu
 function gdGo(id){var g=GDS.filter(function(x){return x.id===id})[0],t=g&&g.go;if(!t)return;$('gd').classList.remove('show');$('st').classList.remove('show');
   if(t==='who'){openWho();return}
   if(t==='notes'){if(needWho())return;notesList();return}
+  if(t==='shiftsum'){if(needWho())return;openSS();return}
   if(t==='settings'){fillSt();$('st').classList.add('show');return}
   if(t==='sos'){fillEm();$('modal').classList.add('show');return}
   if(t==='menu'||AREA[t]||g.g==='run'){if(!S.adminOk){unlock(t);return}goArea(t);window.scrollTo(0,0);return}
@@ -3056,23 +3083,112 @@ function sleepRs(){var n=ptName();return n?n+'’s sleeping':ED.sleep}
 function ideaNote(){var n=ptName();return n?'Things to do with '+n+' when there’s time. Ask '+n+'’s care team which ones are right.':ED.ideaNote}
 /* ---- emergency screen ---- */
 var EM=null;
-function fillEm(){var e=S.emer,h='',pn=ptName();
+/* two views, one tap apart: who to call and the plan; the meds list for paramedics. It always opens on the first. */
+function fillEm(meds){var e=S.emer,pn=ptName(),h='<div class="seg sseg" role="group" aria-label="What to show"><button data-emv="call" class="'+(meds?'':'on')+'" aria-pressed="'+!meds+'">Call and plan</button><button data-emv="meds" class="'+(meds?'on':'')+'" aria-pressed="'+!!meds+'">Meds for paramedics</button></div>',h0=h;
+  if(meds){$('emv').innerHTML=h+emMeds();return}
   if(pn)h+='<p class="note" style="margin:0 0 10px">Caring for <b>'+esc(pn)+'</b></p>';
   if(e.alert)h+='<p class="emal">'+esc(e.alert)+'</p>';
+  if(e.allergy)h+='<p class="sec">Allergies</p><p class="emtx">'+esc(e.allergy)+'</p>';
   if(e.contacts.length){h+='<p class="sec">Phone numbers</p>';e.contacts.forEach(function(c){h+='<div class="emr"><span>'+esc(c.n||'Number')+'</span><b>'+(c.p?esc(c.p):'<span style="color:var(--mut);font-size:16px;font-weight:400">Not set</span>')+'</b></div>'})}
   if(e.tell)h+='<p class="sec">What to tell 911</p><p class="emtx">'+esc(e.tell)+'</p>';
   var st=(e.plan||'').split('\n').map(function(x){return x.trim()}).filter(Boolean);
   if(st.length)h+='<p class="sec">Emergency plan</p>'+(st.length>1?'<ol class="emol">'+st.map(function(x){return'<li>'+esc(x)+'</li>'}).join('')+'</ol>':'<p class="emtx">'+esc(st[0])+'</p>');
-  $('emv').innerHTML=h||'<p class="note">Nothing added yet.</p>'}
+  $('emv').innerHTML=h!==h0?h:h+'<p class="note">Nothing added yet.</p>'}
 function openEmEd(){EM=JSON.parse(JSON.stringify(S.emer));EM.pt=ptName();$('eme').textContent='';drawEmEd();$('emed').classList.add('show')}
 function drawEmEd(){var h='<p class="note" style="margin-top:0">Who you’re caring for</p><input type="text" id="empt" maxlength="24" value="'+esc(EM.pt||'')+'" placeholder="Their first name" autocomplete="off" aria-label="Name of the person you’re caring for" style="width:100%;margin-bottom:4px"><p class="note" style="margin:0 0 12px">Shown on this screen and used in place of “he” or “she.”</p>';
   h+='<p class="note">Top message (shown in red)</p><input type="text" id="ema" value="'+esc(EM.alert)+'" aria-label="Top message" style="width:100%;margin-bottom:10px">';
+  h+='<p class="note">Allergies</p><input type="text" id="emal" maxlength="200" value="'+esc(EM.allergy||'')+'" placeholder="Drug, food, latex… or “None known”" autocomplete="off" aria-label="Allergies" style="width:100%;margin-bottom:10px">';
   h+='<p class="note">Phone numbers</p>'+EM.contacts.map(function(c,i){return'<div class="row" style="border:0;padding:0 0 8px"><input type="text" value="'+esc(c.n)+'" data-emn="'+i+'" placeholder="Who (e.g. Hospital)" aria-label="Who"><input type="text" inputmode="tel" value="'+esc(c.p)+'" data-emp="'+i+'" placeholder="Phone number" aria-label="Phone number" style="flex:1;min-width:150px"><button data-emdel="'+i+'" aria-label="Remove this number">×</button></div>'}).join('')+'<button data-emadd="1" style="margin-bottom:12px">+ Add a number</button>';
   h+='<p class="note">What to tell 911</p><textarea id="emt" aria-label="What to tell 911">'+esc(EM.tell)+'</textarea>';
   h+='<p class="note">Emergency plan (one step per line)</p><textarea id="empl" aria-label="Emergency plan" style="min-height:140px">'+esc(EM.plan)+'</textarea>';
   $('emf').innerHTML=h;
   var pv=EM.pt||'';$('empt').oninput=function(){var n=ptClean(this.value),a=$('ema');if(alertIsDef(a.value.trim(),pv))a.value=defAlert(n);pv=n}}
-function emRead(){EM.pt=ptClean($('empt').value);EM.alert=$('ema').value.trim();EM.tell=$('emt').value;EM.plan=$('empl').value;EM.contacts=EM.contacts.map(function(c,i){var a=$('emf').querySelector('[data-emn="'+i+'"]'),b=$('emf').querySelector('[data-emp="'+i+'"]');return{n:a?a.value.trim():c.n,p:b?b.value.trim():c.p}})}
+function emRead(){EM.pt=ptClean($('empt').value);EM.alert=$('ema').value.trim();EM.allergy=$('emal').value.trim();EM.tell=$('emt').value;EM.plan=$('empl').value;EM.contacts=EM.contacts.map(function(c,i){var a=$('emf').querySelector('[data-emn="'+i+'"]'),b=$('emf').querySelector('[data-emp="'+i+'"]');return{n:a?a.value.trim():c.n,p:b?b.value.trim():c.p}})}
+/* ---- shift summary: what was done, missed and moved in one shift, for whoever takes over ----
+   Read-only. Uses the same models as the board (periodModel/careSplit for today, prevModel for the last shift of
+   yesterday), so it can never disagree with what the board shows. Views: 'prev' = last shift of yesterday, or a shift id. */
+function ssViews(){var ps=curPeriods(),cur=nowP(),i=0,out=[];ps.forEach(function(q,k){if(q.id===cur.id)i=k});
+  if(i>0)out.push([ps[i-1].id,'Last shift',ps[i-1].name]);else if(prevOK())out.push(['prev','Last shift',S.prevDay.periods[S.prevDay.periods.length-1].name]);
+  out.push([cur.id,'This shift',cur.name]);return out}
+/* opens on the last shift while this one is new (first 2 hours), afterwards on this one */
+function openSS(){var v=ssViews(),nw=new Date(),c=nowP(),on=offMin(nw.getHours()*60+nw.getMinutes())-offMin(mins(c.start));drawSS(v.length>1&&on<120?v[0][0]:v[v.length-1][0]);$('ss').classList.add('show')}
+function ssWin(key,p){var q=key.split('-'),a=mins(S.resetAt)+offMin(mins(p.start));return[new Date(+q[0],+q[1]-1,+q[2],0,a).getTime(),new Date(+q[0],+q[1]-1,+q[2],0,a+perLen(p)).getTime()]}
+function ssMv(m,bag,p,now){var t=T(m.tid);if(!t)return null;var d=(bag||{})[m.tid+'|'+m.from],to=m.to==='at'?fmt(new Date(m.ts)):m.to==='tomorrow'?'tomorrow':pn(m.to);
+  return{t:t,name:t.name,txt:(m.from===p.id?'':'From '+pn(m.from)+' ')+(m.from===p.id?'To ':'to ')+to+(m.who?' by '+m.who:'')+(m.reason?' · '+m.reason:''),d:d}}
+/* {miss,todo,done,prn,moved}: rows of {t,name,when,d:{who,time,late}} */
+function ssData(v){var out={miss:[],todo:[],done:[],prn:[],moved:[]},now=Date.now(),nw=new Date(),mn=nw.getHours()*60+nw.getMinutes(),prev=v==='prev',P=S.prevDay,p,key,moves,cm;
+  var put=function(t,name,when,d,over,why){(d?out.done:over?out.miss:out.todo).push({t:t,name:name,when:when,d:d||null,why:why||''})};
+  if(prev){var m=prevModel();p=m.p;key=P.key;moves=P.moves||[];cm=P.cmv||{};
+    m.done.concat(m.missed).forEach(function(x){put(x.t,x.t.name,x.when,x.d,true,x.kind==='n'&&!x.d?x.n+' of '+x.t.times+' done':'')});
+    prevIv().forEach(function(x){put(T(x.id),x.name,'',x.d,true)});out.prn=prevPrn();
+    var own=function(q){var c=P.periods.filter(function(z){return inP(z,q)});c.sort(function(a,b){return perLen(a)-perLen(b)});return c[0]||P.periods[0]};
+    /* a task moved into this shift, or to a time in it, was this shift's to do */
+    moves.forEach(function(q){var t=T(q.tid),w=q.to==='at'?new Date(q.ts):null,win=ssWin(key,p),here=q.to===p.id||w&&q.ts>=win[0]&&q.ts<win[1];if(t&&here)put(t,t.name,w?fmt(w):'',(P.done||{})[q.tid+'|'+q.from],true,'Moved here')});
+    S.tasks.forEach(function(t){if(t.appt||t.done)return;if(t.once&&t.date===key&&(!t.time||own(mins(t.time)).id===p.id))put(t,t.name,t.time?fmtT(t.time):'',null,true,'One-time, still on the board');
+      else if(t.every>0&&t.missedFor&&t.every-t.last<0)put(t,t.name,'',null,true,'Was due '+dlabel(ivDue(t))+', still on the board')})}
+  else{p=pidP(v)||nowP();key=S.dayKey;moves=S.moves;cm=S.cmv||{};var md=periodModel(p,nowP()),cg=careSplit(md.sls,p,mn),past=!md.isNow&&perEnded(p);
+    cg.plain.forEach(function(x){var d=x.o?x.t.done:x.m?S.done[x.t.id+'|'+x.m.from]:S.cdone[x.t.id+'@'+x.x];put(x.t,x.t.name,x.o||x.m?fmtT(x.x):slotLbl(x.t,x.x),d,past||slotOver(x,p),x.m?'Moved here':'')});
+    cg.cards.forEach(function(c){c.items.forEach(function(i){if(cm[i.t.id+'@'+c.x])return;put(i.t,i.t.name,fmtT(c.ex),S.cdone[i.t.id+'@'+c.x],past||c.diff>=slotGrace(i.t,c.x),i.v?'Moved here from the '+fmtT(i.v)+' cares':'')})});
+    md.dueIv.forEach(function(t){put(t,t.name,'',t.done,past||t.every-t.last<0,t.every-t.last<0&&!t.done?'Was due '+dlabel(ivDue(t)):'')});
+    md.onceU.forEach(function(t){put(t,t.name,'',t.done,past||t.date<bizDay(),'One-time')});
+    md.cnts.forEach(function(t){var c=S.cnt[t.id]||{n:0};put(t,t.name,'',c.n>=t.times?{who:c.who||'',time:c.last||''}:null,false,c.n+' of '+t.times+' done')});
+    md.list.forEach(function(t){put(t,t.name,'',S.done[t.id+'|'+p.id],past)});out.prn=prnIn(key,p)}
+  var win=ssWin(key,p),bag=prev?P.done:S.done;out.p=p;out.key=key;out.win=win;
+  moves.forEach(function(q){if(q.from!==p.id)return;var r=ssMv(q,bag,p,now);if(r)out.moved.push(r)});
+  Object.keys(cm).forEach(function(k){var t=T(+k.split('@')[0]),x=k.split('@')[1],c=cm[k],ps=prev?P.periods:curPeriods(),o=ps.filter(function(z){return inP(z,mins(x))}).sort(function(a,b){return perLen(a)-perLen(b)})[0];
+    if(t&&o&&o.id===p.id)out.moved.push({t:t,name:t.name,txt:'From the '+fmtT(x)+' to the '+fmtT(c.to)+' cares'+(c.who?' by '+c.who:'')+(c.reason?' · '+c.reason:''),d:((prev?P.cdone:S.cdone)||{})[t.id+'@'+c.to]})});
+  /* every-few-days and one-time tasks pushed a day leave no move behind, only a Log line */
+  S.log.forEach(function(r){if(r.a!=='Pushed'||r.tid==null)return;var ts=new Date(r.ts).getTime(),t=T(r.tid);if(ts<win[0]||ts>=win[1]||!t||!(t.once||t.every>0))return;if(!out.moved.some(function(x){return x.t===t}))out.moved.push({t:t,name:t.name,txt:'To tomorrow by '+r.who})});
+  out.notes=(S.notes||[]).filter(function(n){return n.ts>=win[0]&&n.ts<win[1]});return out}
+function ssLi(x,right){var o=ordTxt(x.t);return'<li><span class="ssn">'+esc(x.name)+(o?' <b>'+esc(o)+'</b>':'')+(x.sub?'<small>'+esc(x.sub)+'</small>':'')+'</span>'+right+'</li>'}
+function ssSec(t,n,rows){return rows?'<p class="sec">'+t+(n?'<span class="sc">'+n+'</span>':'')+'</p><ul class="ssl">'+rows+'</ul>':''}
+function ssMeas(t){return !!(t&&t.order&&t.order.kind)}
+function drawSS(v){var vs=ssViews();if(!vs.some(function(x){return x[0]===v}))v=vs[vs.length-1][0];
+  var D=ssData(v),p=D.p,live=v===nowP().id,who=[],h='',add=function(n){if(n&&who.indexOf(n)<0)who.push(n)};
+  D.done.forEach(function(x){add(x.d.who)});D.prn.forEach(function(x){x.h.forEach(function(e){add(e.who)})});
+  if(vs.length>1)h+='<div class="seg sseg" role="group" aria-label="Which shift">'+vs.map(function(x){var on=x[0]===v;return'<button data-ssv="'+x[0]+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'">'+x[1]+' · '+esc(x[2])+'</button>'}).join('')+'</div>';
+  h+='<p class="sshd">'+dlabel(D.key)+' · '+(p.start===p.end?'All day':fmtT(p.start)+' to '+fmtT(p.end))+(live?' · so far':'')+'</p><p class="note" style="margin:0">'+(who.length?'Checked off by '+who.map(esc).join(', ')+'.':'Nothing was checked off.')+'</p>';
+  h+=D.miss.length?ssSec(live?'Overdue':'Not checked off',D.miss.length,D.miss.map(function(x){x.sub=x.why;return ssLi(x,'<span class="tag bad">'+(live?'Overdue':'Missed')+(x.when?' · '+x.when:'')+'</span>')}).join('')):D.done.length||D.todo.length?'<p class="ssok">✓ '+(live?'Nothing is overdue':'Nothing was missed')+'</p>':'';
+  var dn=function(x){return'<span class="ssw">'+esc(x.d.who)+' · '+esc(x.d.time)+(x.d.late?' · late':'')+'</span>'},ms=D.done.filter(function(x){return ssMeas(x.t)}),rest=D.done.filter(function(x){return !ssMeas(x.t)});
+  h+=ssSec('Meds, feeds and measurements',ms.length,ms.map(function(x){x.sub=(x.when?'For '+x.when:'')+(x.why?(x.when?' · ':'')+x.why:'');return ssLi(x,dn(x))}).join(''));
+  h+=ssSec('As needed',D.prn.length,D.prn.map(function(x){return ssLi({t:x.t,name:x.t.name,sub:x.h.map(function(e){return e.who+' at '+fmt(new Date(e.ts))}).join(' · ')},'<span class="ssw">'+(x.h.length===1?'1 time':x.h.length+' times')+'</span>')}).join(''));
+  h+=ssSec('Moved',D.moved.length,D.moved.map(function(x){return ssLi({t:x.t,name:x.name,sub:x.txt},x.d?'<span class="ssw">Done · '+esc(x.d.who)+' · '+esc(x.d.time)+'</span>':'')}).join(''));
+  if(D.todo.length)h+=ssSec(live?'Still to do this shift':'Still to do',D.todo.length,D.todo.map(function(x){x.sub=x.why;return ssLi(x,x.when?'<span class="ssw">'+x.when+'</span>':'')}).join(''));
+  if(rest.length)h+='<p class="sec">Also done<span class="sc">'+rest.length+'</span></p><p class="sspl">'+rest.map(function(x){return esc(x.name)+(x.when?' ('+x.when+')':'')+(x.d.late?', late':'')}).join(' · ')+'</p>';
+  if(D.notes.length)h+='<p class="sec">Notes from this shift</p>'+D.notes.map(function(n){return noteHtml(n)}).join('');
+  var low=supOn()?S.stock.filter(isLow):[];if(low.length)h+=ssSec('Supplies low now',low.length,low.map(function(i){var o=nextOrd(i.id);return ssLi({name:i.name,sub:o?'On order, '+(o.expected?whenLbl(o.expected):'no date'):'Not on order'},'<span class="ssw">'+onHand(i)+'</span>')}).join(''));
+  h+='<p class="note" style="margin:16px 0 12px">Times are when each task was checked off on the board. This doesn’t replace talking to each other or a nurse’s own charting.</p>';
+  if(S.who)h+='<button data-ssnote="1" class="tpok" style="width:100%">Leave a note</button>';
+  $('ssb').innerHTML=h;var c=$('ss').querySelector('.card');if(c)c.scrollTop=0}
+/* ---- meds for paramedics (Emergency screen) ----
+   Says "checked off", never "given": that is all the board knows. An empty allergies box says it is empty, never "none". */
+/* the newest check-off of a task that wasn't undone, from the Log */
+function lastOff(t){var skip=[],i,r,k,hit;for(i=0;i<S.log.length;i++){r=S.log[i];if(r.tid==null||+r.tid!==t.id)continue;if(r.a==='Undid'){skip.push(r.d);continue}if(r.a!=='Completed'&&r.a!=='Logged')continue;
+    hit=-1;for(k=0;k<skip.length;k++)if(String(r.d).indexOf(skip[k])===0){hit=k;break}if(hit>-1){skip.splice(hit,1);continue}
+    var m=/ at (\d{1,2}(?::\d\d)? [AP]M)/.exec(String(r.d).slice(t.name.length));return{ts:new Date(r.ts).getTime(),who:r.who,late:/ · late( ·|$)/.test(r.d),slot:m?m[1]:''}}
+  var hs=t.hist||[],l=hs[hs.length-1];return l?{ts:l.ts,who:l.who}:null}
+function schedTxt(t){if(t.prn)return'As needed'+(t.gap?', at least '+t.gap+' hours apart':'');if(t.once)return'One time, '+dlabel(t.date)+(t.time?' at '+fmtT(t.time):'');
+  if(t.at&&t.at.length)return t.at.slice().sort(function(a,b){return offMin(mins(a))-offMin(mins(b))}).map(function(x){return slotLbl(t,x)}).join(', ')+(dayTxt(t)?' · '+dayTxt(t):' · every day');
+  if(t.times>0)return t.times+' times a day';if(t.every>0)return fl(t)+', next due '+dlabel(ivDue(t));
+  return(t.periods||[]).length?'Once per shift ('+t.periods.map(pn).join(', ')+')'+(dayTxt(t)?' · '+dayTxt(t):''):'No times set'}
+/* doses due in the last 24 hours that nobody checked off (set times, and once-per-shift ones when the shift is over), saying so if they were moved. Doses from before the task was added don't count. */
+function medGaps(t){var born=0;S.log.some(function(r){if(r.a!=='Added task'||r.tid==null||+r.tid!==t.id)return false;born=new Date(r.ts).getTime();return true});
+  var out=[],now=Date.now(),dy=function(ts){return ymdS(new Date(ts))===ymdS(new Date())?'today':'yesterday'},scan=function(key,cd,cm,cs,ps,dn,mvs){
+  if(!t.every&&!t.once&&!t.prn&&!(t.times>0)&&!(t.at&&t.at.length))ps.forEach(function(p){if((t.periods||[]).indexOf(p.id)<0||!perOn(t,p,key)||(dn||{})[t.id+'|'+p.id])return;var end=ssWin(key,p)[1],m=(mvs||[]).filter(function(z){return z.tid===t.id&&z.from===p.id})[0];
+    if(m&&(dn||{})[t.id+'|'+m.to]||end>now||now-end>864e5)return;out.push({ts:end,txt:p.name+' shift'+(m?', moved to '+(m.to==='at'?fmt(new Date(m.ts)):pn(m.to)):'')})});
+  (t.at||[]).forEach(function(x){if(!slotOn(t,x,key))return;var k=t.id+'@'+x,q=calKey(key,x).split('-'),m=mins(x),ts=new Date(+q[0],+q[1]-1,+q[2],Math.floor(m/60),m%60).getTime();
+    if(ts>now||now-ts>864e5||(cd||{})[k])return;var mv=(cm||{})[k];if(mv&&(cd||{})[t.id+'@'+mv.to])return;out.push({ts:ts,txt:fmtT(x)+' '+dy(ts)+(mv?', moved to '+fmtT(mv.to):(cs||{})[x]&&t.cares?', moved to '+fmtT(cs[x].to):'')})})};
+  var P=S.prevDay;if(prevOK())scan(P.key,P.cdone,P.cmv,P.cshift,P.periods,P.done,P.moves);scan(S.dayKey,S.cdone,S.cmv,S.cshift,curPeriods(),S.done,S.moves);return out.filter(function(x){return x.ts>=born}).sort(function(a,b){return a.ts-b.ts}).map(function(x){return x.txt})}
+function emRow(t){var o=t.order,l=lastOff(t),g=medGaps(t),w=function(ts){return noteWhen(ts)},n24=t.prn?(t.hist||[]).filter(function(x){return Date.now()-x.ts<864e5}).length:0;
+  return'<li><span class="emln"><b>'+esc(t.name)+'</b><span class="emd">'+(o.amt||o.route?esc([o.amt,o.route].filter(Boolean).join(' · ')):'<span class="emfill">Amount not filled in</span>')+'</span><small>'+esc(schedTxt(t))+'</small>'+(o.note?'<small>'+esc(o.note)+'</small>':'')+
+    '<span class="emd">'+(l?'Last checked off '+w(l.ts)+' by '+esc(l.who)+(l.late?' (late'+(l.slot?', for '+l.slot:'')+')':''):'<span class="emfill">No check-off on the board</span>')+(n24?' · '+n24+' in the last 24 hours':'')+'</span></span>'+(g.length?'<span class="tag bad">Not checked off: '+g.join('; ')+'</span>':'')+'</li>'}
+function emMeds(){var e=S.emer,pn0=ptName(),by=function(k){return S.tasks.filter(function(t){return t.order&&t.order.kind===k&&!t.appt&&!(t.once&&(t.date>bizDay()))}).sort(function(a,b){return a.name.localeCompare(b.name)})},
+    med=by('med'),feed=by('feed'),oth=by('other'),sec=function(n,a){return a.length?'<p class="sec">'+n+'<span class="sc">'+a.length+'</span></p><ul class="ssl eml">'+a.map(emRow).join('')+'</ul>':''};
+  var h=(pn0?'<p class="note" style="margin:0 0 4px">Caring for <b>'+esc(pn0)+'</b></p>':'')+'<p class="note" style="margin:0">From this board at '+fmt(new Date())+', '+new Date().toLocaleDateString([],{month:'short',day:'numeric'})+'</p>';
+  h+='<p class="sec">Allergies</p><p class="emtx">'+(e.allergy?esc(e.allergy):'<span class="emfill">Not filled in. Ask the family.</span>')+'</p>';
+  if(!med.length)h+='<p class="sec">Medications</p><p class="emtx"><span class="emfill">No task is marked as a medication, so none are listed. Ask the family.</span></p>';
+  h+=sec('Medications',med)+sec('Feeds',feed)+sec('Other measured care',oth);
+  return h+'<p class="note" style="margin:16px 0 0">Only tasks marked Medication, Feeding or Other measured are listed. Anything else on the board, or given and not checked off, won’t be here. Times are when it was checked off, which can be later than when it was given.</p>'}
 /* ---- local persistence (this device only) ---- */
 var KEY=ED.key,TRANSIENT=['viewPrev','tyd','tyv','wkv','teNew','teNewPend','prevKey','tab','who','pend','pin','reason','adminOk','viewP','viewFrom','logf','logt','logi','logq','logd','logd1','logd2','logSpan','logCap','_lqf','flash','cxo'],saved=false,lastSave=null;
 function snap(full){var o={};Object.keys(S).forEach(function(k){if(TRANSIENT.indexOf(k)>-1)return;if(k==='log'){if(full||!LDBOK)o.log=cleanLog(S.log);return}o[k]=S[k]});return{app:ED.app,v:1,at:new Date().toISOString(),theme:document.documentElement.dataset.theme||'dark',state:o,media:full?mediaUsed():undefined}}
@@ -3110,7 +3226,7 @@ function stateSafe(o){var ok=function(a){return(Array.isArray(a)?a:[]).filter(fu
   Object.keys(o.cnt||{}).forEach(function(k){var c=o.cnt[k];if(!c||typeof c!=='object')delete o.cnt[k];else c.n=numOk(c.n,0)});
   if(!Array.isArray(o.people))return false;o.people=o.people.filter(function(p){return p&&typeof p.name==='string'&&p.name});if(!o.people.length)return false;
   o.people.forEach(function(p){if(p.lc!=null&&!lcOk(p.lc))delete p.lc;if(p.tips!=null&&(typeof p.tips!=='object'||Array.isArray(p.tips)))p.tips={}});
-  if(o.log!=null&&!Array.isArray(o.log))o.log=[];if(o.emer!=null&&typeof o.emer!=='object')delete o.emer;if(o.emer&&!Array.isArray(o.emer.contacts))o.emer.contacts=[];
+  if(o.log!=null&&!Array.isArray(o.log))o.log=[];if(o.emer!=null&&typeof o.emer!=='object')delete o.emer;if(o.emer&&!Array.isArray(o.emer.contacts))o.emer.contacts=[];if(o.emer&&o.emer.allergy!=null&&typeof o.emer.allergy!=='string')delete o.emer.allergy;
   if(o.dayKey!=null&&!ymdOk(o.dayKey))o.dayKey='';if(o.cwin!=null)o.cwin=!!o.cwin;
   if(o.typ!=null){if(typeof o.typ!=='object'||Array.isArray(o.typ))delete o.typ;else typMig(o.typ)}
   deepSafe(o,0);if(o.keepDays!=null&&typeof o.keepDays!=='number')o.keepDays=numOk(o.keepDays,182);return true}
