@@ -145,6 +145,70 @@ def reminder_tests(b, U):
     check('SR22 no script errors (reminders)', not any(p2.errs for c in ctxs for p2 in c.pages if hasattr(p2, 'errs')))
     for c in ctxs: c.close()
 
+def end_date_tests(b, U):
+    """EN. end dates (a 7-day antibiotic, a 10-day treatment). render() redraws the editor a moment later, so tests that read it call drawTE() too. Dec 23 2026 is a Wednesday; the board's day starts at 7 AM."""
+    import datetime as _dt
+    c = b.new_context(viewport={'width': 1080, 'height': 810}, timezone_id='UTC', service_workers='block')
+    pg = c.new_page(); pg.set_default_timeout(5000); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    at = lambda d, h, m=0: pg.clock.set_fixed_time(_dt.datetime(2026, 12, 1, h, m, tzinfo=_dt.timezone.utc) + _dt.timedelta(days=d - 1))
+    at(23, 18); setup(pg, U + 'index.html', 'Olive', '1111')
+    base = """S.people.forEach(p=>{p.toured=true;delete p.tips});S.setup=false;S.notifAsked=true;S.dueMode='off';S.adminOk=true;S.who='Olive';S.tab='today';
+      S.periods=[{id:'d',name:'Day',start:'07:00',end:'19:00'},{id:'n',name:'Night',start:'19:00',end:'07:00'}];S.resetAt='07:00';S.dayKey=bizDay();"""
+    def start(d, h, tasks, m=0):
+        at(d, h, m)
+        pg.evaluate("ts=>{document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));DRAFT=null;S.tasks=[];S.done={};S.cdone={};S.cnt={};S.moves=[];S.cares=[];S.prevDay=null;S.log=[];S.viewP=null;S.viewPrev=false;" + base + "ts.forEach(t=>S.tasks.push(Object.assign({name:'x',periods:[],every:0,needs:[]},t)));save();render()}", tasks)
+    roll = lambda d, h, m=0: (at(d, h, m), pg.evaluate('maybeReset();render()'))
+    log = lambda: pg.evaluate("S.log.map(r=>r.d).join(' | ')")
+    count = lambda i: pg.evaluate("""i=>{var t=T(i),n=0,z='';for(var k=0;k<30;k++){var key=addDays('2026-12-23',k);(t.at||[]).forEach(x=>{if(slotOn(t,x,key)){n++;z=calKey(key,x)+' '+x}})}return[n,z]}""", i)
+
+    start(23, 18, []); pg.click('#otadd'); pg.fill('#te [data-n]', 'Amoxicillin')
+    pg.evaluate("var t=DRAFT;setFreq(t.id,'clock');t.at=['08:00'];render();drawTE()"); pg.click('#te [data-eln$="|7"]')
+    one = pg.evaluate("[DRAFT.end,DRAFT.endn]"); pg.evaluate("DRAFT.at.push('20:00');render();drawTE()"); note = pg.inner_text('#te .ndl')
+    check('EN1 7 days picked in the evening is 14 doses: from tonight 8 PM to Dec 30 at 8 AM, worked out again when a time is added', one[0] == '2026-12-30' and '14 times in all: from today at 8 PM to Wed, Dec 30 at 8 AM' in note, str([one, note]))
+    pg.click('#teadd'); tid = pg.evaluate("S.tasks[0].id"); tk = pg.evaluate("[S.tasks[0].end,S.tasks[0].endn,S.tasks[0].len]")
+    n = count(tid)
+    check('EN2 it is saved as exactly those 14 doses: this morning’s 8 AM, already past, is not on the board as overdue', tk == ['2026-12-30', 1, None] and n == [14, '2026-12-30 08:00'] and 'last day' in log() and pg.locator('main [data-ct$="@08:00"]').count() == 0, str([tk, n, log()]))
+    pg.evaluate("T(%d).at=['08:30','20:00']" % tid); moved = count(tid)
+    check('EN3 moving a time does not drop the last dose', moved == [14, '2026-12-30 08:30'], str(moved))
+
+    start(30, 7, [{'id': 1, 'name': 'Amox', 'at': ['08:00', '20:00'], 'end': '2026-12-30', 'endn': 1}], 30)
+    a = pg.inner_text('main'); tiles = pg.locator('main [data-ct^="1@"]').count()
+    nf = pg.evaluate("nfPlan().filter(x=>x.key.indexOf('c:1@')===0).map(x=>x.key)")
+    check('EN4 on the last day only the last dose shows, marked “Last one”, and only it is lined up as a reminder', tiles == 1 and 'Last one' in a and nf == ['c:1@08:00:2026-12-30'], str([tiles, nf]))
+    wk = pg.evaluate("[0,1].map(k=>dayModels(k).reduce((n,m)=>n+m.sls.length,0))"); check('EN5 This week stops there too', wk == [1, 0], str(wk))
+    pg.evaluate("togCt('1@08:00')"); roll(31, 7, 30); lg1 = log(); off = pg.locator('main [data-ct^="1@"]').count(); ended = pg.evaluate("S.tasks.length===1&&isEnded(T(1))")
+    roll(32, 7, 30); lg2 = log()
+    check('EN6 the next day it is off the board, noted once in the Log, never logged as missed', off == 0 and ended and lg2.count('reached its end date') == 1 and 'Amox at' not in lg2.replace('Amox at 8 AM', '', 1), lg2)
+    pg.evaluate("S.tab='edit';render()"); t = pg.inner_text('main'); pg.click('main [data-te="1"]'); pg.fill('#te [data-end="1"]', '2027-01-03'); pg.locator('#te [data-end="1"]').dispatch_event('change')
+    check('EN7 it is kept under Ended in All tasks, and a later last day brings it back in full', 'ended, off the board' in t.lower() and pg.evaluate("!isEnded(T(1))&&!T(1).endn&&slotOn(T(1),'20:00')"), t[:200])
+
+    start(30, 21, [{'id': 1, 'name': 'Amox', 'at': ['08:00', '20:00'], 'end': '2026-12-30'}]); roll(31, 8); lg1 = log(); pv = pg.evaluate("prevModel().missed.map(x=>x.key)")
+    check('EN8 a last dose not checked off is logged missed and can still be checked off late the next day', 'Amox at 8 PM' in lg1 and pv == ['1@20:00'], str([lg1, pv]))
+    start(30, 21, [{'id': 1, 'name': 'Night med', 'at': ['02:00'], 'end': '2026-12-30'}, {'id': 2, 'name': 'Night neb', 'periods': ['n'], 'end': '2026-12-30'}])
+    x = pg.evaluate("[slotOn(T(1),'02:00','2026-12-29'),slotOn(T(1),'02:00','2026-12-30'),perOn(T(2),S.periods[1],'2026-12-30'),perOn(T(2),S.periods[1],'2026-12-31')]")
+    check('EN9 a 2 AM dose goes by the calendar date; a night shift counts for the evening it starts', x == [True, False, True, False], str(x))
+
+    kinds = [{'id': 1, 'name': 'Count', 'times': 3}, {'id': 2, 'name': 'Prn', 'prn': True}, {'id': 3, 'name': 'Iv', 'every': 2, 'last': 2}, {'id': 4, 'name': 'Shift', 'periods': ['d']}, {'id': 5, 'name': 'Care', 'cares': True, 'cw': [], 'at': ['12:00']}]
+    start(30, 10, [dict(k, end='2026-12-30') for k in kinds]); pg.evaluate("S.cares=[{id:'c1',t:'12:00'}];careSync();render()"); a = pg.inner_text('main')
+    roll(31, 10); z = pg.inner_text('main'); names = [k['name'] for k in kinds]
+    check('EN10 every kind of repeating task shows on its last day and is gone the next', all(n in a for n in names) and not any(n in z for n in names), a + '\n---\n' + z)
+    roll(32, 10); lg1 = log(); check('EN11 and is logged missed once, for the last day only', lg1.count('Count (0 of 3)') == 1 and lg1.count('Iv ·') == 1 and lg1.count('Shift (Day)') == 1, lg1)
+    start(30, 10, [dict(kinds[2], end='2026-12-30')]); pg.evaluate("openIv(3)"); pg.click('#pm [data-pi="3"]'); roll(31, 10)
+    check('EN12 pushing the last one to tomorrow keeps it: the last day moves too', 'Iv' in pg.inner_text('main') and pg.evaluate("T(3).end") == '2026-12-31')
+
+    start(23, 18, []); pg.click('#otadd'); pg.fill('#te [data-n]', 'Neb'); pg.evaluate("setFreq(DRAFT.id,'period');render();drawTE()"); pg.click('#te [data-eln$="|10"]')
+    p1 = pg.evaluate("[DRAFT.end,DRAFT.endn||0]"); pg.evaluate("setFreq(DRAFT.id,'times');DRAFT.times=4;DRAFT.needTimes=false;render();drawTE()"); p2 = pg.evaluate("[DRAFT.end,DRAFT.endn||0]")
+    check('EN13 10 days works for shifts (20 shifts, the current one first) and times per day (today is day 1)', p1 == ['2027-01-01', 0] and p2 == ['2027-01-01', 0], str([p1, p2]))
+    pg.evaluate("setFreq(DRAFT.id,'once');render();drawTE()"); check('EN14 one-time tasks have no end date', pg.locator('#te [data-eln]').count() == 0 and pg.evaluate("!DRAFT.end")); pg.evaluate('cancelNT()')
+    pg.click('#otadd'); pg.fill('#te [data-n]', 'Late'); pg.evaluate("setFreq(DRAFT.id,'clock');DRAFT.at=['08:00'];setEnd(DRAFT,bizDay());render();drawTE()"); pg.click('#teadd')
+    check('EN15 a task that would end before it ever shows is not added', 'end before' in pg.inner_text('#tem') and pg.evaluate("S.tasks.length") == 0); pg.evaluate('cancelNT()')
+    start(23, 10, [{'id': 1, 'name': 'Old', 'at': ['08:00', '20:00']}]); pg.evaluate("openTE(1)"); nochip = pg.locator('#te [data-eln="1|7"]').count() == 0
+    pg.click('#te [data-eln="1|d"]'); d1 = pg.evaluate("T(1).end"); pg.select_option('#te [data-endn="1"]', '1'); e1 = pg.evaluate("T(1).endn"); pg.click('#te [data-eln="1|0"]')
+    check('EN16 a task already on the board: pick a last day and last time, or go back to no end date', nochip and d1 == '2026-12-29' and e1 == 1 and pg.evaluate("!('end' in T(1))&&!('endn' in T(1))"), str([d1, e1]))
+    ok = pg.evaluate("(()=>{var st=JSON.parse(JSON.stringify(snap(true).state));st.tasks=[{id:1,name:'a',end:'<b>',endn:1},{id:2,name:'b',end:'2026-13-45'},{id:3,name:'c',end:'2026-12-30',endn:'1'},{id:4,name:'d',end:'2026-12-30',endn:1}];stateSafe(st);return JSON.stringify(st.tasks.map(t=>[t.id,t.end||0,t.endn||0]))})()")
+    check('EN17 a backup with a broken end date keeps the task and drops the date', ok == '[[1,0,0],[2,0,0],[3,"2026-12-30",0],[4,"2026-12-30",1]]', ok)
+    check('EN18 no script errors (end dates)', not errs, '; '.join(errs[:3])); c.close()
+
 def main():
     prev = None
     if '--prev' in sys.argv: prev = open(sys.argv[sys.argv.index('--prev') + 1]).read()
@@ -1720,6 +1784,7 @@ def main():
         check('J1 nothing wider than a phone screen', not bad, str(bad))
         check('J2 no script errors (phone)', not e3, '; '.join(e3[:3]))
         reminder_tests(b, U)
+        end_date_tests(b, U)
         b.close()
     srv.shutdown()
     fails = [r for r in results if not r[1]]

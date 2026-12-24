@@ -970,10 +970,10 @@ function notesList(more){NLIM=more?NLIM+30:30;var all=(S.notes||[]).slice().reve
   $('ntf').innerHTML=(S.who?'<button id="ntnew" class="tpok">Leave a note</button>':'')+'<button data-cl="nt">Close</button>';$('nt').classList.add('show')}
 function openWho(){if(!S.people.length){openFR();return}$('wpm').textContent='';$('wpl').innerHTML=S.people.map(function(p){var me0=p.name===S.who;return'<button data-wp="'+esc(p.name)+'" class="wprow'+(me0?' cur':'')+'"><span class="av">'+esc(inits(p.name))+'</span><span class="wpn">'+esc(p.name)+'<small>'+esc(roleName(p.role))+(me0?' · signed in':'')+'</small></span></button>'}).join('')+'<button data-wpn="1" class="wprow add"><span class="av">+</span><span class="wpn">Add new user<small>'+(isStaff()?'Picks their own code':'An owner or manager enters their code first')+'</small></span></button>'+(S.who?'<button data-wnote="1" class="wprow"><span class="av">✎</span><span class="wpn">Leave a note<small>For the next person, or someone by name</small></span></button>'+'<button data-wnotes="1" class="wprow"><span class="av">≡</span><span class="wpn">Notes<small>'+((S.notes||[]).length?(S.notes||[]).length+' note'+((S.notes||[]).length===1?'':'s')+' · '+(S.notes||[]).filter(function(n){return !(n.all?(n.reads||[]).length:n.read)}).length+' not read yet':'None yet')+'</small></span></button>'+'<button data-wso="1" class="wprow out">Sign out '+esc(S.who)+'</button>':'');$('wp').classList.add('show')}
 function cntTile(t){var c=S.cnt[t.id]||{n:0},ok=c.n>=t.times;
-  return'<div class="trow"><button class="task '+(ok?'done':'')+'" data-c="'+t.id+'" data-lpc="'+t.id+'"><span class="box" style="width:auto;min-width:30px;padding:0 6px">'+c.n+'/'+t.times+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(c.last?'Last: '+esc(c.who)+' at '+c.last:t.times+' times a day')+'</span></span></button></div>'}
+  return'<div class="trow"><button class="task '+(ok?'done':'')+'" data-c="'+t.id+'" data-lpc="'+t.id+'"><span class="box" style="width:auto;min-width:30px;padding:0 6px">'+c.n+'/'+t.times+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(c.last?'Last: '+esc(c.who)+' at '+c.last:t.times+' times a day')+(endNote(t)?' · '+endNote(t):'')+'</span></span></button></div>'}
 function ivTile(t){var left=t.every-t.last,d=t.done;
   var tag=d?'<span class="tag ok dn">'+esc(d.who)+' · '+d.time+'</span>':left<0?'<span class="tag bad">Overdue</span>':left===0?'<span class="tag up">Due today</span>':'<span class="tag up">In '+left+' day'+(left>1?'s':'')+'</span>';
-  return'<div class="trow"><button class="task '+(d?'done':'')+'" data-i="'+t.id+'"'+(!d&&left<=0?' data-lpi="'+t.id+'"':'')+'><span class="box">'+(d?'✓':'')+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(d?'Next due '+dlabel(ivDue(t)):fl(t)+(left>0&&left<=7?' · tap if done early':''))+'</span></span>'+tag+'</button></div>'}
+  return'<div class="trow"><button class="task '+(d?'done':'')+'" data-i="'+t.id+'"'+(!d&&left<=0?' data-lpi="'+t.id+'"':'')+'><span class="box">'+(d?'✓':'')+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(d?endNote(t)?'That was the last one':'Next due '+dlabel(ivDue(t)):fl(t)+(endNote(t)?' · '+endNote(t):'')+(left>0&&left<=7?' · tap if done early':''))+'</span></span>'+tag+'</button></div>'}
 function slotDiff(x,nm){return offMin(nm)-offMin(mins(x))}
 function perLen(p){var a=mins(p.start),b=mins(p.end);return a<b?b-a:1440-a+b}
 function curPeriods(){var o=S.shOv;if(!o||o.key!==S.dayKey||!o.st)return S.periods;var ps=S.periods.map(function(p){return{id:p.id,name:p.name,start:p.start,end:p.end}});
@@ -1004,12 +1004,12 @@ function onceTile(t){var td=bizDay(),d=t.done,od=t.date<td,now=new Date().getTim
 function soonTxt(n){return n<60?'in '+n+' min':'in '+Math.floor(n/60)+' hr'+(n%60?' '+(n%60)+' min':'')}
 function slotTile(s,p,soon){if(s.o)return onceTile(s.t);if(s.m)return deferTile(s,p);var nw=new Date(),nm=nw.getHours()*60+nw.getMinutes(),key=s.t.id+'@'+s.x,dn=S.cdone[key],diff=slotDiff(s.x,nm,p),g=slotGrace(s.t,s.x),we=winEnd(s.t,s.x),pr=preOf(s.t),gr=!dn&&diff<0&&pr&&-diff<=pr,rd=gr?readyTxt(s.t):'';
   var tg=dn?'<span class="tag ok dn">'+esc(dn.who)+' · '+dn.time+(dn.late?' · late':'')+'</span>':diff>=g?'<span class="tag stk bad"><small>Overdue</small>'+fmtT(we||s.x)+'</span>':diff>=0?(we?'<span class="tag stk" style="font-weight:700"><small>Any time</small>until '+fmtT(we)+'</span>':'<span class="tag stk" style="font-weight:700"><small>Due now</small>'+fmtT(s.x)+'</span>'):gr?'<span class="tag stk" style="font-weight:700"><small>Get ready</small>'+fmtT(s.x)+'</span>':'<span class="tag up'+(soon?' stk':'')+'">'+(soon?'<small>'+soonTxt(-diff)+'</small>':'')+fmtT(s.x)+'</span>';
-  var mt=dn?'':gr&&rd?'Have ready: '+rd:we?(diff>=g?'Window was ':'Any time ')+fmtT(s.x)+' to '+fmtT(we):'';
+  var mt=dn?'':gr&&rd?'Have ready: '+rd:we?(diff>=g?'Window was ':'Any time ')+fmtT(s.x)+' to '+fmtT(we):'',en=dn?'':endNote(s.t,s.x);if(en)mt=en+(mt?' · '+mt:'');
   return'<div class="trow"><button class="task '+(dn?'done':diff>=g?'over':diff>=0?'due':'')+'" data-ct="'+key+'"'+(dn?'':' data-lpt="'+key+'"')+'><span class="box">'+(dn?'✓':'')+'</span><span class="nm">'+esc(s.t.name)+'<span class="meta">'+esc(mt)+'</span></span>'+tg+'</button></div>'}
 function rtTile(t,p){var h='';
       var d=S.done[t.id+'|'+p.id];
       var mi=S.moves.filter(function(m){return m.tid===t.id&&m.to===p.id&&t.periods.indexOf(p.id)<0})[0];
-      h+='<div class="trow"><button class="task '+(d?'done':'')+'" data-k="'+t.id+'|'+p.id+'"'+(d?'':mi?' data-lpm="'+t.id+'|'+p.id+'"':' data-lp="'+t.id+'|'+p.id+'"')+'><span class="box">'+(d?'✓':'')+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(mi?'Moved from '+esc(pn(mi.from))+' by '+esc(mi.who)+(mi.reason?' · '+esc(mi.reason.toLowerCase()):''):'')+'</span></span>'+(d?'<span class="tag ok dn">'+esc(d.who)+' · '+d.time+(d.late?' · late':'')+'</span>':'')+'</button>'+'</div>';
+      h+='<div class="trow"><button class="task '+(d?'done':'')+'" data-k="'+t.id+'|'+p.id+'"'+(d?'':mi?' data-lpm="'+t.id+'|'+p.id+'"':' data-lp="'+t.id+'|'+p.id+'"')+'><span class="box">'+(d?'✓':'')+'</span><span class="nm">'+esc(t.name)+'<span class="meta">'+(d||mi?'':endNote(t,p.id))+(mi?'Moved from '+esc(pn(mi.from))+' by '+esc(mi.who)+(mi.reason?' · '+esc(mi.reason.toLowerCase()):''):'')+'</span></span>'+(d?'<span class="tag ok dn">'+esc(d.who)+' · '+d.time+(d.late?' · late':'')+'</span>':'')+'</button>'+'</div>';
   return h}
 function periodModel(p,cur){
   var isNow=p.id===cur.id;
@@ -1018,9 +1018,9 @@ function periodModel(p,cur){
   S.moves.forEach(function(m){if(m.to!=='at')return;var t=T(m.tid);if(!t)return;var d=new Date(m.ts),mm=d.getHours()*60+d.getMinutes(),own=perAt(mm);if(own.id===p.id)sls.push({t:t,x:hhmm(m.ts),m:m})});
   S.tasks.forEach(function(t){if(!t.once||!t.time||t.date!==bizDay())return;var mm=mins(t.time),own=perAt(mm);if(own.id===p.id)sls.push({t:t,x:t.time,o:true})});
   var ps=mins(p.start);sls.sort(function(a,b){return (mins(a.x)-ps+1440)%1440-(mins(b.x)-ps+1440)%1440});
-  var dueIv=S.tasks.filter(function(t){return t.every>0&&t.every-t.last<=0&&(t.done?t.done.pid===p.id:isNow)});
+  var dueIv=S.tasks.filter(function(t){return t.every>0&&t.every-t.last<=0&&ivLive(t)&&(t.done?t.done.pid===p.id:isNow)});
   var onceU=S.tasks.filter(function(t){return t.once&&t.date<=bizDay()&&(!t.time||t.date<bizDay())&&(t.done?t.done.pid===p.id:isNow)});
-  var cnts=isNow?S.tasks.filter(function(t){return t.times>0}):[];
+  var cnts=isNow?S.tasks.filter(function(t){return t.times>0&&dayOn(t,bizDay())}):[];
   return{p:p,isNow:isNow,list:list,sls:sls,dueIv:dueIv,onceU:onceU,cnts:cnts}}
 function slotDone(s){return s.o?!!s.t.done:s.m?!!S.done[s.t.id+'|'+s.m.from]:!!S.cdone[s.t.id+'@'+s.x]}
 function slotOver(s,p){if(slotDone(s))return false;var now=new Date().getTime(),g=s.t.grace||60;
@@ -1157,7 +1157,7 @@ function chev(o){return'<span class="chev">'+(o?'<svg viewBox="0 0 24 24" width=
 function careOpen(x,def){return S.cxo&&S.cxo[x]!=null?S.cxo[x]:def}
 function careItem(x){var key=x.t.id+'@'+x.x,dn=S.cdone[key],mv=(S.cmv||{})[key];
   if(mv)return'<div class="trow"><button class="task moved" data-ccm="'+key+'"><span class="box">→</span><span class="nm">'+esc(x.t.name)+'<span class="meta">Moved to the '+fmtT(mv.to)+' cares'+(mv.reason?' · '+esc(mv.reason):'')+'</span></span><span class="tag">'+fmtT(mv.to)+'</span></button></div>';
-  var note=x.v?'Moved here from the '+fmtT(x.v)+' cares':x.also?'Also moved here from the '+x.also.map(fmtT).join(', ')+' cares':'';
+  var note=x.v?'Moved here from the '+fmtT(x.v)+' cares':x.also?'Also moved here from the '+x.also.map(fmtT).join(', ')+' cares':'',en=dn?'':endNote(x.t,x.x);if(en)note=en+(note?' · '+note:'');
   return'<div class="trow"><button class="task'+(dn?' done':'')+'" data-ct="'+key+'"'+(dn?'':' data-lpt="'+key+'"')+'><span class="box">'+(dn?'✓':'')+'</span><span class="nm">'+esc(x.t.name)+'<span class="meta">'+note+'</span></span>'+(dn?'<span class="tag ok dn">'+esc(dn.who)+' · '+dn.time+(dn.late?' · late':'')+'</span>':'')+'</button></div>'}
 function careCard(c,open){var st=c.done?'done':c.over?'over':c.due?'due':'',left=c.items.filter(function(x){return !slotDone(x)}).map(function(x){return x.t.name}),last=c.done?c.items.map(function(x){return S.cdone[x.t.id+'@'+x.x]}).filter(Boolean).pop():null;
   left=left.filter(function(n0,i){return !(S.cmv||{})[c.items.filter(function(x){return !slotDone(x)})[i].t.id+'@'+c.x]});
@@ -1203,7 +1203,7 @@ function today(){
   var lOpen=view.list.filter(function(t){return !S.done[t.id+'|'+p.id]}).map(function(t){return rtTile(t,p)}).join(''),lDone=view.list.filter(function(t){return S.done[t.id+'|'+p.id]}).map(function(t){return rtTile(t,p)}).join('');
   var cOk=function(t){return(S.cnt[t.id]||{n:0}).n>=t.times},cnt=view.cnts.filter(function(t){return !cOk(t)}).map(cntTile).join(''),cDone=view.cnts.filter(cOk).map(cntTile).join('');
   var done=sDone.map(function(x){return slotTile(x,p)}).join('')+dDone+lDone+cDone;
-  var prn=view.isNow?S.tasks.filter(function(t){return t.prn}).map(prnTile).join(''):'',pprn=past?prnIn(S.dayKey,p).map(prnPvTile).join(''):'';
+  var prn=view.isNow?S.tasks.filter(function(t){return t.prn&&dayOn(t,bizDay())}).map(prnTile).join(''):'',pprn=past?prnIn(S.dayKey,p).map(prnPvTile).join(''):'';
   var dlv=view.isNow&&supOn()?openOrders().filter(function(o){return o.expected<=bizDay()}).map(dlvTile).join(''):'';
   h+='<div class="col panel'+(view.isNow?' now':'')+'" aria-label="'+esc(p.name)+' tasks">';
   if(!view.sls.length&&!dOpen&&!dDone&&!view.list.length&&!view.cnts.length&&!prn&&!pprn&&!dlv)h+='<p class="note">No tasks yet. Tap + Add task above.</p>';
@@ -1219,7 +1219,7 @@ function today(){
   if(tm.length){h+='<div class="col" style="margin-top:14px"><div class="ch"><b>Pushed to tomorrow</b><small>Shows up first thing tomorrow</small></div>'+tm.map(function(m){var t=T(m.tid),fp=S.periods.filter(function(x){return x.id===m.from})[0];return t?'<div class="trow"><div class="task" style="cursor:default"><span class="nm">'+esc(t.name)+'<span class="meta">'+(fp?esc(fp.name)+' task, p':'P')+'ushed by '+esc(m.who)+' at '+m.time+(m.reason?', '+esc(m.reason.toLowerCase()):'')+'</span></span></div><button class="push" data-undo="'+m.tid+'|'+m.from+'">Bring back</button></div>':''}).join('')+'</div>'}
   
   var td0=bizDay(),fut=[];
-  S.tasks.forEach(function(t){if(t.every>0){var lf=t.every-t.last;if((t.done&&lf>0)||(!t.done&&lf>0&&lf<=7))fut.push({t:t,k:ivDue(t),iv:true})}else if(t.once&&!t.done&&t.date>td0&&t.date<=addDays(td0,7))fut.push({t:t,k:t.date})});
+  S.tasks.forEach(function(t){if(t.every>0){var lf=t.every-t.last;if((t.done&&lf>0)||(!t.done&&lf>0&&lf<=7&&ivLive(t)))fut.push({t:t,k:ivDue(t),iv:true})}else if(t.once&&!t.done&&t.date>td0&&t.date<=addDays(td0,7))fut.push({t:t,k:t.date})});
   if(supOn())openOrders().forEach(function(o){if(o.expected>td0&&o.expected<=addDays(td0,7))fut.push({o:o,k:o.expected})});
   if(fut.length){fut.sort(function(a,b){return a.k<b.k?-1:a.k>b.k?1:0});
     h+='<div class="futsep" role="separator"><span>Not due today</span></div><div class="futc"><div class="ch"><b>Future tasks</b><small>Next 7 days · nothing here needs doing today</small></div><div class="tiles">'+fut.map(function(x){return x.o?futDlv(x.o):futRow(x.t,x.k,x.iv)}).join('')+'</div></div>'}
@@ -1230,7 +1230,7 @@ function prevOK(){var P=S.prevDay;return !!(P&&P.periods&&P.periods.length&&P.ke
 function prevModel(){var P=S.prevDay,ps=P.periods,p=ps[ps.length-1],key=P.key,out={p:p,missed:[],done:[]};
   var own=function(m){var c=ps.filter(function(q){return inP(q,m)});c.sort(function(a,b){return perLen(a)-perLen(b)});return c[0]||ps[0]};
   S.tasks.forEach(function(t){if(t.every||t.once||t.prn)return;
-    if(t.times>0){if(P.cnt){var c=P.cnt[t.id]||{n:0},ok=c.n>=t.times;(ok?out.done:out.missed).push({kind:'n',key:String(t.id),t:t,when:'',d:ok?{who:c.who||'',time:c.last||'',late:c.late}:null,n:c.n,ord:9999})}return}
+    if(t.times>0){if(P.cnt&&dayOn(t,key)){var c=P.cnt[t.id]||{n:0},ok=c.n>=t.times;(ok?out.done:out.missed).push({kind:'n',key:String(t.id),t:t,when:'',d:ok?{who:c.who||'',time:c.last||'',late:c.late}:null,n:c.n,ord:9999})}return}
     (t.at||[]).forEach(function(x){if(own(mins(x)).id!==p.id||!slotOn(t,x,key))return;var k=t.id+'@'+x,d=(P.cdone||{})[k];if((P.cmv||{})[k])return;(d?out.done:out.missed).push({kind:'c',key:k,t:t,when:fmtT(x),d:d,ord:mins(x)})});
     if(!(t.at&&t.at.length)&&!(t.times>0)&&t.periods.indexOf(p.id)>-1&&perOn(t,p,key)&&!(P.moves||[]).some(function(m){return m.tid===t.id&&m.from===p.id})){var k2=t.id+'|'+p.id,d2=(P.done||{})[k2];(d2?out.done:out.missed).push({kind:'r',key:k2,t:t,when:'',d:d2,ord:9999})}});
   Object.keys(P.cmv||{}).forEach(function(k){var t=T(+k.split('@')[0]),y=P.cmv[k].to;if(!t||own(mins(y)).id!==p.id||(t.at||[]).indexOf(y)>-1||P.cmv[t.id+'@'+y])return;var k2=t.id+'@'+y,d=(P.cdone||{})[k2];(d?out.done:out.missed).push({kind:'c',key:k2,t:t,when:fmtT(y),d:d,ord:mins(y)})});
@@ -1335,7 +1335,7 @@ function fq(t){return t.appt?'appt':t.cares?'cares':t.once?'once':t.at&&t.at.len
 function preSec(t){var p=preOf(t),rd=readyTxt(t);
   return'<p class="note" style="margin-top:12px">Heads-up before it starts</p><div class="seg" role="group" aria-label="Heads-up before it starts">'+PRES.map(function(v){return'<button data-pre="'+t.id+'|'+v+'" class="'+(p===v?'on':'')+'">'+(v?preLbl(v):'Off')+'</button>'}).join('')+'</div>'+(p?'<p class="note" style="margin:6px 0 0">Chimes and pops up '+preLbl(p)+' early'+(rd?', listing what to have ready.':'. Add things to have ready under More options and they’ll be listed.')+'</p>':'')}
 function setFreq(id,k){var t=T(id);if(!t)return;
-  t.times=0;t.needTimes=false;t.needN=false;t.once=false;t.appt=false;t.cares=false;t.cw=[];t.prn=false;t.every=0;t.unit=null;t.periods=[];t.at=[];
+  t.times=0;t.needTimes=false;t.needN=false;t.once=false;t.appt=false;t.cares=false;t.cw=[];t.prn=false;t.every=0;t.unit=null;t.periods=[];t.at=[];delete t.endn;delete t.st;delete t.stn;if(k==='once'||k==='appt'){delete t.end;delete t.len}
   if(k==='clock')t.at=[];else if(k==='times')t.needTimes=true;else if(k==='prn')t.prn=true;else if(k==='once'){t.once=true;t.date=t.date||bizDay();t.time=t.time||''}
   else if(k==='appt'){t.appt=true;t.date=t.date||bizDay();t.time=t.time||''}
   else if(k==='cares'){t.cares=true;t.cw=[];t.at=careTimesOf(t)}
@@ -1346,13 +1346,13 @@ function edit2(){
   var h='<div class="col"><div class="ch"><b>Tasks</b><small>'+S.tasks.length+' task'+(S.tasks.length===1?'':'s')+' · tap one to change it</small><button id="tadd" class="addbtn" style="margin-left:12px">+ Add task</button></div>';
   if(S.tasks.length>6)h+='<input type="search" id="tfind" placeholder="Find a task" aria-label="Find a task" value="'+esc(S.tfind||'')+'" style="width:100%;margin-bottom:6px">';
   if(!S.tasks.length)h+='<p class="note">No tasks yet. Tap <b>+ Add task</b> to make the first one.</p>';
-  EGRP.forEach(function(g){var ts=S.tasks.filter(function(t){return g[0].indexOf(fq(t))>-1}).sort(function(a,b){return a.name.localeCompare(b.name)});if(!ts.length)return;
+  EGRP.concat([[null,'Ended, off the board']]).forEach(function(g){var ts=S.tasks.filter(function(t){return g[0]?g[0].indexOf(fq(t))>-1&&!isEnded(t):isEnded(t)}).sort(function(a,b){return a.name.localeCompare(b.name)});if(!ts.length)return;
     h+='<div class="egrp"><p class="sec">'+g[1]+' <span style="color:var(--mut);font-weight:400">· '+ts.length+'</span></p><div class="elist">'+ts.map(function(t){var nn=(t.needs||[]).length,gg=guideOf(t);
       return'<button class="erow" data-te="'+t.id+'" data-tn="'+esc(t.name.toLowerCase())+'"><span class="en">'+esc(t.name)+'</span><span class="es">'+(ordTag(t)?'<span class="opill sm">'+ordTag(t)+'</span> ':'')+(ordTxt(t)?esc(ordTxt(t))+' · ':'')+esc(sumT(t))+(gg?' · How-to':'')+(nn?' · '+nn+' suppl'+(nn>1?'ies':'y'):'')+'</span><span class="ech" aria-hidden="true">›</span></button>'}).join('')+'</div></div>'});
   return h+'<p class="note" id="tnone" hidden>No tasks match.</p></div>';
 }
 var EGRP=[[['cares'],'At cares'],[['clock'],'At set times'],[['period'],'Once per shift'],[['times'],'Times per day'],[['days','weeks','months'],'Repeats every few days, weeks, or months'],[['prn'],'As needed'],[['once'],'One time'],[['appt'],'Appointments']];
-function sumT(t){var f=fq(t),dt=(f==='clock'||f==='period')&&dayTxt(t)?dayTxt(t)+' · ':'';return dt+sumT0(t)}
+function sumT(t){var f=fq(t),dt=(f==='clock'||f==='period')&&dayTxt(t)?dayTxt(t)+' · ':'';return dt+sumT0(t)+(t.end&&endable(t)?isEnded(t)?' · ended '+dlabel(t.end):' · last day '+endTxt(t):'')}
 function sumT0(t){var f=fq(t);
   if(f==='cares')return !caresOn()?'At cares (no cares times set up)':t.cw&&t.cw.length?(t.at.length?'At '+t.at.map(fmtT).join(', ')+' cares':'No cares picked'):'At every cares';
   if(f==='clock')return t.at.length?t.at.map(function(x){return slotLbl(t,x)}).join(' · ')+(preOf(t)?' · heads-up '+preLbl(preOf(t)):''):'No times set';
@@ -1369,6 +1369,7 @@ function teBlocked(){if(DRAFT&&S.teId===DRAFT.id)return true;var t=T(S.teId);if(
 function openTE(id){var tc=T(id);if(tc&&tc.cal){showHint('This appointment comes from the linked calendar. Change it in the calendar.');return}S.teNew=S.teNewPend===id?id:null;S.teNewPend=null;S.teId=id;drawTE();$('te').classList.add('show')}
 var TEM={};
 function drawTE(){var t=T(S.teId);if(!t){$('te').classList.remove('show');return}var f=fq(t),h='',dr=t===DRAFT,lim=dr&&!can('sched'),first=dr&&NTX&&NTX.ctx==='first';
+  if(dr&&t.len&&endable(t))setLen(t,t.len);
   if(first)h+='<p style="margin:0 0 12px;line-height:1.45">Something you do every day works best. You can change or remove it later.</p>';
   h+='<div class="tegrp"><p class="tegt">Task</p><input type="text" value="'+esc(t.name)+'" data-n="'+t.id+'" aria-label="Task name" placeholder="'+(dr?'Task name, for example: Morning medication':'Task name')+'" maxlength="80" style="width:100%">';
   h+='<div class="tero"><span>How often</span><select data-f="'+t.id+'" aria-label="How often">'+(dr&&!canEditT()?FQ.filter(function(o){return o[0]==='once'}):FQ.filter(function(o){return o[0]!=='cares'||caresOn()||f==='cares'})).map(function(o){return'<option value="'+o[0]+'"'+(o[0]===f?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div>';
@@ -1385,6 +1386,7 @@ function drawTE(){var t=T(S.teId);if(!t){$('te').classList.remove('show');return
     '<p class="note">Where</p><input type="text" maxlength="80" value="'+esc(t.where||'')+'" placeholder="e.g. Children’s Hospital, 3rd floor clinic" data-awh="'+t.id+'" aria-label="Where" style="width:100%">'+
     '<p class="note">Who’s going</p><select data-ago="'+t.id+'" aria-label="Who’s going" style="width:100%"><option value="">Not decided yet</option>'+S.people.map(function(q){return'<option'+(t.goer===q.name?' selected':'')+'>'+esc(q.name)+'</option>'}).join('')+(t.goer&&!S.people.some(function(q){return q.name===t.goer})?'<option selected>'+esc(t.goer)+'</option>':'')+'</select>'+
     '<p class="note" style="margin-top:8px">Shows at the top of Today on the day and on This week. Nothing to check off; it leaves the board the next day.</p>';
+  if(!lim&&endable(t))h+=endSec(t);
   if(dr&&!canEditT())h+='<p class="note" style="margin-top:8px">Owners and managers can add tasks that repeat.</p>';
   if(lim||f==='appt'){h+='</div>';ntFoot(t);$('teb').innerHTML=h;return}
   h+='</div><div class="tegrp">'+ordSection(t).replace('<div class="tesec">','<div>')+'</div>';
@@ -1428,9 +1430,10 @@ function saveNT(){var t=DRAFT;if(!t)return;var ni=document.querySelector('#te [d
   else if(f==='appt'&&(!t.date||t.date<bizDay()))er='Pick today or a later date.';
   else if(f==='appt'&&!t.time)er='Pick a time for the appointment.';
   else if(f==='cares'&&!(t.at||[]).length)er='Pick at least one cares.';
+  else if(t.end&&endable(t)){if(t.len)setLen(t,t.len);if(t.end<bizDay()||(f==='clock'||f==='cares'||f==='period'?!runs(t).length:t.every>0&&ivDue(t)>t.end))er='It would end before it ever shows. Pick a later last day.'}
   if(er){$('tem').textContent=er;if(!t.name&&ni)try{ni.focus()}catch(x){}return}
-  var ctx=NTX?NTX.ctx:'today';t.by=S.who;S.tasks.push(t);DRAFT=null;NTX=null;S.teNew=null;$('tem').textContent='';$('te').classList.remove('show');
-  lg('Added task',t.name+' ('+(f==='once'||f==='appt'?(f==='appt'?'appointment, ':'one-time, ')+(t.date===bizDay()?'today':dlabel(t.date))+(t.time?' at '+fmtT(t.time):''):(FQ.filter(function(o){return o[0]===f})[0]||['',''])[1].toLowerCase())+(ctx==='first'?', first task':'')+')',{tid:t.id});
+  var ctx=NTX?NTX.ctx:'today';delete t.len;t.by=S.who;S.tasks.push(t);DRAFT=null;NTX=null;S.teNew=null;$('tem').textContent='';$('te').classList.remove('show');
+  lg('Added task',t.name+' ('+(f==='once'||f==='appt'?(f==='appt'?'appointment, ':'one-time, ')+(t.date===bizDay()?'today':dlabel(t.date))+(t.time?' at '+fmtT(t.time):''):(FQ.filter(function(o){return o[0]===f})[0]||['',''])[1].toLowerCase()+(t.end?', last day '+endTxt(t):''))+(ctx==='first'?', first task':'')+')',{tid:t.id});
   if(ctx==='first')S.firstRun=false;
   if(ctx==='edit'){render();var er0=document.querySelector('[data-te="'+t.id+'"]');if(er0){er0.classList.add('flashtile');setTimeout(function(){er0.classList.remove('flashtile')},3000);try{er0.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}}return}
   S.tab='today';S.viewP=null;if(f==='clock'){var own=perAt(mins(t.at[0]));if(own&&own.id!==nowP().id){S.viewP=own.id;S.viewFrom=nowP().id}}
@@ -1496,16 +1499,60 @@ var WDN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function keyWd(k){return new Date(Date.parse(k)).getUTCDay()}
 function calKey(key,hm){return mins(hm)<mins(S.resetAt)?addDays(key,1):key}
 function onDays(t,ck){return !t.days||!t.days.length||t.days.length>=7||t.days.indexOf(keyWd(ck))>-1}
-function slotOn(t,x,key){return onDays(t,calKey(key||bizDay(),x))}
-function perOn(t,p,key){return onDays(t,calKey(key||bizDay(),p.start))}
+function slotOn(t,x,key){var c=calKey(key||bizDay(),x);return onDays(t,c)&&inEnd(t,c,x)}
+function perOn(t,p,key){var c=calKey(key||bizDay(),p.start);return onDays(t,c)&&inEnd(t,c,p.id)}
+/* ---- end date (a 7-day antibiotic): t.end = the last day (YYYY-MM-DD). It goes by the calendar day, like t.days, for set times,
+   cares and shifts, and by the board's day for the rest. t.endn = how many of that last day's times (or shifts) still count, first
+   ones first (unset: all of them): a course started in the evening finishes in the morning. It's a count, not a time, so moving a
+   time can't drop the last dose. After its last day the task stays in All tasks under Ended, off the board. t.len: length picked while adding.
+   t.st / t.stn: the day it starts and how many of that day's times had already passed when it was added with a length, so a
+   7-day med added in the evening doesn't show this morning's dose as overdue. */
+var LENS=[5,7,10,14];
+function endable(t){var f=fq(t);return f!=='once'&&f!=='appt'}
+/* the times of one day, in clock order: x = the time, id = what slotOn/perOn are asked about */
+function daySlots(t){var f=fq(t),a=f==='period'?S.periods.filter(function(p){return(t.periods||[]).indexOf(p.id)>-1}).map(function(p){return{id:p.id,x:p.start,dur:perLen(p)}}):(t.at||[]).map(function(x){return{id:x,x:x,dur:slotGrace(t,x)}});
+  return a.sort(function(p,q){return mins(p.x)-mins(q.x)})}
+function inEnd(t,ck,id){if(!t.end)return true;if(ck>t.end||(t.st&&ck<t.st))return false;var a=t.endn&&ck===t.end,z=t.stn&&ck===t.st;if(!a&&!z)return true;var i=daySlots(t).map(function(q){return q.id}).indexOf(id);return i<0||!(a&&i>=t.endn)&&!(z&&i<t.stn)}
+function dayOn(t,key){return !t.end||key<=t.end}
+function isEnded(t){return !!t.end&&endable(t)&&bizDay()>t.end}
+/* an Every-X task shows while the day it was due is within its dates */
+function ivLive(t){return !t.end||!!t.done||(ivDue(t)<=t.end&&bizDay()<=t.end)}
+/* set times, cares and shifts from now up to stop (wall-clock ms) or t.end; one that is due now still counts */
+function runs(t,days){var d=new Date(),c0=ymdS(d),now=Date.parse(c0)+(d.getHours()*60+d.getMinutes())*60000,sl=daySlots(t),out=[],stop=Infinity;
+  for(var i=-1;i<=(days||400)+8;i++){var c=addDays(c0,i);if(!days&&c>t.end)break;if(!onDays(t,c))continue;
+    for(var j=0;j<sl.length;j++){var ts=Date.parse(c)+mins(sl[j].x)*60000;if(ts+sl[j].dur*60000<=now)continue;if(!out.length&&days)stop=ts+days*864e5;if(ts>=stop)return out;if(days||inEnd(t,c,sl[j].id)&&!((S.cdone[t.id+'@'+sl[j].id]||S.done[t.id+'|'+sl[j].id])&&calKey(S.dayKey,sl[j].x)===c))out.push({k:c,x:sl[j].x,id:sl[j].id,i:j})}}
+  return out}
+/* N days: a full N x 24 hours from the first one, so 7 days of a twice-a-day med is always 14 doses, whatever time it starts */
+function setLen(t,n){t.len=n;delete t.endn;delete t.st;delete t.stn;var f=fq(t);
+  if(f==='clock'||f==='cares'||f==='period'){var a=runs(t,n),z=a[a.length-1];if(z){t.end=z.k;t.st=a[0].k;if(a[0].i)t.stn=a[0].i;if(z.i+1<daySlots(t).length)t.endn=z.i+1;return}}
+  t.end=addDays(t.every>0?ivDue(t):bizDay(),n-1)}
+function setEnd(t,k,n){delete t.len;delete t.endn;delete t.endLog;if(t===DRAFT||!k){delete t.st;delete t.stn}if(!k)delete t.end;else{t.end=k;if(n&&n<daySlots(t).length)t.endn=n}lgc(t.name+': '+(t.end?'last day '+endTxt(t):'no end date'),t.id)}
+function slotName(t,q){return fq(t)==='period'?pn(q.id):fmtT(q.x)}
+function endTxt(t){var q=t.endn?daySlots(t)[t.endn-1]:null;return dlabel(t.end)+(q?' ('+slotName(t,q)+')':'')}
+/* a small note on the board for the last day and the very last one */
+function endNote(t,id,key){if(!t.end)return'';key=key||bizDay();var sl=daySlots(t),c=key;
+  if(id!=null&&sl.length){var ix=sl.map(function(q){return q.id}).indexOf(id);if(ix<0)return'';c=calKey(key,sl[ix].x);if(c!==t.end)return'';return ix+1===Math.min(t.endn||sl.length,sl.length)?'Last one':'Last day'}
+  if(t.every>0)return addDays(ivDue(t),t.done?0:t.every)>t.end?'Last one':'';
+  return c===t.end?'Last day':''}
+function endSec(t){var dr=t===DRAFT,sl=daySlots(t),f=fq(t),timed=f==='clock'||f==='cares'||f==='period',td=bizDay(),ended=isEnded(t),
+    b=function(v,on,l){return'<button data-eln="'+t.id+'|'+v+'" class="'+(on?'on':'')+'" aria-pressed="'+!!on+'">'+l+'</button>'};
+  var h='<p class="note" style="margin-top:12px">How long</p><div class="ndue" role="group" aria-label="How long">'+b('0',!t.end,'No end date')+(dr?LENS.map(function(n){return b(n,t.end&&t.len===n,n+' days')}).join(''):'')+b('d',t.end&&!t.len,'Until a date')+'</div>';
+  if(!t.end)return h;
+  h+='<div class="tero"><span>Last day</span><input type="date" min="'+td+'" value="'+t.end+'" data-end="'+t.id+'" aria-label="Last day"></div>';
+  if(timed&&sl.length>1)h+='<div class="tero"><span>Last one that day</span><select data-endn="'+t.id+'" aria-label="Last one that day">'+sl.map(function(q,i){return'<option value="'+(i+1)+'"'+(i+1===Math.min(t.endn||sl.length,sl.length)?' selected':'')+'>'+esc(slotName(t,q))+'</option>'}).join('')+'</select></div>';
+  var say=function(q){return(q.k===ymdS(new Date())?'today':dlabel(q.k))+(f==='period'?' ('+esc(pn(q.id))+')':' at '+fmtT(q.x))},tx='';
+  if(ended)tx='Ended '+dlabel(t.end)+'. Pick a later day to bring it back.';
+  else if(timed&&sl.length){var a=runs(t);tx=a.length?(a.length===1?'Just one left: ':a.length+(dr?' times in all: ':' more times: '))+(a.length>1?'from '+say(a[0])+' to ':'')+say(a[a.length-1])+'.':'Nothing is left before that day ends.'}
+  else if(t.every>0){var du=ivDue(t),m=dayDiff(du,t.end);tx=m<0?'It isn’t due again by then.':'Last one due '+dlabel(addDays(du,Math.floor(m/t.every)*t.every))+'.'}
+  return h+'<p class="ndl">'+tx+(ended?'':' After that it comes off the board by itself.')+'</p>'}
 function dayTxt(t){var d=t.days;if(!d||!d.length||d.length>=7)return'';if(d.length===5&&[1,2,3,4,5].every(function(x){return d.indexOf(x)>-1}))return'Weekdays';if(d.length===2&&d.indexOf(0)>-1&&d.indexOf(6)>-1)return'Weekends';return d.slice().sort().map(function(x){return WDN[x]}).join(', ')}
-function ivOn(t,k){if(!(t.every>0))return false;var dd=t.done?(t.due?dayDiff(bizDay(),t.due):t.every):Math.max(0,t.every-t.last);return k===dd||(k>dd&&(k-dd)%t.every===0)}
+function ivOn(t,k){if(!(t.every>0))return false;var dd=t.done?(t.due?dayDiff(bizDay(),t.due):t.every):Math.max(0,t.every-t.last);return dayOn(t,addDays(bizDay(),k))&&(k===dd||(k>dd&&(k-dd)%t.every===0))}
 function startP(){return perAt(mins(S.resetAt))}
 function planModel(p,k){var key=addDays(bizDay(),k),sp=startP(),first=p.id===sp.id;
   var list=S.tasks.filter(function(t){return !t.every&&!t.once&&!(t.at&&t.at.length)&&!(t.times>0)&&!t.prn&&t.periods.indexOf(p.id)>-1&&perOn(t,p,key)});
   var sls=[];S.tasks.forEach(function(t){(t.at||[]).forEach(function(x){if(perAt(mins(x),true).id===p.id&&slotOn(t,x,key))sls.push({t:t,x:x})});if(t.once&&t.time&&t.date===key&&perAt(mins(t.time),true).id===p.id)sls.push({t:t,x:t.time,o:true})});
   var ps=mins(p.start);sls.sort(function(a,b){return(mins(a.x)-ps+1440)%1440-(mins(b.x)-ps+1440)%1440});
-  return{p:p,isNow:false,future:true,key:key,list:list,sls:sls,dueIv:first?S.tasks.filter(function(t){return ivOn(t,k)}):[],onceU:first?S.tasks.filter(function(t){return t.once&&!t.done&&!t.time&&t.date===key}):[],cnts:first?S.tasks.filter(function(t){return t.times>0}):[]}}
+  return{p:p,isNow:false,future:true,key:key,list:list,sls:sls,dueIv:first?S.tasks.filter(function(t){return ivOn(t,k)}):[],onceU:first?S.tasks.filter(function(t){return t.once&&!t.done&&!t.time&&t.date===key}):[],cnts:first?S.tasks.filter(function(t){return t.times>0&&dayOn(t,key)}):[]}}
 function dayModels(k){if(k===0){var cur=nowP();return curPeriods().map(function(q){return periodModel(q,cur)})}return S.periods.map(function(q){return planModel(q,k)})}
 /* plan days: group cares items into one entry per cares time (moves are today-only, so not applied) */
 function careGroup(sls){var by={},order=[],plain=[];sls.forEach(function(x){if(x.t.cares&&!x.m&&!x.o){if(!by[x.x]){by[x.x]=[];order.push(x.x)}by[x.x].push(x.t)}else plain.push(x)});return{plain:plain,cards:order.map(function(x){return{x:x,items:by[x]}})}}
@@ -1545,7 +1592,7 @@ function openDay(k){var ms=dayModels(k),td=k===0,h='',ok='<span class="tag ok">D
     m.list.forEach(function(t){var dn=td&&!!S.done[t.id+'|'+m.p.id];h+=wdRow('This shift',t.name,t,dn?ok:'',dn)})});
   var ap=appts(addDays(bizDay(),k));if(ap.length)h='<p class="sec">Appointments</p>'+ap.map(function(t){return wdRow(fmtT(t.time),t.name+(t.where?' · '+t.where:'')+(t.goer?' · '+t.goer+' going':''),null,k===0&&t.done?ok:'',k===0&&!!t.done)}).join('')+h;
   var dk=addDays(bizDay(),k),dl=(supOn()?openOrders():[]).filter(function(o){return k===0?o.expected<=dk:o.expected===dk});if(dl.length)h='<p class="sec">Deliveries</p>'+dl.map(function(o){return wdRow(k===0&&o.expected<dk?'Late':'Expected','Delivery · '+oLabel(o)+' — '+oItems(o),null,'')}).join('')+h;
-  var prn=S.tasks.filter(function(t){return t.prn});if(prn.length)h+='<p class="sec">As needed</p><p class="note" style="margin:0">'+prn.map(function(t){return esc(t.name)}).join(', ')+'</p>';
+  var prn=S.tasks.filter(function(t){return t.prn&&dayOn(t,addDays(bizDay(),k))});if(prn.length)h+='<p class="sec">As needed</p><p class="note" style="margin:0">'+prn.map(function(t){return esc(t.name)}).join(', ')+'</p>';
   if(k===1){var pu=S.moves.filter(function(m){return m.to==='tomorrow'&&T(m.tid)});if(pu.length)h+='<p class="sec">Pushed from today</p><p class="note" style="margin:0">'+pu.map(function(m){return esc(tn(m.tid))}).join(', ')+'</p>'}
   showSheet(dayLabel(k),h,td?'<button id="wdgo" class="tpok">Open the board</button>':'')}
 function fillSt(){$('stdm').innerHTML=[['sound','Chime'],['banner','Banner'],['off','Off']].map(function(o){return'<button data-duem="'+o[0]+'" class="'+((S.dueMode||'sound')===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('');var cur=document.documentElement.dataset.theme||'dark';
@@ -1562,7 +1609,7 @@ function missedList(skip,nk){var out=[];skip=skip||{};nk=nk||addDays(S.dayKey,1)
     if(t.once&&!t.done&&t.date<nk&&!t.missedLogged){out.push(t.name+(t.time?' at '+fmtT(t.time):' (one-time)'));t.missedLogged=true}
     (t.at||[]).forEach(function(x){if(!S.cdone[t.id+'@'+x]&&!(S.cmv||{})[t.id+'@'+x]&&slotOn(t,x,S.dayKey))out.push(t.name+' at '+fmtT(x))});
     if(t.cares)Object.keys(S.cmv||{}).forEach(function(k){if(+k.split('@')[0]!==t.id)return;var y=S.cmv[k].to;if((t.at||[]).indexOf(y)>-1||S.cdone[t.id+'@'+y]||S.cmv[t.id+'@'+y])return;out.push(t.name+' at '+fmtT(y)+' (moved from the '+fmtT(k.split('@')[1])+' cares)')});
-    if(t.times>0){var c=(S.cnt[t.id]||{n:0}).n;if(c<t.times)out.push(t.name+' ('+c+' of '+t.times+')')}
+    if(t.times>0&&dayOn(t,S.dayKey)){var c=(S.cnt[t.id]||{n:0}).n;if(c<t.times)out.push(t.name+' ('+c+' of '+t.times+')')}
     if(!t.every&&!(t.at&&t.at.length)&&!(t.times>0)&&t.periods.length)t.periods.forEach(function(pid){var pp=S.periods.filter(function(z){return z.id===pid})[0];if(pp&&!perOn(t,pp,S.dayKey))return;
       var mv=S.moves.filter(function(m){return m.tid===t.id&&m.from===pid})[0];
       if(mv&&mv.to==='tomorrow')return;if(skip[t.id+'|'+pid])return;
@@ -1596,7 +1643,7 @@ function maybeReset(d){var k=bizDay(d);if(!S.dayKey){S.dayKey=k;return false}
   if(n>1)S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:'EZAide wasn’t opened on '+dlabel(addDays(S.prevKey,1))+(n>2?' to '+dlabel(addDays(k,-1)):'')+', so tasks on '+(n>2?'those days':'that day')+' weren’t tracked'});
   miss.reverse().forEach(function(d){S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:d+' · '+lbl})});
   S.done={};S.cdone={};S.cnt={};S.cxo={};S.cmv={};S.cshift={};S.moves=cm.moves;dueCarry(k,n);if(cm.moves.length)S.log.unshift({ts:new Date(),who:'System',a:'Changed',d:cm.moves.length+' pushed task'+(cm.moves.length>1?'s':'')+' carried over to the new day: '+cm.moves.map(function(m){return tn(m.tid)+' at '+fmt(new Date(m.ts))}).join(', ')});S.tasks=S.tasks.filter(function(t){return t&&!(t.once&&t.done)&&!(t.appt&&t.date<k)});
-  S.tasks.forEach(function(t){try{if(t.every>0){var lf=t.every-t.last,dk=addDays(S.prevKey,lf);if(!t.done&&lf<=0&&t.missedFor!==dk){S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:t.name+(dk===S.prevKey?'':' (due '+dlabel(dk)+')')+' · '+lbl,tid:t.id});t.missedFor=dk}t.last=t.done?(t.due?t.every-dayDiff(k,t.due):n):t.last+n;t.done=null;delete t.due;delete t.dueWas}}catch(e){rsErr(t.name+' (every few days)',e)}});
+  S.tasks.forEach(function(t){try{if(t.every>0){var lf=t.every-t.last,dk=addDays(S.prevKey,lf);if(!t.done&&lf<=0&&t.missedFor!==dk&&dayOn(t,dk)){S.log.unshift({ts:new Date(),who:'System',a:'Missed',d:t.name+(dk===S.prevKey?'':' (due '+dlabel(dk)+')')+' · '+lbl,tid:t.id});t.missedFor=dk}t.last=t.done?(t.due?t.every-dayDiff(k,t.due):n):t.last+n;t.done=null;delete t.due;delete t.dueWas}if(t.end&&t.end<k&&endable(t)&&t.endLog!==t.end){t.endLog=t.end;S.log.unshift({ts:new Date(),who:'System',a:'Changed',d:t.name+' reached its end date ('+endTxt(t)+') and came off the board',tid:t.id})}}catch(e){rsErr(t.name+' (every few days, or its end date)',e)}});
   return true}
 function setResetAt(v){if(v===S.resetAt)return;var was=S.resetAt;S.resetAt=v;if(bizDay()>S.dayKey)maybeReset();lgc('New day now starts at '+fmtT(v)+' (was '+fmtT(was)+')')}
 function signOut(){NCB=null;DRAFT=null;NTX=null;S.viewP=null;S.who='';S.adminOk=false;S.pend=null;S.pin={for:'',buf:''};hideUndo();['pin','pm','nu','st','wp','tp','emed','cf','ti','nt','ge','ts','il','te','qc','ns','op','ah','due','ord','arr'].forEach(function(id){$(id).classList.remove('show')});if(['edit','periods','cares','people','admin','typ','data','show','menu'].indexOf(S.tab)>-1)S.tab='today';render()}
@@ -1709,13 +1756,14 @@ document.addEventListener('click',function(e){
   if(b.dataset.arrn){var an=b.dataset.arrn.split('|');ASKD[+an[0]]=1;$('ti').classList.remove('show');setQty(+an[0],+an[1]);render();return}
   if(b.dataset.ndq){var q=b.dataset.ndq.split('|'),tq=T(+q[0]);if(tq&&tq.every>0){setDue(tq,+q[1]===tq.every&&monthDue(tq)?monthDue(tq):addDays(bizDay(),+q[1]));save();render();ndRefresh(tq)}return}
   if(b.dataset.ndw){var tw=T(+b.dataset.ndw);if(tw&&tw.done&&tw.dueWas&&can('sched')){setDue(tw,ndWas(tw));save();render();ndRefresh(tw)}return}
-  if(b.dataset.pi){var t=T(b.dataset.pi);t.last=Math.max(0,t.every-1);lg('Pushed',t.name+' to tomorrow',{tid:t.id});$('pm').classList.remove('show');render();return}
+  if(b.dataset.pi){var t=T(b.dataset.pi);t.last=Math.max(0,t.every-1);if(t.end&&t.end<addDays(bizDay(),1))t.end=addDays(bizDay(),1);lg('Pushed',t.name+' to tomorrow',{tid:t.id});$('pm').classList.remove('show');render();return}
   if(b.dataset.undo){var a=b.dataset.undo.split('|');S.moves=S.moves.filter(function(m){return !(m.tid===+a[0]&&m.from===a[1]&&m.to==='tomorrow')});render();return}
   if(b.dataset.undomv){var a=b.dataset.undomv.split('|');S.moves=S.moves.filter(function(m){return !(m.tid===+a[0]&&m.to===a[1])});render();return}
   if(b.dataset.pe){var pid=+b.dataset.pe;$('pm').classList.remove('show');if(can('sched')){openTE(pid);return}if(!canEditT())return;openPin('__admin');S.pin.back=S.tab;S.pin.then=function(){openTE(pid)};return}
   if(b.id==='pmx'){$('pm').classList.remove('show');return}
   if(b.dataset.wm){var zw=b.dataset.wm.split('|'),tw=T(zw[0]);if(!tw)return;var on=zw[1]==='1';if(!!tw.wm===on)return;tw.wm=on;if(on){tw.win=tw.win||{};tw.at.forEach(function(x){if(!winEnd(tw,x))tw.win[x]=hmAdd(x,180)})}lgc(tw.name+(on?': any time in a window':': exact times'),tw.id);render();return}
   if(b.dataset.ate){var ze=b.dataset.ate.split('|'),te=T(ze[0]),xs=te&&te.at[+ze[1]];if(!xs)return;openTP({title:'Window ends',sub:te.name+' · from '+fmtT(xs),val:winEnd(te,xs)||hmAdd(xs,180),check:function(v){return v===xs?'Pick a time after '+fmtT(xs)+'.':''},ok:function(v){te.win=te.win||{};var ov=te.win[xs];te.win[xs]=v;if(ov!==v)lgc(te.name+': window from '+fmtT(xs)+' now ends at '+fmtT(v),te.id);render()}});return}
+  if(b.dataset.eln){if(!can('sched'))return;var ze2=b.dataset.eln.split('|'),tl=T(ze2[0]);if(!tl)return;if(ze2[1]==='0')setEnd(tl,'');else if(ze2[1]==='d'){if(!tl.end||tl.len)setEnd(tl,tl.end||addDays(bizDay(),6),tl.endn)}else setLen(tl,+ze2[1]);render();return}
   if(b.dataset.pre){var zp=b.dataset.pre.split('|'),tp=T(zp[0]),pv=+zp[1];if(!tp||preOf(tp)===pv)return;tp.pre=pv;lgc(tp.name+': heads-up '+(pv?preLbl(pv)+' early':'off'),tp.id);render();return}
   if(b.dataset.cwin){S.cwin=b.dataset.cwin==='1';lg('Changed','Cares turn overdue '+(S.cwin?'at the next cares':'1 hour after'));render();return}
   if(b.dataset.ata){var tk=T(b.dataset.ata);openTP({title:tk.wm?'Window starts':'Add a time',sub:tk.name,taken:tk.at.slice(),ok:function(v){tk.at.push(v);tk.at.sort();if(tk.wm){tk.win=tk.win||{};if(!hmOk(tk.win[v]))tk.win[v]=hmAdd(v,180)}lgc(tk.name+': added '+fmtT(v),tk.id);flashAt(tk.id,v);timeAdded(tk,v)}});return}
@@ -1923,6 +1971,8 @@ document.addEventListener('change',function(e){
   if(d.lf!==undefined){S.logf=e.target.value;S.logCap=300;render();return}
   if(d.lt!==undefined){S.logt=e.target.value;S.logCap=300;render();return}
   if(d.at){var y=d.at.split('|'),ty=T(y[0]);ty.at[+y[1]]=e.target.value||'12:00';ty.at.sort();render();return}
+  if(d.end!==undefined){var en=T(d.end),ev=e.target.value;if(!en||!can('sched'))return;if(ev&&ev<bizDay()){showHint('Pick today or a later day. To stop a task now, remove it instead.');render();return}setEnd(en,ev);render();return}
+  if(d.endn!==undefined){var en2=T(d.endn);if(!en2||!can('sched'))return;setEnd(en2,en2.end,+e.target.value);render();return}
   if(d.od!==undefined){var od=T(d.od);od.date=e.target.value||bizDay();od.missedLogged=false;lgc(od.name+': date set to '+dlabel(od.date),od.id);return}
   if(d.ot!==undefined){T(d.ot).time=e.target.value||'';return}
   if(d.awh!==undefined){var aw=T(d.awh);if(!aw)return;aw.where=e.target.value.trim();if(aw!==DRAFT)lgc(aw.name+': where set to '+(aw.where||'nothing'),aw.id);return}
@@ -2176,7 +2226,7 @@ function doneInfo(kind,key){var t,who,lbl;
   return{t:t,who:who,lbl:lbl}}
 var DSH=null;
 function openDone(kind,key){var x=doneInfo(kind,key);if(!x.who)return;DSH=kind==='i'?key:null;var it=kind==='i'&&x.t&&x.t.every>0?x.t:null;
-  var nd=it?'<p class="sec">Next due</p>'+(can('sched')?ndDone(it)+'<p class="ndl">Next due '+dlabel(ivDue(it))+(it.dueWas?' · it was due '+dlabel(it.dueWas):'')+'</p>':'<p style="margin:0 0 4px;font-size:17px">'+dlabel(ivDue(it))+'</p><p class="note" style="margin-top:0">An owner or manager can change this date after unlocking Manage.</p>'):'';
+  var nd=it?'<p class="sec">Next due</p>'+(can('sched')?ndDone(it)+'<p class="ndl">Next due '+dlabel(ivDue(it))+(it.dueWas?' · it was due '+dlabel(it.dueWas):'')+(it.end&&ivDue(it)>it.end?'. That’s after its last day ('+dlabel(it.end)+'), so it won’t come back.':'')+'</p>':'<p style="margin:0 0 4px;font-size:17px">'+dlabel(ivDue(it))+'</p><p class="note" style="margin-top:0">An owner or manager can change this date after unlocking Manage.</p>'):'';
   showSheet(x.lbl,'<p style="margin:0 0 6px;font-size:18px">✓ Done by <b>'+esc(x.who.who)+'</b> at '+esc(x.who.time)+'</p>'+(ordTxt(x.t)?'<p style="margin:0 0 6px">Given as ordered: <b>'+esc(ordTxt(x.t))+'</b></p>':'')+nd+'<p class="note">It stays checked off. If this was a mistake, undo it below; the undo is recorded in the Log.</p>','<button data-undoco="'+kind+'|'+esc(key)+'" style="color:var(--bad)">Undo this check-off</button>')}
 function ndRefresh(t){if(DSH!=null&&String(DSH)===String(t.id)&&$('ti').classList.contains('show')&&t.done)openDone('i',DSH)}
 function undoCheck(v){var i=v.indexOf('|'),kind=v.slice(0,i),key=v.slice(i+1);if(needWho())return;$('ti').classList.remove('show');
@@ -2636,8 +2686,8 @@ var GDS=[
   s:['Sign in as yourself, then tap the <b>Manage</b> tab.','Enter your code. Manage stays open while you’re signed in.','When you’re done, tap <b>Lock</b>.'],
   n:['Caregivers see Manage with a lock. Owners decide what each manager can change.']},
  {id:'task',g:'run',who:'sched',t:'Add or change a repeating task',d:'Meds, feeds, cares, chores: how often and when',go:'edit',
-  s:['Open Manage → <b>All tasks</b> and tap <b>+ Add task</b>, or tap a task to change it.','Type the name, then choose <b>How often</b>: at cares, once per shift, at set times, times per day, every few days, weeks or months, as needed, one time, or an appointment.','For set times, choose <b>Exact time</b> or <b>Any time in a window</b>, and the days of the week it’s on.','For meds and feeds, fill in <b>Amount and instructions</b> exactly as ordered.','Under <b>More options</b>, add the supplies it uses, things to have ready, and a how-to.'],
-  n:['A <b>Heads-up before it starts</b> chimes 5 to 60 minutes early and lists what to have ready.','On Today, press and hold a task and tap <b>✎ Edit this task</b> to jump straight to it.','<b>Remove task</b> is at the bottom of the task.']},
+  s:['Open Manage → <b>All tasks</b> and tap <b>+ Add task</b>, or tap a task to change it.','Type the name, then choose <b>How often</b>: at cares, once per shift, at set times, times per day, every few days, weeks or months, as needed, one time, or an appointment.','For set times, choose <b>Exact time</b> or <b>Any time in a window</b>, and the days of the week it’s on.','For something short, like a 7-day antibiotic, pick a number of days or a last day under <b>How long</b>. It comes off the board by itself.','For meds and feeds, fill in <b>Amount and instructions</b> exactly as ordered.','Under <b>More options</b>, add the supplies it uses, things to have ready, and a how-to.'],
+  n:['A <b>Heads-up before it starts</b> chimes 5 to 60 minutes early and lists what to have ready.','On Today, press and hold a task and tap <b>✎ Edit this task</b> to jump straight to it.','<b>Remove task</b> is at the bottom of the task.','Tasks past their last day are kept at the end of All tasks. Pick a later day to bring one back. A missed dose doesn’t move the last day.']},
  {id:'appt',g:'run',who:'sched',t:'Add an appointment',d:'Doctor visits, therapy, deliveries',go:'edit',
   s:['Tap <b>+ Add task</b> and choose <b>Appointment</b> under How often.','Pick the day and time, and add where it is and who’s going.','It shows at the top of Today on the day, and on This week.'],
   n:['There’s nothing to check off. It leaves the board the next day.','Keep appointments in Google or iCloud Calendar? Link it instead (see <b>Link a calendar</b>).']},
@@ -3029,7 +3079,7 @@ function ago(ms){var m=Math.max(0,Math.round(ms/60000));return m<1?'just now':m<
 function dur(ms){var m=Math.ceil(ms/60000);return m<60?m+' min':Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')}
 function prnTile(t){var hs=t.hist||[],last=hs[hs.length-1],ds=dayStart(),n=hs.filter(function(x){return x.ts>=ds}).length,now=Date.now(),wait=last&&t.gap?last.ts+t.gap*36e5-now:0;
   var tg=wait>0?'<span class="tag up">Wait '+dur(wait)+'</span>':'<span class="tag ok">'+(n?n+' today':'Ready')+'</span>';
-  var meta=last?'Last: '+esc(last.who)+' at '+fmt(new Date(last.ts))+' ('+ago(now-last.ts)+')':'Tap each time it’s done'+(t.gap?' · at least '+t.gap+'h apart':'');
+  var meta=last?'Last: '+esc(last.who)+' at '+fmt(new Date(last.ts))+' ('+ago(now-last.ts)+')':'Tap each time it’s done'+(t.gap?' · at least '+t.gap+'h apart':'');if(endNote(t))meta=endNote(t)+' · '+meta;
   return'<div class="trow"><button class="task" data-pr="'+t.id+'"'+(last?' data-lpr="'+t.id+'"':'')+'><span class="box"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span class="nm">'+esc(t.name)+'<span class="meta">'+meta+'</span></span>'+tg+'</button></div>'}
 function logPrn(id,force){var t=T(id);if(!t)return;var hs=t.hist||(t.hist=[]),last=hs[hs.length-1],wait=last&&t.gap?last.ts+t.gap*36e5-Date.now():0;
   if(wait>0&&!force){askConfirm('Too soon?','“'+t.name+'” was last logged '+ago(Date.now()-last.ts)+' by '+last.who+'. The minimum gap is '+t.gap+' hours ('+dur(wait)+' to go). Log it anyway?','Log anyway',function(){logPrn(id,true)},true);return}
@@ -3117,6 +3167,7 @@ function stateSafe(o){var ok=function(a){return(Array.isArray(a)?a:[]).filter(fu
   if(!hmOk(o.resetAt))o.resetAt=o.periods[0].start;
   if(o.pt!=null)o.pt=ptClean(typeof o.pt==='string'?o.pt:'');
   o.tasks=ok(o.tasks).filter(function(t){return(typeof t.id==='number'||/^\d+$/.test(t.id))&&(t.date==null||ymdOk(t.date))&&(t.due==null||ymdOk(t.due))}).map(function(t){t.id=+t.id;t.name=String(t.name==null?'':t.name);
+    if(t.end!=null&&(!ymdOk(t.end)||isNaN(Date.parse(t.end))))delete t.end;if(t.endn!=null&&!(t.end&&typeof t.endn==='number'&&t.endn>=1&&t.endn%1===0))delete t.endn;if(t.st!=null&&!(t.end&&ymdOk(t.st)))delete t.st;if(t.stn!=null&&!(t.st&&typeof t.stn==='number'))delete t.stn;delete t.len;
     if(t.pics)t.pics=(Array.isArray(t.pics)?t.pics:[]).filter(idOk);t.periods=(Array.isArray(t.periods)?t.periods:[]).filter(idOk);if(t.at)t.at=(Array.isArray(t.at)?t.at:[]).filter(hmOk);if(t.time!=null&&!hmOk(t.time))delete t.time;
     if(t.win!=null){var w={},w0=t.win;if(w0&&typeof w0==='object'&&!Array.isArray(w0))Object.keys(w0).forEach(function(k){if(hmOk(k)&&hmOk(w0[k]))w[k]=w0[k]});t.win=w}if(t.wm!=null)t.wm=!!t.wm;if(t.pre!=null)t.pre=PRES.indexOf(+t.pre)>-1?+t.pre:0;
     t.needs=(Array.isArray(t.needs)?t.needs:[]).filter(function(n){return n&&idOk(n.sid)});if(t.cw)t.cw=(Array.isArray(t.cw)?t.cw:[]).filter(idOk);if(t.days)t.days=(Array.isArray(t.days)?t.days:[]).filter(function(d){return typeof d==='number'});return t});
