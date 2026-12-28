@@ -815,6 +815,42 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 .gdgo{display:block;width:100%;margin-top:24px;min-height:48px;font-size:16px}
 .gdask{margin-top:24px}
 .gdnone{margin:16px 4px}
+/* ---- Weight (Log tab → Weight) ---- */
+.lvw{margin-bottom:12px}
+.wtc1,.wtc2{padding:16px}
+.wtc2{margin-top:12px}
+.wthd{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.wtbig{font-size:30px;font-weight:700;letter-spacing:-.015em;line-height:1.2;overflow-wrap:anywhere}
+.wthd .note{margin:4px 0 0}
+.wtbt{display:flex;gap:8px;flex-wrap:wrap}
+.wtbt button{min-height:48px;font-size:16px}
+.wtgo{background:var(--acc);color:var(--onacc);border-color:var(--acc);font-weight:600}
+.wth{font-size:16px;font-weight:600;margin:0}
+#wtc{margin-top:12px;touch-action:pan-y}
+#wtc svg{display:block;max-width:100%;font-family:inherit}
+#wtc text{font-size:12px;fill:var(--mut)}
+#wtc text.on{fill:var(--tx);font-weight:600}
+#wtc line{stroke:var(--line)}
+#wtc polyline{fill:none;stroke:var(--mut);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#wtc circle{fill:var(--tx);stroke:var(--panel);stroke-width:2}
+#wtc #wtm{fill:none;stroke:var(--acc)}
+.wtrow{display:flex;align-items:center;gap:12px;min-height:56px;padding:4px 0;border-bottom:1px solid var(--line)}
+.wtd{flex:none;width:112px}
+.wtd small{display:block;font-size:12px;color:var(--mut)}
+.wtv{flex:none;min-width:112px;font-variant-numeric:tabular-nums}
+.wtrow b.wtv{font-weight:600}
+.wtn{flex:1;min-width:0;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+.wtrow .tag{flex:none;font-size:12px;font-weight:600;padding:4px 8px;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.wte{flex:none;width:56px;padding:8px 0;text-align:right;color:var(--acc);background:transparent;border-color:transparent}
+span.wte{visibility:hidden}
+.wtfs{display:flex;gap:12px;margin-bottom:12px}
+.wtf{flex:1;min-width:0;display:flex;align-items:center;gap:8px;color:var(--mut)}
+#wt .wtf input{flex:1;min-width:0;width:100%;font-size:30px;font-weight:600;text-align:center;color:var(--tx);min-height:64px;border-radius:12px}
+.wtl{flex:1;min-width:0;display:block;font-size:14px;color:var(--mut)}
+#wt .wtl input,#wt .wtl button{display:block;width:100%;min-width:0;margin-top:4px;min-height:48px;font-size:16px;color:var(--tx);text-align:left;border-radius:12px}
+.wtrm{color:var(--bad)}
+#ws .tpok{white-space:nowrap}
+@media (max-width:620px){.wtrow{display:grid;grid-template-columns:88px minmax(0,1fr) auto 44px;gap:4px 8px}.wtd{width:auto}.wtv{min-width:0}.wtrow .tag{max-width:92px}.wtn{order:9;grid-column:1/-1}.wtn:empty{display:none}.wte{width:44px}}
 </style>
 </head>
 <body>
@@ -861,6 +897,8 @@ header button,header select,#whosel,.whob,nav button,.tabs button,.shsw button,.
 </div></div>
 <div class="modal" id="emed"><div class="card" style="max-width:580px"><h2>Edit emergency info</h2><div id="emf"></div><p class="note" id="eme" style="color:var(--bad)" aria-live="polite"></p><div style="display:flex;gap:8px"><button id="emx">Cancel</button><button id="emok" class="tpok" style="font-size:18px">Save</button></div></div></div>
 <div class="modal" id="te"><div class="card" style="max-width:560px"><p class="note" id="tek" style="margin:0 0 4px" hidden>Last step</p><h2 id="tet"></h2><div id="teb"></div><p class="note" id="tem" style="color:var(--bad);margin:12px 0 0" aria-live="polite"></p><div style="display:flex;gap:8px;margin-top:18px;align-items:center"><button id="tedel" data-del="" style="color:var(--bad)">Remove task</button><button id="tecan" hidden>Cancel</button><span style="flex:1"></span><button id="tedone" data-cl="te" class="tpok" style="flex:none;font-size:16px;padding:8px 26px">Done</button><button id="teadd" class="tpok" style="flex:none;font-size:16px;padding:8px 26px" hidden>Add task</button></div></div></div>
+<div class="modal" id="wt"><div class="card"><h2 id="wtt"></h2><div id="wtb"></div><p class="note" id="wter" style="color:var(--bad)" role="alert"></p><div style="display:flex;gap:8px"><button data-cl="wt">Cancel</button><button id="wtrm" class="wtrm">Remove</button><button id="wtok" class="tpok">Save weight</button></div></div></div>
+<div class="modal" id="ws"><div class="card"><h2>Share with doctor</h2><p class="note" style="margin-top:0">The report has a line and a list of every weight in these dates. The spreadsheet has the same list.</p><div class="seg" id="wsr" role="group" aria-label="Dates to share"></div><p class="note" id="wsm" aria-live="polite" style="margin:12px 0"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button data-cl="ws">Cancel</button><button id="wscsv">Spreadsheet</button><button id="wspdf" class="tpok">Share report</button></div></div></div>
 <div class="modal" id="qc"><div class="card" style="max-width:360px"><h2 id="qct"></h2><p class="note" style="margin-top:0">How many are on hand right now?</p><input type="number" id="qcv" inputmode="numeric" min="0" aria-label="Count on hand" style="width:100%;font-size:28px;text-align:center"><p class="note" id="qce" style="color:var(--bad)" aria-live="polite"></p><div style="display:flex;gap:8px"><button data-cl="qc">Cancel</button><button id="qcok" class="tpok" style="font-size:18px">Save count</button></div></div></div>
 <div class="modal cm" id="tour"><div class="cmh" id="cmh"></div><div class="card cmc" id="cmc"><div id="tourb"></div><div id="tourd" class="tdots"></div><div style="display:flex;gap:8px;align-items:center"><button id="tourskip" style="background:transparent;border-color:transparent;color:var(--mut)">Skip tour</button><span style="flex:1"></span><button id="tourback">Back</button><button id="tournext" class="tpok" style="flex:none;font-size:16px;padding:8px 22px">Next</button></div></div></div>
 <div class="modal" id="fr"><div class="card" style="max-width:460px"><h2>Welcome to EZAide</h2><div id="frsf"></div><p style="margin:0 0 14px;line-height:1.45">Let’s set up this device. You’ll be the first person on the board and its owner. You can add everyone else after.</p>
@@ -920,7 +958,7 @@ var ED={id:'store',store:true,
     {k:'ot',t:'Texture touch',m:5,s:'Gather a few safe fabrics: soft, bumpy, smooth\nLet them feel each one\nSay how each one feels'}]};
 /* ==== END EDITION ==== */
 if(ED.store)storeDom();
-var VER='1.33';
+var VER='1.34';
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var S={
   tab:'today',who:'',people:[],pend:null,pin:{for:'',buf:''},reason:'',
@@ -1675,11 +1713,12 @@ function dataPage(){
   h+='<div class="row"><span style="flex:1;min-width:200px"><b>Backup reminder</b><span class="meta">A note on Today when the last backup is more than a month old</span></span><span class="seg" role="group" aria-label="Backup reminder">'+[['on','Monthly'],['off','Off']].map(function(o){return'<button data-bkr="'+o[0]+'" class="'+((S.bkOff?'off':'on')===o[0]?'on':'')+'">'+o[1]+'</button>'}).join('')+'</span></div>';
   h+='<div class="row"><span style="flex:1;min-width:200px"><b>Keep the log for</b><span class="meta">Older entries are hidden, and the Log tab offers to save them to a file before removing them.</span></span><span class="seg" role="group" aria-label="Keep the log for">'+KEEPOPT.map(function(k){return'<button data-keep="'+k[0]+'" class="'+((S.keepDays||0)===k[0]?'on':'')+'">'+k[1]+'</button>'}).join('')+'</span></div>';
   return h+'<p class="note" id="dtmsg" aria-live="polite"></p></div>'}
-function render(keep){if(S.tab!=='cares'&&CR&&CR.ctx==='manage')CR=null;head();if(ED.store)storeHooks();if(keep)return;setTimeout(function(){if($('te').classList.contains('show'))drawTE();if(S.tab==='edit')applyFind();if(S.tab==='log')applyLogQ();if(S.tab==='data')storageLine();tipCheck()},0);var back=['edit','periods','cares','people','admin','typ','data','show'].indexOf(S.tab)>-1?'<button data-t="menu" style="margin-bottom:12px">← Manage</button>':'';$('main').innerHTML=back+(S.tab==='today'?today():S.tab==='week'?week():S.tab==='menu'?menu():S.tab==='edit'?edit2():S.tab==='stock'?stock():S.tab==='log'?logv():S.tab==='library'?library():S.tab==='periods'?periods():S.tab==='cares'?caresScreen():S.tab==='admin'?admin():S.tab==='typ'?typEdit():S.tab==='data'?dataPage():S.tab==='show'?showPage():people());if(TIPK&&TIPK===S.tab)tipPlace()}
+function render(keep){if(S.tab!=='cares'&&CR&&CR.ctx==='manage')CR=null;head();if(ED.store)storeHooks();if(keep)return;setTimeout(function(){if($('te').classList.contains('show'))drawTE();if(S.tab==='edit')applyFind();if(S.tab==='log')applyLogQ();if(S.tab==='data')storageLine();tipCheck()},0);var back=['edit','periods','cares','people','admin','typ','data','show'].indexOf(S.tab)>-1?'<button data-t="menu" style="margin-bottom:12px">← Manage</button>':'';$('main').innerHTML=back+(S.tab==='today'?today():S.tab==='week'?week():S.tab==='menu'?menu():S.tab==='edit'?edit2():S.tab==='stock'?stock():S.tab==='log'?logTab():S.tab==='library'?library():S.tab==='periods'?periods():S.tab==='cares'?caresScreen():S.tab==='admin'?admin():S.tab==='typ'?typEdit():S.tab==='data'?dataPage():S.tab==='show'?showPage():people());if(TIPK&&TIPK===S.tab)tipPlace()}
 document.addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
   if(!S.who&&(b.dataset.pr||b.dataset.pv||b.dataset.k||b.dataset.i||b.dataset.o||b.dataset.po||b.dataset.ct||b.dataset.c||b.dataset.mv||b.dataset.pi||b.dataset.undo||b.dataset.undomv)){needWho();return}
   if(settling()&&b.closest('main')&&(b.dataset.k||b.dataset.i||b.dataset.o||b.dataset.ct||b.dataset.c||b.dataset.pr))return;
+  if(wtClick(b))return;
   if(b.dataset.sh){var cn=nowP().id;S.viewP=b.dataset.sh===cn?null:b.dataset.sh;S.viewPrev=false;S.viewFrom=cn;render();return}
   if(b.dataset.shv){if(b.getAttribute('aria-disabled')==='true'){showHint('Nothing saved from yesterday yet. The board saves each day when the next one starts, so it shows up here from your second day, as long as the app was opened the day before.');return}var cps=curPeriods(),cc=nowP(),ix=0;cps.forEach(function(q,i){if(q.id===cc.id)ix=i});S.viewFrom=cc.id;S.viewP=null;S.viewPrev=false;
     if(b.dataset.shv==='prev'){if(ix>0)S.viewP=cps[ix-1].id;else if(prevOK())S.viewPrev=true}
@@ -1733,7 +1772,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.idl!==undefined){S.idle=+b.dataset.idl;S.last=Date.now();fillSt();return}
   if(b.id==='nux'){$('nu').classList.remove('show');return}
   if(b.id==='nuok'){var nn=$('nun').value.trim();if(!nn){$('nue').textContent='Please enter a name.';return}if(S.people.some(function(x){return x.name.toLowerCase()===nn.toLowerCase()})){$('nue').textContent='That name is already in use.';return}$('nu').classList.remove('show');newPad(nn);return}
-  if(b.dataset.t){var tt2=b.dataset.t;if(tt2==='menu'||AREA[tt2]){if(!S.adminOk){unlock(tt2);return}goArea(tt2);return}S.tab=tt2;render();return}
+  if(b.dataset.t){var tt2=b.dataset.t;if(tt2==='menu'||AREA[tt2]){if(!S.adminOk){unlock(tt2);return}goArea(tt2);return}S.tab=tt2;S.lview='';render();return}
   if(b.dataset.push){var a=b.dataset.push.split('|');S.reason='';openPush(+a[0],a[1]);return}
   if(b.dataset.md){var a=b.dataset.md.split('|');pushAt(+a[0],a[1],new Date().getTime()+ +a[2]*60000);return}
   if(b.dataset.mt){var a=b.dataset.mt.split('|'),ts0=function(v){var d0=new Date();d0.setHours(+v.split(':')[0],+v.split(':')[1],0,0);return d0.getTime()};openTP({title:'Move to a time',sub:tn(+a[0]),check:function(v){return ts0(v)<=Date.now()?'Pick a time later than now.':''},ok:function(v){pushAt(+a[0],a[1],ts0(v))}});return}
@@ -1945,7 +1984,7 @@ document.addEventListener('click',function(e){
     wipeAll();return}
 });
 document.addEventListener('input',function(e){if(DRAFT&&e.target.dataset&&e.target.dataset.n==DRAFT.id){DRAFT.name=e.target.value;if(e.target.value.trim())$('tem').textContent=''}if(e.target.id==='tfind')applyFind();if(e.target.id==='logq'){var lv=e.target.value;clearTimeout(window._lqt);window._lqt=setTimeout(function(){S.logq=lv;S.logCap=300;S._lqf=true;render()},250)}});
-document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var id=e.target.id;if(id==='qcv'){e.preventDefault();saveQC()}else if(id==='exn'){e.preventDefault();addExtra(S.teId,e.target.value);setTimeout(function(){try{$('exn').focus()}catch(x){}},30)}else if(id==='rck'){e.preventDefault();checkRC()}else if(id==='rcn2'){e.preventDefault();saveRC()}});
+document.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var id=e.target.id;if(id==='qcv'){e.preventDefault();saveQC()}else if(id==='wta'||id==='wtz'||id==='wtno'){e.preventDefault();if(id==='wta'&&$('wtz'))$('wtz').focus();else saveWT()}else if(id==='exn'){e.preventDefault();addExtra(S.teId,e.target.value);setTimeout(function(){try{$('exn').focus()}catch(x){}},30)}else if(id==='rck'){e.preventDefault();checkRC()}else if(id==='rcn2'){e.preventDefault();saveRC()}});
 document.addEventListener('change',function(e){
   if(e.target.id==='rsf'){var f=e.target.files&&e.target.files[0];if(!f)return;var fr=new FileReader();fr.onload=function(){var bk=null;try{bk=JSON.parse(fr.result)}catch(x){}
     if(!okSnap(bk)){bkMsg('That file is not an EZAide backup. Nothing was changed.');return}
@@ -2568,6 +2607,138 @@ function logv(){
   if(more)h+='<button id="logmore" style="margin-top:12px">'+(filt?'Show more':'Show older entries (30 more days)')+'</button>';
   return h+'</div>'}
 function applyLogQ(){if(!S._lqf)return;S._lqf=false;var q=$('logq');if(!q)return;q.focus();var n=q.value.length;try{q.setSelectionRange(n,n)}catch(e){}}
+/* ---- Weight (Log tab → Weight): a record of weights to hand to the doctor. It records and shows, nothing more: no "too low",
+   no percentiles, no alerts, no dose math (that is what keeps the app from being a medical device).
+   S.weights=[{id,ts (when weighed),e (when typed in),u,a,b,by,n}]. a and b stay exactly as typed, in the unit they were typed in:
+   u 'lboz' (a lb, b oz), 'lb' or 'kg' (a). S.wunit is the unit the board shows. Kept apart from S.log so the Log's clean-up never touches it. */
+var WUN=[['lboz','lb and oz'],['lb','lb'],['kg','kg']],WRG=[['m3','3 months',92],['y1','1 year',366],['all','All',0]],GOZ=28.349523125,GLB=453.59237,WT=null,WSR='y1',WCH=null;
+function wun(){return WUN.some(function(u){return u[0]===S.wunit})?S.wunit:'lboz'}
+function wts(){return(S.weights||[]).slice().reverse().sort(function(a,b){return b.ts-a.ts||b.e-a.e})}
+function wGrams(w){return w.u==='kg'?w.a*1000:w.u==='lb'?w.a*GLB:(w.a*16+w.b)*GOZ}
+function rnd(v,n){var k=Math.pow(10,n);return Math.round(v*k)/k}
+/* the weight as a number in unit u (ounces for lb and oz); one typed in that unit comes back exactly as typed */
+function wNum(w,u){if(w.u===u)return u==='lboz'?rnd(w.a*16+w.b,1):w.a;var g=wGrams(w);return u==='lboz'?rnd(g/GOZ,1):rnd(g/(u==='kg'?1000:GLB),2)}
+function wFmt(v,u){if(u!=='lboz')return v+' '+u;var l=Math.floor(v/16+1e-9);return l+' lb '+rnd(v-l*16,1)+' oz'}
+function wTxt(w,u){return wFmt(wNum(w,u||wun()),u||wun())}
+function wKg(w){return w.u==='kg'?w.a+' kg':(wGrams(w)/1000).toFixed(2)+' kg'}
+function wDiff(a,b){var u=wun(),d=rnd(wNum(a,u)-wNum(b,u),3),v=Math.abs(d);return d===0?'Same as':(d>0?'Up ':'Down ')+(u==='lboz'&&v<16?v+' oz':wFmt(v,u))+' since'}
+function wDay(ts){var d=new Date(ts),n=new Date();return ymdS(d)===ymdS(n)?'Today':d.toLocaleDateString([],d.getFullYear()===n.getFullYear()?{month:'short',day:'numeric'}:{month:'short',day:'numeric',year:'numeric'})}
+/* owners and managers can fix any weight; anyone else the last one typed in, if it's theirs */
+function wCan(w){if(!w||!S.who)return false;if(isStaff())return true;var l=null;(S.weights||[]).forEach(function(x){if(!l||x.e>=l.e)l=x});return l===w&&w.by===S.who}
+function wIn(rg){var d=(WRG.filter(function(x){return x[0]===rg})[0]||WRG[1])[2],c=d?Date.now()-d*864e5:-Infinity;return wts().filter(function(w){return w.ts>=c})}
+function wSeg(cur,k,list){return list.map(function(x){return'<button data-'+k+'="'+x[0]+'" class="'+(cur===x[0]?'on':'')+'" aria-pressed="'+(cur===x[0])+'">'+x[1]+'</button>'}).join('')}
+function logTab(){var w=S.lview==='wt';return'<div class="lvw"><div class="seg" role="group" aria-label="Log or weight">'+wSeg(w?'wt':'act','lvw',[['act','Activity'],['wt','Weight']])+'</div></div>'+(w?weightv():logv())}
+function weightv(){var a=wts(),l=a[0],rg=S.wspan||'y1',cap=S.wcap||20,h='<div class="col wtc1"><div class="wthd"><div>';
+  h+=l?'<div class="wtbig">'+wTxt(l)+'</div><p class="note">'+wDay(l.ts)+' '+fmt(new Date(l.ts))+' · '+esc(l.by)+(l.n?' · '+esc(l.n):'')+'</p>'+(a[1]?'<p class="note">'+wDiff(l,a[1])+' '+wDay(a[1].ts).replace('Today','earlier today')+'</p>':''):'<p class="wth">No weights yet</p><p class="note">Add the first one. Older weights can go in too, with the date they were taken.</p>';
+  h+='</div><div class="wtbt">'+(l?'<button id="wtsh">Share with doctor</button>':'')+'<button id="wtadd" class="wtgo">+ Add weight</button></div></div></div>';
+  if(a.length>1)h+='<div class="col wtc2"><div class="wthd"><div><p class="wth">Over time</p><p class="note" id="wtr" aria-live="polite">Tap a point to see it.</p></div><div class="seg" role="group" aria-label="Dates on the line">'+wSeg(rg,'wsp',WRG)+'</div></div><div id="wtc">'+wChart()+'</div></div>';
+  if(l)h+='<div class="col wtc2"><p class="wth">History</p>'+a.slice(0,cap).map(function(w){return'<div class="wtrow"><span class="wtd">'+wDay(w.ts)+'<small>'+fmt(new Date(w.ts))+'</small></span><b class="wtv">'+wTxt(w)+'</b><span class="wtn">'+esc(w.n)+'</span><span class="tag '+pColor(w.by)+'">'+esc(w.by)+'</span>'+(wCan(w)?'<button class="wte" data-wte="'+w.id+'" aria-label="Edit the weight from '+wDay(w.ts)+'">Edit</button>':'<span class="wte"></span>')+'</div>'}).join('')+(a.length>cap?'<button id="wtmore" style="margin-top:12px">Show older weights</button>':'')+'</div>';
+  h+='<div class="col wtc2">'+(isOwner()?'<div class="wthd" style="margin-bottom:12px"><p class="wth">Show weights in</p><div class="seg" role="group" aria-label="Show weights in">'+wSeg(wun(),'wun',WUN)+'</div></div>':'')+'<p class="note" style="margin:0">This is a record of the weights you enter. It doesn’t replace official medical charting.</p></div>';
+  return h}
+/* what the line on the screen and the one in the report share: where each weight goes, and the labels on both axes */
+function wPlot(list,W,H,L,R,T,B){var u=wun(),k=u==='lboz'?16:1,p=list.slice().reverse(),v=p.map(function(w){return wNum(w,u)/k}),lo=Math.min.apply(0,v),hi=Math.max.apply(0,v),x0=p[0].ts,x1=p[p.length-1].ts,st=1000,same=x1-x0<6e4;
+  [500,200,100,50,20,10,5,2,1,.5,.25].forEach(function(z){if(Math.ceil(hi/z)-Math.floor(lo/z)<=5)st=z});if(u!=='lboz'&&st===.25)st=.5;
+  var y0=Math.floor(lo/st)*st,y1=Math.ceil(hi/st)*st;if(y1===y0){y0=Math.max(0,y0-st);y1+=st}
+  var X=function(t){return same?L+(W-L-R)/2:L+(t-x0)/(x1-x0)*(W-L-R)},Y=function(z){return H-B-(z-y0)/(y1-y0)*(H-T-B)},ys=[],xs=[];
+  for(var i=0;y0+i*st<=y1+1e-9;i++){var q=y0+i*st;ys.push([Y(q),u==='lboz'?(q%1?wFmt(q*16,u):q+' lb'):rnd(q,2)+' '+u])}
+  var max=Math.max(2,Math.floor((W-L-R)/56)),days=(x1-x0)/864e5,d=new Date(x0),f={month:'short',day:'numeric'};
+  if(same)xs.push([X(x0),new Date(x0).toLocaleDateString([],f)]);
+  else if(days<=75){var ds=1;[1,2,3,7,14,28].some(function(z){ds=z;return days/z<=max});d.setHours(0,0,0,0);if(+d<x0)d.setDate(d.getDate()+1);for(;+d<=x1;d.setDate(d.getDate()+ds))xs.push([X(+d),d.toLocaleDateString([],f)])}
+  else{var ms=1;[1,2,3,6,12,24,60,120].some(function(z){ms=z;return days/30.4/z<=max});d=new Date(d.getFullYear(),d.getMonth()+1,1);while(ms<=12?d.getMonth()%ms:d.getMonth()||d.getFullYear()%(ms/12))d.setMonth(d.getMonth()+1);
+    for(var n=0;+d<=x1;d.setMonth(d.getMonth()+ms),n++)xs.push([X(+d),ms>=12?String(d.getFullYear()):d.toLocaleDateString([],!n||d.getMonth()<ms?{month:'short',year:'numeric'}:{month:'short'})])}
+  return{ys:ys,xs:xs.filter(function(x){return x[0]>=L+8&&x[0]<=W-R-4||same}),pts:p.map(function(w,i){return{x:X(w.ts),y:Y(v[i]),w:w}})}}
+function wChart(){var l=wIn(S.wspan||'y1');WCH=null;if(l.length<2)return'<p class="note" style="margin:0">'+(l.length?'Only one weight':'No weights')+' in these dates. Pick a longer time to see the line.</p>';
+  var W=Math.max(260,($('main').clientWidth||800)-34),H=240,g=wPlot(l,W,H,84,W<480?12:92,12,28),P=g.pts,e=P[P.length-1],s='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Line of '+P.length+' weights, from '+wTxt(P[0].w)+' to '+wTxt(e.w)+'. The same weights are in the list below.">';
+  WCH=P;var x1=W-(W<480?4:84);
+  g.ys.forEach(function(y){s+='<line x1="84" x2="'+x1+'" y1="'+y[0]+'" y2="'+y[0]+'"/><text x="76" y="'+(y[0]+4)+'" text-anchor="end">'+y[1]+'</text>'});
+  g.xs.forEach(function(x){s+='<text x="'+x[0]+'" y="'+(H-6)+'" text-anchor="middle">'+x[1]+'</text>'});
+  s+='<polyline points="'+P.map(function(p){return p.x.toFixed(1)+','+p.y.toFixed(1)}).join(' ')+'"/>';
+  if(P.length<=W/14)P.forEach(function(p){s+='<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="4"/>'});
+  s+='<circle cx="'+e.x.toFixed(1)+'" cy="'+e.y.toFixed(1)+'" r="6"/>';if(W>=480)s+='<text class="on" x="'+(e.x+11)+'" y="'+(e.y+4)+'">'+wTxt(e.w)+'</text>';
+  return s+'<circle id="wtm" r="9" cx="-20" cy="-20"/></svg>'}
+function wPoint(e){var c=e.target.closest&&e.target.closest('#wtc'),v=c&&c.querySelector('svg');if(!v||!WCH)return;var x=e.clientX-v.getBoundingClientRect().left,n=null;WCH.forEach(function(p){if(!n||Math.abs(p.x-x)<=Math.abs(n.x-x))n=p});
+  var m=$('wtm'),r=$('wtr');if(!m||!r)return;m.setAttribute('cx',n.x);m.setAttribute('cy',n.y);r.textContent=wDay(n.w.ts)+' · '+wTxt(n.w)+(n.w.n?' · '+n.w.n:'')}
+document.addEventListener('pointerdown',wPoint);document.addEventListener('pointermove',function(e){if(e.pointerType==='mouse')wPoint(e)});
+window.addEventListener('resize',function(){var c=$('wtc');if(c&&WCH)c.innerHTML=wChart()});
+/* add or fix one */
+function openWT(id){if(needWho())return;var w=id?(S.weights||[]).filter(function(x){return String(x.id)===String(id)})[0]:null;if(id&&!wCan(w))return;
+  var u=w?w.u:wun(),d=new Date(w?w.ts:Date.now()),l=wts()[0],f=function(i,v,t,n){return'<label class="wtf"><input type="text" inputmode="decimal" id="'+i+'" maxlength="7" autocomplete="off" aria-label="'+n+'" value="'+v+'"><span>'+t+'</span></label>'};
+  WT={id:w?w.id:null,u:u,hm:('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),ts:w?w.ts:0};WT.hm0=WT.hm;WT.d0=ymdS(d);
+  $('wtt').textContent=w?'Fix this weight':'Add weight';$('wter').textContent='';$('wtrm').style.display=w?'':'none';$('wtok').textContent=w?'Save':'Save weight';
+  $('wtb').innerHTML='<div class="wtfs" style="margin-bottom:0">'+(u==='lboz'?f('wta',w?w.a:'','lb','Pounds')+f('wtz',w?w.b:'','oz','Ounces'):f('wta',w?w.a:'',u,u==='kg'?'Kilograms':'Pounds'))+'</div><p class="note">'+(w?'Entered by '+esc(w.by):l?'Last weight: '+wTxt(l)+', '+wDay(l.ts).replace('Today','today'):'Type what the scale says.')+'</p><div class="wtfs"><label class="wtl">Date<input type="date" id="wtdt" max="'+ymdS(new Date())+'" value="'+ymdS(d)+'"></label><div class="wtl"><span id="wttl">Time</span><button id="wttm" aria-labelledby="wttl wttm">'+fmtT(WT.hm)+'</button></div></div><label class="wtl" style="margin-bottom:12px">Note (optional)<input type="text" id="wtno" maxlength="80" autocomplete="off" placeholder="Before feed, no diaper" value="'+esc(w?w.n:'')+'"></label>';
+  $('wt').classList.add('show');/* only if nobody has tapped a box yet: moving the cursor mid-typing would put ounces in the pounds box */
+  if(!w)setTimeout(function(){var f=document.activeElement;if(!f||f.tagName!=='INPUT')try{$('wta').focus()}catch(x){}},50)}
+function wRead(id){var v=$(id).value.trim().replace(',','.');return v===''?0:/^(\d{1,4}(\.\d{1,3})?|\.\d{1,3})$/.test(v)?+v:NaN}
+function saveWT(sure){if(!WT||needWho())return;var u=WT.u,a=wRead('wta'),b=u==='lboz'?wRead('wtz'):0,er=function(t){$('wter').textContent=t};
+  if(isNaN(a)||isNaN(b)){er('Use numbers only, like '+(u==='lboz'?'29 and 11':'13.4')+'.');return}
+  if(u==='lboz'){if(a%1){er('Use whole pounds here, and put the rest in ounces.');return}if(b>=16){er('Ounces go up to 15.9. 16 ounces is one more pound.');return}b=rnd(b,1);if(b===16){a++;b=0}}
+  var o={u:u,a:a,b:b},g=wGrams(o);if(!(g>0)){er('Type the weight first.');return}if(g>700000){er('That’s more than this can record. Check the number.');return}
+  var dv=$('wtdt').value,q=dv.split('-'),t=WT.hm.split(':');if(!ymdOk(dv)||+q[0]<1900){er('Pick the date it was taken.');return}
+  /* date and time not touched: keep the exact moment, so fixing a number never moves the weight */
+  o.ts=WT.ts&&dv===WT.d0&&WT.hm===WT.hm0?WT.ts:new Date(+q[0],+q[1]-1,+q[2],+t[0],+t[1]).getTime();if(o.ts>Date.now()){er('That date and time hasn’t happened yet.');return}
+  o.n=$('wtno').value.trim().slice(0,80);
+  var w=WT.id!=null?(S.weights||[]).filter(function(x){return x.id===WT.id})[0]:null;if(WT.id!=null&&!wCan(w)){$('wt').classList.remove('show');showHint('Only an owner or manager can change this weight now.');return}
+  /* a check for typing slips against the weight nearest in time, only when the number itself is new. Never about health. */
+  if(!sure&&(!w||w.a!==a||w.b!==b)){var nr=null;(S.weights||[]).forEach(function(x){if(x!==w&&(!nr||Math.abs(x.ts-o.ts)<Math.abs(nr.ts-o.ts)))nr=x});
+    if(nr&&Math.abs(g-wGrams(nr))>wGrams(nr)*.1){askConfirm('Is '+wTxt(o,u)+' right?','The weight from '+wDay(nr.ts).replace('Today','earlier today')+' was '+wTxt(nr,u)+'. This is just a check for a typing slip.','Yes, save it',function(){saveWT(true)},true);$('cfx').textContent='Go back and fix';return}}
+  var at=function(x){return wDay(x).replace('Today','today')+' at '+fmt(new Date(x))};
+  if(w){var c=[];if(w.a!==a||w.b!==b)c.push(wTxt(w,u)+' changed to '+wTxt(o,u));if(w.ts!==o.ts)c.push('time changed to '+new Date(o.ts).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+' '+fmt(new Date(o.ts)));if(w.n!==o.n)c.push(o.n?'note changed to “'+o.n+'”':'note removed');
+    if(c.length)lg('Weight fixed',wLog(w.ts)+': '+c.join(', '));w.a=a;w.b=b;w.ts=o.ts;w.n=o.n}
+  else{o.id='w'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);o.e=Date.now();o.by=S.who;S.weights=(S.weights||[]).concat([o]);lg('Weight added',wTxt(o,u)+(Math.abs(o.e-o.ts)>36e5?', taken '+wLog(o.ts):'')+(o.n?' · '+o.n:''))}
+  $('wt').classList.remove('show');WT=null;render();showHint(w?'Weight fixed.':'Saved: '+wTxt(o)+', '+at(o.ts)+'.')}
+/* Log lines are read months later, so they carry the full date, never "today" */
+function wLog(ts){var d=new Date(ts);return d.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})+' '+fmt(d)}
+function removeWT(){var id=WT&&WT.id,w=(S.weights||[]).filter(function(x){return x.id===id})[0];if(!wCan(w))return;
+  askConfirm('Remove this weight?',wTxt(w,w.u)+' from '+wLog(w.ts)+' will be removed. The Log keeps a note of it.','Remove weight',function(){if(!wCan(w))return;S.weights=S.weights.filter(function(x){return x!==w});lg('Weight removed',wTxt(w,w.u)+' from '+wLog(w.ts)+', entered by '+w.by);$('wt').classList.remove('show');WT=null;render();showHint('Weight removed.')})}
+/* share with the doctor: a PDF report, or the same list as a spreadsheet. Anyone signed in can (Zach's decision, Dec 2026). */
+function openWS(){if(needWho())return;WSR=S.wspan||'y1';drawWS();$('ws').classList.add('show')}
+function drawWS(){var n=wIn(WSR).length;$('wsr').innerHTML=wSeg(WSR,'wsr',WRG);$('wsm').textContent=n?n+' weight'+(n===1?'':'s')+' in these dates.':'No weights in these dates.';$('wspdf').disabled=$('wscsv').disabled=!n}
+function shareWT(pdf){if(needWho())return;var l=wIn(WSR);if(!l.length)return;var nm=fileTag()+'-weights-'+today8();
+  shareFile(nm+(pdf?'.pdf':'.csv'),pdf?wPDF(l):wCSV(l),pdf?'application/pdf':'text/csv',function(){$('ws').classList.remove('show');showHint('Ready to send: '+l.length+' weight'+(l.length===1?'':'s')+'.')})}
+function wCSV(l){return'Date,Time,Weight,Pounds,Kilograms,Entered by,Note\n'+l.slice().reverse().map(function(w){var d=new Date(w.ts);return[ymdS(d),fmt(d),wTxt(w),rnd(wGrams(w)/GLB,2),w.u==='kg'?w.a:rnd(wGrams(w)/1000,2),w.by,w.n].map(csvCell).join(',')}).join('\n')+'\n'}
+/* A small PDF writer (letter size, Helvetica, which every PDF reader has built in), so the report needs no library and no internet.
+   The file is plain ASCII: accents are written as octal codes, and characters Helvetica doesn't have become "?". */
+var PDA=new Array(32).concat([278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584]);
+var PDX={'\u2018':145,'\u2019':146,'\u201c':147,'\u201d':148,'\u2022':149,'\u2013':150,'\u2014':151,'\u2026':133,'\u202f':32,'\u00a0':32};
+function pdS(t){return String(t).replace(/[\ud800-\udbff][\udc00-\udfff]/g,'\uffff').split('').map(function(c){var n=PDX[c]||c.charCodeAt(0);if(n>255&&c.normalize){var z=c.normalize('NFD').charCodeAt(0);if(z<127)n=z}return n<32?32:n>255||(n>126&&n<160&&!PDX[c])?63:n})}
+function pdW(t,z){return pdS(t).reduce(function(a,n){return a+(PDA[n]||556)},0)*z/1000}
+function pdE(t){return pdS(t).map(function(n){return n===40||n===41||n===92?'\\'+String.fromCharCode(n):n>126?'\\'+n.toString(8):String.fromCharCode(n)}).join('')}
+/* lines of t no wider than w points; a word too long for a line is cut */
+function pdWrap(t,z,w){var o=[],c='';String(t).split(/\s+/).forEach(function(x){while(pdW(x,z)>w){var k=x.length;while(k>1&&pdW(x.slice(0,k),z)>w)k--;if(c){o.push(c);c=''}o.push(x.slice(0,k));x=x.slice(k)}if(c&&pdW(c+' '+x,z)>w){o.push(c);c=x}else c=c?c+' '+x:x});if(c)o.push(c);return o}
+function wPDF(l){var u=wun(),pages=[],o,y,nm=ptName(),full={month:'short',day:'numeric',year:'numeric'},ds=function(t){return new Date(t).toLocaleDateString([],full)};
+  var ink='.09 .13 .18',gr='.36 .42 .48',ln='.82 .85 .88',tx=function(x,yy,t,z,b,c,al){if(al)x-=pdW(t,z)*(b?1.06:1)*(al==='r'?1:.5);o.push('BT /F'+(b?2:1)+' '+z+' Tf '+(c||ink)+' rg '+x.toFixed(1)+' '+(792-yy).toFixed(1)+' Td ('+pdE(t)+') Tj ET')},li=function(x1,y1,x2,y2,c,w){o.push((c||ln)+' RG '+(w||.6)+' w '+x1.toFixed(1)+' '+(792-y1).toFixed(1)+' m '+x2.toFixed(1)+' '+(792-y2).toFixed(1)+' l S')};
+  var kg=u!=='kg',C=[48,122,182,kg?262:0,kg?328:262,kg?412:346],head=function(){[['Date',0],['Time',1],['Weight',2],['In kilograms',3],['Entered by',4],['Note',5]].forEach(function(h){if(h[1]!==3||kg)tx(C[h[1]],y,h[0],8.5,1,gr)});y+=7;li(48,y,564,y);y+=1};
+  var page=function(){o=[];pages.push(o);y=60};
+  page();tx(48,y,nm&&!/^[?\s]+$/.test(String.fromCharCode.apply(0,pdS(nm)))?'Weight history for '+nm:'Weight history',18,1);y+=18;
+  tx(48,y,(l.length>1?ds(l[l.length-1].ts)+' to '+ds(l[0].ts):ds(l[0].ts))+' \u00b7 '+l.length+' weight'+(l.length===1?'':'s')+' \u00b7 report made '+ds(Date.now()),10,0,gr);y+=18;
+  if(l.length>1){var g=wPlot(l,516,170,64,74,10,24),P=g.pts,e=P[P.length-1];
+    g.ys.forEach(function(q){li(112,y+q[0],498,y+q[0]);tx(106,y+q[0]+3,q[1],8.5,0,gr,'r')});g.xs.forEach(function(q){tx(48+q[0],y+165,q[1],8.5,0,gr,'c')});
+    o.push(gr+' RG 1.4 w 1 j '+P.map(function(p,i){return(48+p.x).toFixed(1)+' '+(792-y-p.y).toFixed(1)+(i?' l':' m')}).join(' ')+' S');
+    var dot=function(p,r){var X=48+p.x,Y=792-y-p.y,k=r*.5523;o.push(ink+' rg '+[X+r,Y,'m',X+r,Y+k,X+k,Y+r,X,Y+r,'c',X-k,Y+r,X-r,Y+k,X-r,Y,'c',X-r,Y-k,X-k,Y-r,X,Y-r,'c',X+k,Y-r,X+r,Y-k,X+r,Y,'c f'].map(function(v){return typeof v==='number'?v.toFixed(2):v}).join(' '))};
+    if(P.length<=60)P.forEach(function(p){dot(p,2.2)});dot(e,3.2);tx(48+e.x+7,y+e.y+3,wTxt(e.w),8.5,1);y+=194}else y+=10;
+  head();l.forEach(function(w){var n=pdWrap(w.n,9,564-C[5]),b=pdWrap(w.by,9,C[5]-C[4]-8),k=Math.max(1,n.length,b.length),h=9+k*11;if(y+h>728){page();head()}
+    var d=new Date(w.ts),yy=y+13;tx(C[0],yy,ds(w.ts),9.5);tx(C[1],yy,fmt(d),9.5);tx(C[2],yy,wTxt(w),9.5,1);if(kg)tx(C[3],yy,wKg(w),9.5);b.forEach(function(t,i){tx(C[4],yy+i*11,t,9)});n.forEach(function(t,i){tx(C[5],yy+i*11,t,9)});y+=h;li(48,y,564,y)});
+  pages.forEach(function(p,i){o=p;tx(48,752,(kg?'Kilograms are converted from the weight as it was entered. ':'')+'Entered by family and caregivers in EZAide. Not an official medical chart.',8,0,gr);tx(564,752,(i+1)+' of '+pages.length,8,0,gr,'r')});
+  var f='%PDF-1.4\n',X=[],ob=function(t){X.push(f.length);f+=X.length+' 0 obj\n'+t+'\nendobj\n'};
+  ob('<</Type/Catalog/Pages 2 0 R>>');ob('<</Type/Pages/Count '+pages.length+'/Kids['+pages.map(function(p,i){return(5+i*2)+' 0 R'}).join(' ')+']>>');
+  ['Helvetica','Helvetica-Bold'].forEach(function(n){ob('<</Type/Font/Subtype/Type1/BaseFont/'+n+'/Encoding/WinAnsiEncoding>>')});
+  pages.forEach(function(p,i){var t=p.join('\n');ob('<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents '+(6+i*2)+' 0 R>>');ob('<</Length '+t.length+'>>\nstream\n'+t+'\nendstream')});
+  var xr=f.length;f+='xref\n0 '+(X.length+1)+'\n0000000000 65535 f \n'+X.map(function(n){return('000000000'+n).slice(-10)+' 00000 n \n'}).join('')+'trailer\n<</Size '+(X.length+1)+'/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF\n';return f}
+/* taps on the Weight page and its two pop-ups */
+function wtClick(b){var d=b.dataset;
+  if(d.lvw){S.lview=d.lvw;render();return true}
+  if(d.wsp){S.wspan=d.wsp;render();return true}
+  if(d.wun){if(!isOwner())return true;if(d.wun!==wun()){S.wunit=d.wun;lg('Changed','Weights now shown in '+WUN.filter(function(u){return u[0]===d.wun})[0][1])}render();return true}
+  if(d.wte){openWT(d.wte);return true}
+  if(d.wsr){WSR=d.wsr;drawWS();return true}
+  if(b.id==='wtadd'){openWT();return true}
+  if(b.id==='wtok'){saveWT();return true}
+  if(b.id==='wtrm'){removeWT();return true}
+  if(b.id==='wttm'){openTP({title:'Time it was taken',val:WT.hm,ok:function(v){if(WT){WT.hm=v;$('wttm').textContent=fmtT(v)}}});return true}
+  if(b.id==='wtsh'){openWS();return true}
+  if(b.id==='wspdf'||b.id==='wscsv'){shareWT(b.id==='wspdf');return true}
+  if(b.id==='wtmore'){S.wcap=(S.wcap||20)+50;render();return true}
+  return false}
 /* ---- 1.8: admin recovery key + first task ---- */
 var RKA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function newKey(){var a=new Uint32Array(12),k='';try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<12;i++)a[i]=Math.floor(Math.random()*1e9)}for(var j=0;j<12;j++){k+=RKA[a[j]%RKA.length];if(j===3||j===7)k+='-'}return k}
@@ -2604,7 +2775,7 @@ function doneKey(){$('rk').classList.remove('show');$('rkv').textContent='';lg('
 function openFT(){openNT('first')}
 function showHint(msg){clearTimeout(UNDO.t);UNDO.fn=null;$('toastt').textContent=msg;$('toastu').hidden=true;$('toast').hidden=false;UNDO.t=setTimeout(function(){hideUndo();$('toastu').hidden=false},7000)}
 /* ---- 1.7.1: empty first run ---- */
-function blankState(){S.orders=[];S.tasks=[];S.stock=[];S.guides=[];S.ideas=ideaSeed();S.people=[];S.log=[];LREPL=true;S.keepDays=182;S.moves=[];S.done={};S.cdone={};S.cnt={};
+function blankState(){S.orders=[];S.weights=[];S.tasks=[];S.stock=[];S.guides=[];S.ideas=ideaSeed();S.people=[];S.log=[];LREPL=true;S.keepDays=182;S.moves=[];S.done={};S.cdone={};S.cnt={};
   S.emer={alert:ED.alert,contacts:[{n:'Emergency',p:'911'}],tell:'',plan:''};S.pt='';
   S.who='';S.adminOk=false;S.adminPin='1234';S.adminSet=false;S.rkey='';S.ahint='';S.firstRun=false;S.setup=true;S.setupHours=false;S.lastBackup=0;S.bkSnooze=0;S.since=Date.now();S.nid=20;S.dayKey=bizDay();S.tab='today';S.viewP=null}
 function openFR(){var sn=$('frsf');if(sn)sn.innerHTML=safariNote('fr');['frpt','frn','frp','frh'].forEach(function(id){$(id).value=''});$('fre').textContent='';$('fr').classList.add('show');setTimeout(function(){try{$('frpt').focus()}catch(x){}},80)}
@@ -2675,6 +2846,9 @@ var GDS=[
  {id:'log',g:'day',t:'Look something up in the Log',d:'Who did what and when, missed tasks, notes',go:'log',
   s:['Open the <b>Log</b> tab. The newest entries are at the top.','Narrow it down with <b>Dates</b>, <b>Task or supply</b>, <b>Person</b> and <b>Show</b> (for example <b>Missed only</b> or <b>Notes</b>).','Tap <b>Clear filters</b> to see everything again.'],
   n:['Owners and managers can tap <b>Download spreadsheet</b> to save the Log as a file.']},
+ {id:'weight',g:'day',t:'Record a weight',d:'Keep a weight history to share with the doctor',go:'weight',
+  s:['Open the <b>Log</b> tab and tap <b>Weight</b> at the top.','Tap <b>+ Add weight</b> and type what the scale says. The date and time are filled in; change them for a weight taken earlier.','Tap <b>Save weight</b>. It’s added to the line and the history.','For an appointment, tap <b>Share with doctor</b>, pick the dates, then <b>Share report</b> or <b>Spreadsheet</b>.'],
+  n:['Typed it wrong? Tap <b>Edit</b> beside it. Caregivers can fix the last weight entered if it’s theirs. Owners and managers can fix any.','An owner can switch between lb and oz, lb, and kg at the bottom of the page.','Weights are never cleared out with old Log entries.','To be reminded to weigh, add a repeating task.']},
  {id:'sos',g:'day',t:'In an emergency',d:'Numbers, what to tell 911, and the plan',go:'sos',
   s:['Tap the red <b>Emergency</b> button at the top right. It’s on every screen.','Call the numbers listed, read out <b>What to tell 911</b>, and follow the plan.'],
   n:['An owner fills this in from Manage → Emergency info (see <b>Fill in emergency info</b>).']},
@@ -2726,7 +2900,7 @@ var GDS=[
  {id:'owner',g:'run',who:'owner',t:'Recovery key and starting fresh',d:'If an owner’s code is forgotten',go:'admin',
   s:['Open Manage → <b>Owner tools</b>.','Create a <b>Recovery key</b> and keep it safe. It resets a forgotten owner code.','Add a <b>code hint</b> that only you will understand.'],
   n:['<b>Start fresh</b> erases everything on this iPad. Save a backup first.']}];
-var GDQ='',GDI=null,GDN={today:'Today',week:'This week',library:'How-to',stock:'Supplies',log:'Log',menu:'Manage',edit:'All tasks',periods:'Shifts',cares:'Cares times',typ:'Typical day',people:'People and roles',data:'Backups and data',show:'What shows on Today',admin:'Owner tools',who:'Who’s here',notes:'Notes',settings:'Settings',sos:'Emergency'},
+var GDQ='',GDI=null,GDN={weight:'Weight',today:'Today',week:'This week',library:'How-to',stock:'Supplies',log:'Log',menu:'Manage',edit:'All tasks',periods:'Shifts',cares:'Cares times',typ:'Typical day',people:'People and roles',data:'Backups and data',show:'What shows on Today',admin:'Owner tools',who:'Who’s here',notes:'Notes',settings:'Settings',sos:'Emergency'},
   GDP={sched:'tasks and schedules',stock:'supplies',guides:'how-to guides',emer:'emergency info'};
 function gdWho(g){return!g.who?'':g.who==='owner'?'Owners':g.who==='staff'?'Owners and managers':'Owners, and managers who can change '+GDP[g.who]}
 /* by role, not by S.adminOk: whether this person could do it once Manage is open */
@@ -2754,7 +2928,7 @@ function gdGo(id){var g=GDS.filter(function(x){return x.id===id})[0],t=g&&g.go;i
   if(t==='settings'){fillSt();$('st').classList.add('show');return}
   if(t==='sos'){fillEm();$('modal').classList.add('show');return}
   if(t==='menu'||AREA[t]||g.g==='run'){if(!S.adminOk){unlock(t);return}goArea(t);window.scrollTo(0,0);return}
-  S.tab=t;render();window.scrollTo(0,0)}
+  S.lview=t==='weight'?'wt':'';S.tab=t==='weight'?'log':t;render();window.scrollTo(0,0)}
 /* the practice board: helpers' tours run on made-up tasks, so a tap during the tour never checks off a real feed and an
    empty board still has something to point at. The real board is put aside untouched and nothing is saved meanwhile. */
 function pracBoard(){var pid=S.periods.map(function(p){return p.id}),d=new Date(),m=Math.ceil((d.getHours()*60+d.getMinutes()+20)/5)*5%1440,hm=('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2);
@@ -2762,7 +2936,7 @@ function pracBoard(){var pid=S.periods.map(function(p){return p.id}),d=new Date(
     stock:[{id:9951,name:'Wipes',qty:2,low:5},{id:9952,name:'Gauze pads',qty:20,low:5}],
     guides:[{id:'gpr',title:ED.ex.guide,steps:'Wash your hands\nGather the supplies\nFollow the steps in the care plan',pics:[]}],
     notes:[{id:'npr',from:'Practice',to:'',text:'Notes for the next shift show up here.',ts:Date.now()-6e5,read:null}],
-    done:{},cdone:{},cnt:{},cmv:{},cshift:{},moves:[],orders:[],cares:[],dayMode:'shifts',log:[],alerted:{},dueMode:'off',setup:false,viewP:null,viewPrev:false}}
+    done:{},cdone:{},cnt:{},cmv:{},cshift:{},moves:[],orders:[],weights:[],cares:[],dayMode:'shifts',log:[],alerted:{},dueMode:'off',setup:false,viewP:null,viewPrev:false}}
 function pracOn(){if(PRAC)return;var b=pracBoard();PRAC={};Object.keys(S).forEach(function(k){PRAC[k]=S[k]});Object.keys(b).forEach(function(k){S[k]=b[k]})}
 function pracOff(){if(!PRAC)return;unsettle();hideUndo();var o=PRAC,w=S.who,a=S.adminOk;PRAC=null;Object.keys(S).forEach(function(k){if(!(k in o))delete S[k]});Object.keys(o).forEach(function(k){S[k]=o[k]});S.who=w;S.adminOk=a;return true}
 function tourDone(){return Object.keys(S.done||{}).length+Object.keys(S.cdone||{}).length}
@@ -2804,7 +2978,7 @@ function endTour(){if(!TOUR)return;clearTimeout(TOUR.pt);var pr=pracOff(),nl=TOU
 window.addEventListener('resize',cmPlace);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&TOUR&&topModal()===$('tour'))endTour()});
 /* one-time tips: the first time each person who took the tour opens a tab, a small note points at it (p.tips remembers which) */
-var TIPS={week:'<b>This week</b> shows what’s coming up. Tap a day to see everything on it.',library:'<b>How-to</b> has step-by-step guides, with photos. A task with a guide shows a How-to button on Today.',stock:'Count supplies with <b>−</b> and <b>+</b>, or tap the number to type it. Low supplies show on Today too.',log:'The <b>Log</b> keeps every check-off and undo, with who did it and when.',menu:'<b>Manage</b> is where tasks, shifts, people and emergency info are changed. It stays unlocked while you’re signed in. Tap <b>Lock</b> when you’re done.'},TIPK=null;
+var TIPS={week:'<b>This week</b> shows what’s coming up. Tap a day to see everything on it.',library:'<b>How-to</b> has step-by-step guides, with photos. A task with a guide shows a How-to button on Today.',stock:'Count supplies with <b>−</b> and <b>+</b>, or tap the number to type it. Low supplies show on Today too.',log:'The <b>Log</b> keeps every check-off and undo, with who did it and when. Weights are kept there too: tap <b>Weight</b>.',menu:'<b>Manage</b> is where tasks, shifts, people and emergency info are changed. It stays unlocked while you’re signed in. Tap <b>Lock</b> when you’re done.'},TIPK=null;
 /* the tip sits at the top of the page it explains, inside the page, so it never covers a button; it goes on Got it or a tab change */
 var TIPEL=null;function tipEl(){return TIPEL||(TIPEL=$('tip'))}
 function tipCheck(){var t=tipEl(),p=me(),k=S.tab;if(!t)return;
@@ -3150,7 +3324,7 @@ function drawEmEd(){var h='<p class="note" style="margin-top:0">Who you’re car
   var pv=EM.pt||'';$('empt').oninput=function(){var n=ptClean(this.value),a=$('ema');if(alertIsDef(a.value.trim(),pv))a.value=defAlert(n);pv=n}}
 function emRead(){EM.pt=ptClean($('empt').value);EM.alert=$('ema').value.trim();EM.tell=$('emt').value;EM.plan=$('empl').value;EM.contacts=EM.contacts.map(function(c,i){var a=$('emf').querySelector('[data-emn="'+i+'"]'),b=$('emf').querySelector('[data-emp="'+i+'"]');return{n:a?a.value.trim():c.n,p:b?b.value.trim():c.p}})}
 /* ---- local persistence (this device only) ---- */
-var KEY=ED.key,TRANSIENT=['viewPrev','tyd','tyv','wkv','teNew','teNewPend','prevKey','tab','who','pend','pin','reason','adminOk','viewP','viewFrom','logf','logt','logi','logq','logd','logd1','logd2','logSpan','logCap','_lqf','flash','cxo'],saved=false,lastSave=null;
+var KEY=ED.key,TRANSIENT=['viewPrev','tyd','tyv','wkv','teNew','teNewPend','prevKey','tab','who','pend','pin','reason','adminOk','viewP','viewFrom','logf','logt','logi','logq','logd','logd1','logd2','logSpan','logCap','lview','wspan','wcap','_lqf','flash','cxo'],saved=false,lastSave=null;
 function snap(full){codeLock(S);var o={};Object.keys(S).forEach(function(k){if(TRANSIENT.indexOf(k)>-1)return;if(k==='log'){if(full||!LDBOK)o.log=cleanLog(S.log);return}o[k]=S[k]});return{app:ED.app,v:1,at:new Date().toISOString(),theme:document.documentElement.dataset.theme||'dark',state:o,media:full?mediaUsed():undefined}}
 function okSnap(d){return !!(d&&ED.apps.indexOf(d.app)>-1&&d.state&&Array.isArray(d.state.tasks)&&Array.isArray(d.state.periods)&&d.state.periods.length&&Array.isArray(d.state.people)&&d.state.people.length)}
 /* ids from a file go into the page (data-… attributes): keep only plain ones, so a tampered backup can't slip in markup */
@@ -3174,7 +3348,9 @@ function stateSafe(o){var ok=function(a){return(Array.isArray(a)?a:[]).filter(fu
     if(t.pics)t.pics=(Array.isArray(t.pics)?t.pics:[]).filter(idOk);t.periods=(Array.isArray(t.periods)?t.periods:[]).filter(idOk);if(t.at)t.at=(Array.isArray(t.at)?t.at:[]).filter(hmOk);if(t.time!=null&&!hmOk(t.time))delete t.time;
     if(t.win!=null){var w={},w0=t.win;if(w0&&typeof w0==='object'&&!Array.isArray(w0))Object.keys(w0).forEach(function(k){if(hmOk(k)&&hmOk(w0[k]))w[k]=w0[k]});t.win=w}if(t.wm!=null)t.wm=!!t.wm;if(t.pre!=null)t.pre=PRES.indexOf(+t.pre)>-1?+t.pre:0;
     t.needs=(Array.isArray(t.needs)?t.needs:[]).filter(function(n){return n&&idOk(n.sid)});if(t.cw)t.cw=(Array.isArray(t.cw)?t.cw:[]).filter(idOk);if(t.days)t.days=(Array.isArray(t.days)?t.days:[]).filter(function(d){return typeof d==='number'});return t});
-  ['stock','guides','ideas','notes','orders','cares'].forEach(function(k){if(o[k]!=null)o[k]=ok(o[k])});
+  ['stock','guides','ideas','notes','orders','cares','weights'].forEach(function(k){if(o[k]!=null)o[k]=ok(o[k])});
+  if(o.weights)o.weights=o.weights.filter(function(w){w.ts=numOk(w.ts,0);w.e=numOk(w.e,0);w.a=numOk(w.a,0);w.b=w.u==='lboz'?numOk(w.b,0):0;return['lboz','lb','kg'].indexOf(w.u)>-1&&w.ts>0&&w.ts<864e13&&w.a>=0&&w.b>=0&&w.b<16&&w.a+w.b>0}).map(function(w){return{id:w.id,ts:w.ts,e:w.e,u:w.u,a:w.a,b:w.b,by:typeof w.by==='string'?w.by:'',n:typeof w.n==='string'?w.n.slice(0,80):''}});
+  if(o.wunit!=null&&['lboz','lb','kg'].indexOf(o.wunit)<0)delete o.wunit;
   (o.notes||[]).forEach(function(n){if(n.all||n.reads!=null){n.all=!!n.all;n.reads=(Array.isArray(n.reads)?n.reads:[]).filter(function(r){return r&&typeof r.who==='string'}).map(function(r){return{who:r.who,ts:+r.ts||0}})}});
   (o.cares||[]).forEach(function(c){if(!hmOk(c.t))c.t=null});if(o.cares)o.cares=o.cares.filter(function(c){return c.t});
   (o.orders||[]).forEach(function(r){r.items=(Array.isArray(r.items)?r.items:[]).filter(function(i){return i&&idOk(i.sid)});if(r.expected!=null&&!ymdOk(r.expected))delete r.expected});
