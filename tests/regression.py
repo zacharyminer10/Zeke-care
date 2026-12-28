@@ -209,6 +209,92 @@ def end_date_tests(b, U):
     check('EN17 a backup with a broken end date keeps the task and drops the date', ok == '[[1,0,0],[2,0,0],[3,"2026-12-30",0],[4,"2026-12-30",1]]', ok)
     check('EN18 no script errors (end dates)', not errs, '; '.join(errs[:3])); c.close()
 
+def weight_tests(b, U):
+    """WT. the weight log (Log tab -> Weight). It records and shows only. The clock is fixed: Dec 28 2026, 8:26 AM."""
+    import datetime as _dt
+    c = b.new_context(viewport={'width': 1080, 'height': 810}, timezone_id='America/New_York', locale='en-US', service_workers='block', accept_downloads=True)
+    c.add_init_script("delete Navigator.prototype.canShare")  # so files are downloaded, not handed to a share sheet
+    pg = c.new_page(); pg.set_default_timeout(5000); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    at = lambda *a: pg.clock.set_fixed_time(_dt.datetime(*a, tzinfo=_dt.timezone(_dt.timedelta(hours=-5))))
+    at(2026, 12, 28, 8, 26); setup(pg, U + 'index.html', 'Olive', '1111')
+    pg.evaluate("""S.people.forEach(p=>{p.toured=true;delete p.tips});S.setup=false;S.notifAsked=true;S.dueMode='off';
+      S.people.push({name:'Nina',role:'caregiver',pin:null},{name:'Moe',role:'manager',pin:null,perms:{}},{name:'Omar',role:'caregiver',pin:null});save()""")
+    def who(n): pg.evaluate("n=>{document.querySelectorAll('.modal.show').forEach(m=>m.classList.remove('show'));S.who=n;S.adminOk=n==='Olive';S.tab='log';S.lview='wt';render()}", n)
+    def add(a, z=None, note='', day=None, save=True):
+        pg.click('#wtadd'); pg.fill('#wta', a)
+        if z is not None: pg.fill('#wtz', z)
+        if note: pg.fill('#wtno', note)
+        if day: pg.fill('#wtdt', day)
+        if save: pg.click('#wtok')
+    ws = lambda: pg.evaluate("wts().map(w=>[wTxt(w),w.by,w.n])")
+    log = lambda: pg.evaluate("S.log.map(r=>r.a+': '+r.d).join(' | ')")
+    pg.evaluate("S.who='Nina';S.adminOk=false;S.tab='today';render()"); today = pg.inner_text('main')
+    pg.click('nav [data-t="log"]'); act = pg.locator('#logq').count(); pg.click('main [data-lvw="wt"]')
+    check('WT1 Weight is inside the Log tab, which still opens on the activity list; an empty page says so', act == 1 and 'No weights yet' in pg.inner_text('main') and pg.locator('#wtsh').count() == 0 and 'weight' not in today.lower())
+    add('29', '9', 'Before feed'); pg.click('nav [data-t="log"]'); again = pg.locator('#logq').count()
+    check('WT2 a nurse adds a weight in lb and oz; it is in the history and noted in the Log', ws() == [['29 lb 9 oz', 'Nina', 'Before feed']] and 'Weight added: 29 lb 9 oz' in log() and again == 1, str(ws()) + log())
+    who('Nina'); bad = []
+    for a, z, m in [('', '', 'Type the weight'), ('29.5', '2', 'whole pounds'), ('29', '16', 'up to 15.9'), ('abc', '', 'numbers only'), ('-3', '', 'numbers only'), ('1e3', '', 'numbers only'), ('9999', '', 'more than')]:
+        add(a, z)
+        if m not in pg.inner_text('#wter') or not pg.is_visible('#wt'): bad.append([a, z, pg.inner_text('#wter')])
+        pg.click('#wt [data-cl]')
+    add('29', '9', save=False); pg.evaluate("WT.hm='08:40'"); pg.click('#wtok'); fut = 'hasn’t happened' in pg.inner_text('#wter'); pg.click('#wt [data-cl]')
+    check('WT3 wrong entries (blank, half pounds, 16 oz, letters, minus, future time) are explained and nothing is saved', not bad and fut and len(ws()) == 1, str(bad))
+    add('13', '9'); ask = pg.inner_text('#cf'); pg.click('#cfx'); back = pg.is_visible('#wt') and len(ws()) == 1 and pg.input_value('#wta') == '13'
+    pg.fill('#wta', '29'); pg.fill('#wtz', '11'); pg.click('#wtok')
+    check('WT4 a big jump asks once if it is a typing slip, without a word about health, and goes back to the form', 'Is 13 lb 9 oz right?' in ask and 'typing slip' in ask and back and ws()[0][0] == '29 lb 11 oz' and not pg.is_visible('#cf'), ask)
+    check('WT5 the page shows the latest weight and the change since the one before', 'Up 2 oz since earlier today' in pg.inner_text('main') and pg.inner_text('.wtbig') == '29 lb 11 oz')
+    n_edit = pg.locator('main [data-wte]').count(); pg.click('main [data-wte]'); pg.fill('#wtz', '12'); pg.click('#wtok')
+    check('WT6 a nurse can fix only the last weight they entered; the Log keeps the old and new value', n_edit == 1 and ws()[0][0] == '29 lb 12 oz' and '29 lb 11 oz changed to 29 lb 12 oz' in log(), str(n_edit) + log())
+    who('Omar'); o0 = pg.locator('main [data-wte]').count(); add('29', '13'); o1 = pg.locator('main [data-wte]').count(); who('Nina'); n1 = pg.locator('main [data-wte]').count()
+    pg.evaluate("openWT(S.weights[0].id)"); blocked = not pg.is_visible('#wt'); who('Moe'); m1 = pg.locator('main [data-wte]').count(); who('Olive'); w1 = pg.locator('main [data-wte]').count()
+    check('WT7 someone else’s weight can’t be fixed by a caregiver, nor an older one of their own; managers and owners can fix any', [o0, o1, n1, blocked, m1, w1] == [0, 1, 0, True, 3, 3], str([o0, o1, n1, blocked, m1, w1]))
+    who('Nina'); add('28', '2', 'Clinic', '2026-06-01'); e = pg.locator('main [data-wte]').count(); last = ws()[-1]
+    check('WT8 an older weight goes in with its own date, sorts into place, and its author can still fix it', last == ['28 lb 2 oz', 'Nina', 'Clinic'] and e == 1 and 'taken Jun 1, 2026' in log(), str(ws()))
+    who('Nina'); u0 = pg.locator('main [data-wun]').count(); who('Olive'); raw = pg.evaluate("JSON.stringify(S.weights)")
+    pg.click('main [data-wun="kg"]'); kg = ws()[-1][0]; pg.click('main [data-wun="lb"]'); lb = ws()[-1][0]; pg.click('main [data-wun="kg"]'); add('13.475'); new = ws()[0][0]; pg.click('main [data-wun="lboz"]')
+    check('WT9 only an owner changes the unit; old entries are converted for show and never altered', u0 == 0 and [kg, lb, new] == ['12.76 kg', '28.13 lb', '13.475 kg'] and pg.evaluate("JSON.stringify(S.weights)").startswith(raw[:-1]) and ws()[-1][0] == '28 lb 2 oz', str([kg, lb, new]))
+    pg.click('main [data-wte]'); k = pg.locator('#wtz').count() == 0 and pg.input_value('#wta') == '13.475'; pg.click('#wtrm'); pg.click('#cfok')
+    check('WT10 a weight is fixed in the unit it was typed in; removing asks first and is noted in the Log', k and len(ws()) == 4 and 'Weight removed: 13.475 kg' in log(), log())
+    pts = pg.evaluate("[WCH.length,wIn('m3').length]"); pg.click('main [data-wsp="m3"]'); p3 = pg.evaluate("WCH.length"); bx = pg.locator('#wtc svg').bounding_box(); pg.mouse.click(bx['x'] + bx['width'] - 95, bx['y'] + 60)
+    check('WT11 the line follows the dates picked, and a tap on it says which weight it is', pts == [4, 3] and p3 == 3 and '29 lb 13 oz' in pg.inner_text('#wtr'), str([pts, p3]) + pg.inner_text('#wtr'))
+    page = pg.inner_text('main').lower(); check('WT12 the page never judges: no low/high/normal, percentiles or goals', not re.search(r'\b(too|low|high|normal|percentile|goal|target|healthy|gain|loss)\b', page) and 'doesn’t replace official medical charting' in page)
+    # the report: a real PDF, with kilograms, special characters and page breaks
+    pg.evaluate("S.pt='Zoë (Z)';for(var i=0;i<60;i++)S.weights.push({id:'x'+i,ts:Date.now()-(i+2)*864e5,e:1,u:'lboz',a:29,b:i%10/2,by:'José',n:i%7?'':'Before feed, no diaper, on the new scale (the old one read a little heavy)'});render()")
+    who('Nina'); pg.click('#wtsh'); pg.click('#wsr [data-wsr="all"]'); cnt = pg.inner_text('#wsm')
+    with pg.expect_download() as dl: pg.click('#wspdf')
+    raw = open(dl.value.path(), 'rb').read(); xr = int(re.search(rb'startxref\n(\d+)', raw)[1]); offs = [int(x) for x in re.findall(rb'(\d{10}) 00000 n', raw)]
+    good = all(raw[o:].startswith(b'%d 0 obj' % (i + 1)) for i, o in enumerate(offs)) and raw[xr:xr + 4] == b'xref' and all(int(m[1]) == len(m[2]) for m in re.finditer(rb'/Length (\d+)>>\nstream\n(.*?)\nendstream', raw, re.S))
+    check('WT13 a nurse can share the report: a valid PDF of every weight, in kilograms too, with page numbers', '64 weights' in cnt and dl.value.suggested_filename == 'ezaide-weights-2026-12-28.pdf' and good and max(raw) < 128 and raw.count(b' kg) Tj') == 64 and b'(Weight history for Zo\\353 \\(Z\\))' in raw and b'(1 of 3)' in raw, str([cnt, good, raw.count(b' kg) Tj')]))
+    if '--keep-pdf' in sys.argv: shutil.copy(dl.value.path(), sys.argv[sys.argv.index('--keep-pdf') + 1])
+    pg.click('#wtsh'); pg.click('#wsr [data-wsr="all"]')
+    with pg.expect_download() as dl: pg.click('#wscsv')
+    t = open(dl.value.path(), encoding='utf-8').read().splitlines()
+    check('WT14 the spreadsheet has the same list, oldest first', len(t) == 65 and t[0] == 'Date,Time,Weight,Pounds,Kilograms,Entered by,Note' and t[1].startswith('2026-06-01,') and '28 lb 2 oz,28.13,12.76,Nina,Clinic' in t[1], t[1])
+    # kept: the Log's clean-up, a reload, a backup, and an unsafe backup
+    snap = pg.evaluate("JSON.stringify(snap(true))"); pg.evaluate("S.log=[];save()"); pg.reload(); pg.wait_for_timeout(300); r1 = pg.evaluate("S.weights.length")
+    r2 = pg.evaluate("s=>{var a=S.weights.length;S.weights=[];applySnap(JSON.parse(s),true);return [a,S.weights.length,wTxt(wts()[wts().length-1])]}", snap)
+    check('WT15 weights survive the Log being cleared, a reload, and a backup and restore', r1 == 64 and r2 == [64, 64, '28 lb 2 oz'], str([r1, r2]))
+    evil = pg.evaluate("""()=>{var st=JSON.parse(JSON.stringify(snap(true).state)),x='<img src=x onerror=window.PWN=1>';st.wunit=x;st.weights=[{id:'a',ts:1.7e12,e:1,u:'lboz',a:x,b:2,by:'q',n:''},{id:'b',ts:1.7e12,e:1,u:x,a:9,b:0,by:'q',n:''},{id:x,ts:1.7e12,e:1,u:'kg',a:9},{id:'d',ts:x,u:'kg',a:9},{id:'e',ts:1.7e12,e:x,u:'kg',a:'9',b:x,by:x,n:x},null,{id:'f',ts:1.7e12,u:'lboz',a:3,b:40}];
+      applySnap({app:ED.app,v:1,state:st},true);S.who='Olive';S.adminOk=true;S.tab='log';S.lview='wt';render();return S.weights.map(w=>[w.id,w.a,w.b])}""")
+    pg.wait_for_timeout(150); check('WT16 a broken or hostile backup keeps the good weights and can’t run a script', evil == [['a', 0, 2], ['e', 9, 0]] and pg.evaluate("!window.PWN&&!document.querySelector('#main img')&&wun()==='lboz'"), str(evil))
+    # practice board, old boards, daylight-saving day, long history
+    pg.evaluate("S.weights=[{id:'a',ts:Date.now()-5e6,e:1,u:'lb',a:30,b:0,by:'Olive',n:''}];pracOn()"); pr = pg.evaluate("[S.weights.length,(S.weights=S.weights.concat([{id:'z'}])).length]"); pg.evaluate("pracOff()")
+    check('WT17 the practice tour never touches the real weights', pr == [0, 1] and pg.evaluate("S.weights.length") == 1)
+    pg.evaluate("delete S.weights;render()"); old = 'No weights yet' in pg.inner_text('main')
+    pg.evaluate("S.weights=[];for(var i=0;i<3650;i++)S.weights.push({id:'y'+i,ts:Date.now()-i*864e5,e:3650-i,u:'lboz',a:60-Math.floor(i/90),b:i%16,by:'Nina',n:''});S.wspan='all';render()")
+    lab = pg.evaluate("[].map.call(document.querySelectorAll('#wtc text'),t=>t.textContent)"); rows = pg.locator('.wtrow').count(); pg.click('#wtmore'); more = pg.locator('.wtrow').count()
+    check('WT18 a board from before weights opens fine; ten years of daily weights draw with readable labels', old and rows == 20 and more == 70 and len(lab) < 25 and pg.locator('#wtc circle').count() == 2, str(lab))
+    odd = pg.evaluate("""()=>{var out=[],d=864e5,N=Date.now();[[0,0],[0,3*d],[0,40*d],[0,200*d],[0,800*d],[0,6000*d],[0,1000]].forEach(function(s){['lboz','lb','kg'].forEach(function(u){[[29,29],[29,29.1],[3,3.4],[29,61],[150,310]].forEach(function(v){
+        S.wunit=u;S.wspan='all';S.weights=s.map((x,i)=>({id:'o'+i,ts:N-x,e:i,u:'lb',a:v[i],b:0,by:'Nina',n:''}));var h=wChart(),g=wPlot(wts(),900,240,84,92,12,28);
+        if(/NaN|Infinity|undefined/.test(h)||g.ys.length<2||g.ys.length>7||g.pts.some(p=>p.y<11||p.y>213||p.x<83||p.x>809)||!g.xs.length||/NaN|undefined/.test(wPDF(wts())))out.push([s,u,v,g.ys.map(y=>y[1]),g.xs.length])})})});return out}""")
+    check('WT19 the line holds up for same-day, flat, tiny, huge and far-apart weights in every unit', not odd, str(odd[:4]))
+    pg.evaluate("S.weights=[];S.wunit='lboz';render()"); pg.click('#wtadd'); pg.fill('#wta', '20'); pg.mouse.click(5, 400); stay = pg.is_visible('#wt'); pg.focus('#wta'); pg.keyboard.press('Enter'); z = pg.evaluate("document.activeElement.id")
+    check('WT20 a tap outside doesn’t throw away a typed weight; Enter goes from pounds to ounces', stay and z == 'wtz', z)
+    pg.click('#wt [data-cl]'); foc = pg.evaluate("()=>{openWT();$('wtz').focus();return new Promise(r=>setTimeout(()=>r(document.activeElement.id),150))}")
+    check('WT22 the cursor never jumps out of the ounces box while someone is typing', foc == 'wtz', foc)
+    check('WT21 no script errors (weight)', not errs, '; '.join(errs[:3])); c.close()
+
 def main():
     prev = None
     if '--prev' in sys.argv: prev = open(sys.argv[sys.argv.index('--prev') + 1]).read()
@@ -1780,11 +1866,12 @@ def main():
         # J. phone layout
         pg3, e3 = page(**p.devices['iPhone 13'])
         setup(pg3, U + 'index.html', 'Pat', '4444')
-        bad = pg3.evaluate("['today','week','library','stock','log','menu','edit','periods','people','admin','typ','data','show'].filter(function(t){S.adminOk=true;S.tab=t;render();return document.documentElement.scrollWidth>innerWidth})")
+        bad = pg3.evaluate("['today','week','library','stock','log','menu','edit','periods','people','admin','typ','data','show','weight'].filter(function(t){S.adminOk=true;S.lview=t==='weight'?'wt':'';if(t==='weight')S.weights=[1,2,3].map(function(i){return{id:'w'+i,ts:Date.now()-i*864e5,e:i,u:'lboz',a:129,b:11.5,by:'Bartholomew-James',n:'Before feed, no diaper, new scale'}});S.tab=t==='weight'?'log':t;render();return document.documentElement.scrollWidth>innerWidth})")
         check('J1 nothing wider than a phone screen', not bad, str(bad))
         check('J2 no script errors (phone)', not e3, '; '.join(e3[:3]))
         reminder_tests(b, U)
         end_date_tests(b, U)
+        weight_tests(b, U)
         b.close()
     srv.shutdown()
     fails = [r for r in results if not r[1]]

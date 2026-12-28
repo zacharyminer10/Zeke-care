@@ -50,6 +50,8 @@ Rules:
 6. Contrast: body text at least 4.5:1 against its background in both themes. Never gray text on a colored
    background.
 
+The weight line is gray with plain points (`--mut`, `--tx`), never green or red: a color would read as "good" or "bad".
+
 ## 2. Type
 
 System font only (`-apple-system`, i.e. San Francisco on the iPad). No web fonts.
